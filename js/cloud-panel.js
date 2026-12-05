@@ -105,8 +105,9 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
   const sync = new CloudSync(storage);
   const status = $("cloud-sync-status");
   const indicator = $("cloud-indicator");
-  const details = $("cloud-section");
   const confirm = $("cloud-confirm");
+  const pairDialog = $("cloud-pair-dialog");
+  const pairCode = $("cloud-pair-code");
   const ios = typeof navigator.standalone === "boolean" || /iPad|iPhone/.test(navigator.userAgent);
   $("cloud-copy-pair").hidden = !ios || navigator.standalone === true;
   $("cloud-paste-config").hidden = !ios;
@@ -132,7 +133,6 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
     fillSettings();
     resetPreview();
     $("cloud-history-list").replaceChildren();
-    $("cloud-pair-code").replaceChildren();
     sync.configure(settings);
   }
 
@@ -184,22 +184,25 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
       fillSettings();
       resetPreview();
       $("cloud-history-list").replaceChildren();
-      $("cloud-pair-code").replaceChildren();
       syncState({ detail: sync.state });
       status.textContent = "已解除配对，本机数据仍保留。";
     });
   });
 
   $("cloud-pair").addEventListener("click", () => {
-    void operate(async () => {
+    pairDialog.showModal();
+    try {
       const theme = getComputedStyle(document.documentElement);
-      $("cloud-pair-code").innerHTML = renderQrSvg(linkForPairing(), {
+      pairCode.innerHTML = renderQrSvg(linkForPairing(), {
         darkColor: theme.getPropertyValue("--ink").trim(),
         lightColor: theme.getPropertyValue("--bg-card").trim(),
       });
-      status.textContent = "用手机相机扫码打开，即可自动绑定。";
-    });
+      $("cloud-pair-status").textContent = "用手机相机扫码，在 Chrome 中打开。";
+    } catch (error) {
+      $("cloud-pair-status").textContent = error.message || "二维码生成失败，请核对同步设置。";
+    }
   });
+  pairDialog.addEventListener("close", () => pairCode.replaceChildren());
   $("cloud-copy-pair").addEventListener("click", () => void operate(async () => {
     await navigator.clipboard.writeText(linkForPairing());
     status.textContent = "已复制。在主屏幕版的「云端同步」粘贴即可配对。";
@@ -215,7 +218,7 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
   });
   $("study-dialog").addEventListener("close", () => {
     resetPreview();
-    $("cloud-pair-code").replaceChildren();
+    if (pairDialog.open) pairDialog.close();
   });
   for (const id of ["cloud-now", "cloud-indicator"]) {
     $(id).addEventListener("click", () => void sync.sync({ manual: true }));
@@ -265,9 +268,6 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
     const { archive } = await storage.exportSync();
     if (archive.recovery) downloadArchive(archive.recovery);
   }));
-  details.addEventListener("toggle", () => {
-    if (!details.open) $("cloud-pair-code").replaceChildren();
-  });
 
   function initializePairing() {
     try {

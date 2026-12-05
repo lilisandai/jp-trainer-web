@@ -37,9 +37,11 @@
       <button class="btn btn-primary" id="start-review" type="button" disabled>今日复习</button>
       <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
       <button class="btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
+      <button class="btn" id="install-app" type="button" hidden>安装到桌面</button>
       <button class="btn" id="cloud-indicator" type="button" hidden>本机已存</button>
       <p id="review-status" role="status"></p>
     </section>
+    <p id="install-help" class="utility-status" role="status" hidden>在手机 Chrome 普通标签页打开本页，点「⋮ → 添加到主屏幕 → 安装」。</p>
     <nav class="mode-picker" id="mode-picker" aria-label="练习模式">
       <button class="btn mode-button" type="button" data-mode="assembly" aria-pressed="true">语块拼装</button>
       <button class="btn mode-button" type="button" data-mode="particles" aria-pressed="false">助词卡扣</button>
@@ -242,14 +244,13 @@
       <p id="cloud-sync-status" class="utility-status" role="status"></p>
       <div id="cloud-actions" class="study-line" hidden>
         <button class="btn" id="cloud-now" type="button">立即同步</button>
-        <button class="btn" id="cloud-pair" type="button">配对手机</button>
+        <button class="btn" id="cloud-pair" type="button" aria-haspopup="dialog">配对手机</button>
         <button class="btn" id="cloud-copy-pair" type="button" hidden>复制主屏幕配对链接</button>
         <button class="btn" id="cloud-history" type="button">存档时光机</button>
         <button class="btn" id="cloud-adopt" type="button" hidden>查看云端新存档</button>
         <button class="btn" id="cloud-recovery" type="button" hidden>导出恢复前备份</button>
         <button class="btn" id="cloud-clear" type="button">解除本机配对</button>
       </div>
-      <div id="cloud-pair-code" class="qr-frame"></div>
       <div id="cloud-history-list" class="cloud-history-list"></div>
       <div id="cloud-confirm" hidden>
         <p id="cloud-preview" role="status"></p>
@@ -261,6 +262,15 @@
     </details>
   </dialog>
 
+  <dialog class="dialog-surface" id="cloud-pair-dialog" aria-labelledby="cloud-pair-title">
+    <div class="dialog-header">
+      <h2 id="cloud-pair-title">配对手机</h2>
+      <button class="btn dialog-close" type="button" data-close>关闭</button>
+    </div>
+    <p id="cloud-pair-status" role="status"></p>
+    <div id="cloud-pair-code" class="qr-frame"></div>
+  </dialog>
+
   <script>
     (() => {
       const message = document.getElementById("load-message");
@@ -269,6 +279,45 @@
         document.getElementById("open-local-service").hidden = false;
         return;
       }
+      const install = document.getElementById("install-app");
+      const help = document.getElementById("install-help");
+      const mobile = isSecureContext && /Android/i.test(navigator.userAgent);
+      let installed = matchMedia("(display-mode: standalone)").matches;
+      let pendingInstall;
+      function showInstall() {
+        install.hidden = installed || (!mobile && !pendingInstall);
+        if (installed) help.hidden = true;
+      }
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        pendingInstall = event;
+        help.hidden = true;
+        showInstall();
+      });
+      window.addEventListener("appinstalled", () => {
+        pendingInstall = undefined;
+        installed = true;
+        showInstall();
+      });
+      install.addEventListener("click", async () => {
+        if (!pendingInstall) {
+          help.hidden = !help.hidden;
+          return;
+        }
+        const event = pendingInstall;
+        pendingInstall = undefined;
+        install.disabled = true;
+        try {
+          await event.prompt();
+          installed ||= (await event.userChoice).outcome === "accepted";
+        } catch {
+          help.hidden = false;
+        } finally {
+          install.disabled = false;
+          showInstall();
+        }
+      });
+      showInstall();
       import("./js/app.js").catch((error) => {
         console.error("Unable to start practice", error);
         message.textContent = "练习页面未能启动，请刷新重试。";

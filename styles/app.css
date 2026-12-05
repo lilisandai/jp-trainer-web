@@ -468,6 +468,8 @@
 .qr-frame svg { display: block; width: 100%; height: auto; }
 #cloud-pair-code:empty { display: none; }
 #cloud-pair-code { width: min(280px, 100%); }
+#cloud-pair-dialog { width: min(380px, calc(100% - 2 * var(--space-3))); }
+#cloud-pair-status { color: var(--ink-secondary); }
 .cloud-history-list { display: grid; gap: var(--space-1); }
 .cloud-history-list button { text-align: start; overflow-wrap: anywhere; }
 #cloud-indicator { color: var(--ink-secondary); font-size: 0.86rem; }
