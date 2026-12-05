@@ -431,5 +431,205 @@
     "reading": "おくれる",
     "pos": "ichidan",
     "meaning": "迟到、延误"
+  },
+  {
+    "id": "v_shop_cook",
+    "level": "N5",
+    "dict_form": "料理する",
+    "reading": "りょうりする",
+    "pos": "suru",
+    "meaning": "做饭"
+  },
+  {
+    "id": "v_understand",
+    "level": "N4",
+    "dict_form": "分かる",
+    "reading": "わかる",
+    "pos": "godan",
+    "meaning": "理解、明白"
+  },
+  {
+    "id": "v_remember",
+    "level": "N4",
+    "dict_form": "覚える",
+    "reading": "おぼえる",
+    "pos": "ichidan",
+    "meaning": "记牢"
+  },
+  {
+    "id": "v_renraku",
+    "level": "N4",
+    "dict_form": "連絡する",
+    "reading": "れんらくする",
+    "pos": "suru",
+    "meaning": "联系"
+  },
+  {
+    "id": "v_denwa",
+    "level": "N4",
+    "dict_form": "電話する",
+    "reading": "でんわする",
+    "pos": "suru",
+    "meaning": "打电话"
+  },
+  {
+    "id": "v_ask_q",
+    "level": "N4",
+    "dict_form": "質問する",
+    "reading": "しつもんする",
+    "pos": "suru",
+    "meaning": "提问"
+  },
+  {
+    "id": "v_reply",
+    "level": "N4",
+    "dict_form": "返事する",
+    "reading": "へんじする",
+    "pos": "suru",
+    "meaning": "回复"
+  },
+  {
+    "id": "v_praise",
+    "level": "N4",
+    "dict_form": "褒める",
+    "reading": "ほめる",
+    "pos": "ichidan",
+    "meaning": "表扬"
+  },
+  {
+    "id": "v_warn",
+    "level": "N4",
+    "dict_form": "注意する",
+    "reading": "ちゅういする",
+    "pos": "suru",
+    "meaning": "提醒、告诫"
+  },
+  {
+    "id": "v_call_out",
+    "level": "N4",
+    "dict_form": "呼ぶ",
+    "reading": "よぶ",
+    "pos": "godan",
+    "meaning": "叫来、呼唤"
+  },
+  {
+    "id": "v_invite",
+    "level": "N4",
+    "dict_form": "誘う",
+    "reading": "さそう",
+    "pos": "godan",
+    "meaning": "邀请"
+  },
+  {
+    "id": "v_kaitou",
+    "level": "N3",
+    "dict_form": "回答する",
+    "reading": "かいとうする",
+    "pos": "suru",
+    "meaning": "答复"
+  },
+  {
+    "id": "v_taiou",
+    "level": "N3",
+    "dict_form": "対応する",
+    "reading": "たいおうする",
+    "pos": "suru",
+    "meaning": "处理、应对"
+  },
+  {
+    "id": "v_explain",
+    "level": "N3",
+    "dict_form": "説明する",
+    "reading": "せつめいする",
+    "pos": "suru",
+    "meaning": "解释、说明"
+  },
+  {
+    "id": "v_participate",
+    "level": "N3",
+    "dict_form": "参加する",
+    "reading": "さんかする",
+    "pos": "suru",
+    "meaning": "参加"
+  },
+  {
+    "id": "v_reassure",
+    "level": "N3",
+    "dict_form": "安心する",
+    "reading": "あんしんする",
+    "pos": "suru",
+    "meaning": "放心"
+  },
+  {
+    "id": "v_fail",
+    "level": "N3",
+    "dict_form": "失敗する",
+    "reading": "しっぱいする",
+    "pos": "suru",
+    "meaning": "失败"
+  },
+  {
+    "id": "v_redo",
+    "level": "N3",
+    "dict_form": "やり直す",
+    "reading": "やりなおす",
+    "pos": "godan",
+    "meaning": "重做"
+  },
+  {
+    "id": "v_inspect",
+    "level": "N3",
+    "dict_form": "点検する",
+    "reading": "てんけんする",
+    "pos": "suru",
+    "meaning": "检查、检修"
+  },
+  {
+    "id": "v_memo",
+    "level": "N3",
+    "dict_form": "メモする",
+    "reading": "メモする",
+    "pos": "suru",
+    "meaning": "做笔记"
+  },
+  {
+    "id": "v_guide",
+    "level": "N3",
+    "dict_form": "案内する",
+    "reading": "あんないする",
+    "pos": "suru",
+    "meaning": "引导、告知"
+  },
+  {
+    "id": "v_mistake",
+    "level": "N3",
+    "dict_form": "間違える",
+    "reading": "まちがえる",
+    "pos": "ichidan",
+    "meaning": "弄错"
+  },
+  {
+    "id": "v_discard",
+    "level": "N3",
+    "dict_form": "捨てる",
+    "reading": "すてる",
+    "pos": "ichidan",
+    "meaning": "扔掉"
+  },
+  {
+    "id": "v_change_setting",
+    "level": "N3",
+    "dict_form": "変える",
+    "reading": "かえる",
+    "pos": "ichidan",
+    "meaning": "改变"
+  },
+  {
+    "id": "v_pass",
+    "level": "N3",
+    "dict_form": "通る",
+    "reading": "とおる",
+    "pos": "godan",
+    "meaning": "通过"
   }
 ]
