@@ -1,0 +1,119 @@
+export function mountParticles(root, item, ui) {
+  const { el, button, japanese, shuffle, changed, variant } = ui;
+  const slots = variant === "single" ? item.particle_slots.slice(0, 1) : item.particle_slots;
+  const options = slots.map((slot) => shuffle([slot.answer, ...slot.distractors]));
+  const answers = slots.map(() => "");
+  let active = 0;
+  let locked = false;
+  const sentence = el("div", "sentence jp-text");
+  sentence.lang = "ja";
+  const choices = el("div", "option-sets");
+  root.append(sentence);
+  if (slots.length > 1) {
+    root.append(el("p", "instruction", "点空位可切换，依次选出每个助词。"));
+  }
+  root.append(choices);
+
+  function render() {
+    const focused = document.activeElement;
+    const focusSlot = sentence.contains(focused) ? focused.dataset.particleSlot : undefined;
+    const focusOption = choices.contains(focused) ? focused.dataset.particle : undefined;
+    sentence.replaceChildren();
+    for (const [blockIndex, block] of item.blocks.entries()) {
+      const slotIndex = slots.findIndex((slot) => slot.block_index === blockIndex);
+      if (slotIndex === -1) {
+        sentence.append(japanese(block, "sentence-chunk"));
+        continue;
+      }
+      const { answer } = slots[slotIndex];
+      const stem = {
+        text: block.text.slice(0, -answer.length),
+        ruby: block.ruby?.slice(0, -answer.length),
+        hard: block.hard,
+        parts: block.parts?.at(-1)?.text === answer ? block.parts.slice(0, -1) : undefined,
+      };
+      if (stem.text) sentence.append(japanese(stem, "sentence-chunk"));
+      const slot = button(answers[slotIndex] || "＿", "btn choice particle-slot jp-text");
+      slot.lang = "ja";
+      slot.dataset.particleSlot = slotIndex;
+      slot.setAttribute("aria-label", `第 ${slotIndex + 1} 空，${answers[slotIndex] || "未选择"}`);
+      slot.setAttribute("aria-pressed", String(active === slotIndex));
+      slot.disabled = locked;
+      slot.addEventListener("click", () => {
+        active = slotIndex;
+        render();
+      });
+      sentence.append(slot);
+    }
+
+    const optionRow = el("div", "choice-row");
+    optionRow.setAttribute("role", "group");
+    optionRow.setAttribute("aria-label", "助词选项");
+    for (const value of options[active]) {
+      const option = button(value, "btn choice jp-text");
+      option.lang = "ja";
+      option.dataset.particle = value;
+      option.setAttribute("aria-pressed", String(answers[active] === value));
+      option.disabled = locked;
+      option.addEventListener("click", () => pick(value, true));
+      optionRow.append(option);
+    }
+    choices.replaceChildren(el("p", "option-label", slots.length > 1 ? `第 ${active + 1} 空` : "选择助词"), optionRow);
+    if (!locked && focusSlot !== undefined) {
+      sentence.querySelector(`[data-particle-slot="${focusSlot}"]`)?.focus({ preventScroll: true });
+    }
+    if (!locked && focusOption !== undefined) {
+      ([...optionRow.children].find((option) => option.dataset.particle === focusOption) || optionRow.firstElementChild)
+        ?.focus({ preventScroll: true });
+    }
+    changed();
+  }
+
+  function pick(value, focusNext = false) {
+    answers[active] = value;
+    const next = answers.findIndex((answer, index) => index > active && !answer);
+    if (next !== -1) active = next;
+    render();
+    if (focusNext && next !== -1) choices.querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  render();
+  return {
+    ready: () => answers.every(Boolean),
+    keyboard(event) {
+      if (locked || event.altKey || event.ctrlKey || event.metaKey || !/^[1-4]$/.test(event.key)) return;
+      const option = options[active][Number(event.key) - 1];
+      if (!option) return;
+      event.preventDefault();
+      pick(option);
+    },
+    check() {
+      locked = true;
+      const mistakes = slots.flatMap((slot, index) => {
+        const actual = answers[index];
+        if (actual === slot.answer) return [];
+        return [{
+          title: `第 ${index + 1} 空选了「${actual}」，这里用「${slot.answer}」。`,
+          reason: slot.wrong_feedback[actual],
+          tag: slot.tag || item.grammar_tags[item.particle_slots.indexOf(slot)],
+        }];
+      });
+      const details = el("div");
+      for (const { title, reason } of mistakes) {
+        details.append(el("p", "", title));
+        if (reason) details.append(el("p", "", reason));
+      }
+      render();
+      return {
+        correct: mistakes.length === 0,
+        chosen: answers.join(" / "),
+        expected: slots.map((slot) => slot.answer).join(" / "),
+        answer: item.blocks,
+        hint: mistakes[0]?.reason || mistakes[0]?.title,
+        tag: mistakes[0]?.tag,
+        detailTitle: "为什么选这个助词",
+        details: mistakes.length ? details : null,
+      };
+    },
+  };
+}

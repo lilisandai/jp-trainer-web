@@ -1,0 +1,196 @@
+{
+  "lexemes": [
+    {"id": "v_kau", "level": "N5", "dict_form": "買う", "reading": "かう", "pos": "godan", "meaning": "买"},
+    {"id": "v_aru", "level": "N5", "dict_form": "ある", "reading": "ある", "pos": "godan", "meaning": "有", "irregular_tag": "aru_nai"}
+  ],
+  "items": [
+    {
+      "id": "seed_n5_bread_formal",
+      "level": "N5",
+      "register": "formal",
+      "pair_id": "seed_n5_bread_casual",
+      "scenario": "面包店",
+      "dialogue_prompt": {"jp": "そのパン、おいしそうですね。", "zh": "那个面包看起来很好吃呢。"},
+      "target_zh": "昨天在车站旁边买了这个面包。",
+      "grammar_tags": ["particle_de_place", "particle_wo_object", "verb_masu_past"],
+      "blocks": [
+        {"text": "昨日", "ruby": "きのう", "role": "time", "modifies": 3},
+        {"text": "駅のそばで", "ruby": "えきのそばで", "role": "place", "modifies": 3, "particle": "で"},
+        {"text": "このパンを", "role": "object", "modifies": 3, "particle": "を"},
+        {"text": "買いました。", "ruby": "かいました。", "role": "predicate", "modifies": null}
+      ],
+      "valid_orders": [[0, 1, 2, 3], [1, 0, 2, 3]],
+      "particle_slots": [
+        {"block_index": 1, "answer": "で", "distractors": ["に", "へ", "を"], "wrong_feedback": {
+          "に": "「駅のそばにいます」是人在车站旁边。这里说买东西的地点，用「で」。",
+          "へ": "「駅のそばへ行きます」是往车站旁边去。这里说在哪儿买，用「で」。",
+          "を": "「パンを買います」里的「を」标买的东西。车站旁边是买东西的地点。"
+        }},
+        {"block_index": 2, "answer": "を", "distractors": ["で", "に", "へ"], "wrong_feedback": {
+          "で": "「店で買います」是在哪里买。这里的面包是买的东西，用「を」。",
+          "に": "「買い物に行きます」是去购物。这里的面包是买的东西，用「を」。",
+          "へ": "「店へ行きます」是往店里去。这里要说明买的是面包，用「を」。"
+        }}
+      ],
+      "verb_slot": {"base_id": "v_kau", "block_index": 3, "suffix": "。", "target_form": "masu_past",
+        "display_hint": "礼貌地说，昨天已经买了", "distractor_forms": ["masu", "masu_negative", "masu_past_negative"]}
+    },
+    {
+      "id": "seed_n5_bread_casual",
+      "level": "N5",
+      "register": "casual",
+      "pair_id": "seed_n5_bread_formal",
+      "scenario": "面包店",
+      "dialogue_prompt": {"jp": "そのパン、おいしそうだね。", "zh": "那个面包看起来很好吃呀。"},
+      "target_zh": "昨天在车站旁边买了这个面包。",
+      "grammar_tags": ["particle_de_place", "particle_wo_object", "verb_ta"],
+      "blocks": [
+        {"text": "昨日", "ruby": "きのう", "role": "time", "modifies": 3},
+        {"text": "駅のそばで", "ruby": "えきのそばで", "role": "place", "modifies": 3, "particle": "で"},
+        {"text": "このパンを", "role": "object", "modifies": 3, "particle": "を"},
+        {"text": "買ったよ。", "ruby": "かったよ。", "role": "predicate", "modifies": null}
+      ],
+      "valid_orders": [[0, 1, 2, 3], [1, 0, 2, 3]],
+      "particle_slots": [
+        {"block_index": 1, "answer": "で", "distractors": ["に", "へ", "を"], "wrong_feedback": {
+          "に": "「駅のそばにいる」说人在哪里。买面包是动作，动作发生的地点用「で」。",
+          "へ": "「駅のそばへ行く」说往哪里走。买面包的地点用「で」。",
+          "を": "「パンを買う」用「を」标买的东西。车站旁边是买东西的地点。"
+        }},
+        {"block_index": 2, "answer": "を", "distractors": ["で", "に", "へ"], "wrong_feedback": {
+          "で": "「店で買う」说在哪儿买。这里要标买的东西，用「を」。",
+          "に": "「買い物に行く」是去购物。这里要标买的东西，用「を」。",
+          "へ": "「店へ行く」里的「へ」指去的方向。这里要标买的东西，用「を」。"
+        }}
+      ],
+      "verb_slot": {"base_id": "v_kau", "block_index": 3, "suffix": "よ。", "target_form": "ta",
+        "display_hint": "跟朋友说，昨天已经买了", "distractor_forms": ["dict", "nai", "nakatta"]}
+    },
+    {
+      "id": "seed_n4_wait_formal",
+      "level": "N4",
+      "register": "formal",
+      "pair_id": "seed_n4_wait_casual",
+      "scenario": "在车站会合",
+      "dialogue_prompt": {"jp": "どうしますか。", "zh": "那怎么办呢？"},
+      "target_zh": "如果有时间，我就在车站等。",
+      "grammar_tags": ["particle_ga_subject", "particle_de_place", "verb_conditional_ba"],
+      "blocks": [
+        {"text": "時間が", "ruby": "じかんが", "role": "subject", "particle": "が", "modifies": 1},
+        {"text": "あれば、", "role": "modifier", "modifies": 3},
+        {"text": "駅で", "ruby": "えきで", "role": "place", "particle": "で", "modifies": 3},
+        {"text": "待ちます。", "ruby": "まちます。", "role": "predicate", "modifies": null}
+      ],
+      "valid_orders": [[0, 1, 2, 3]],
+      "particle_slots": [
+        {"block_index": 0, "answer": "が", "distractors": ["を", "に", "で"], "wrong_feedback": {
+          "を": "「時間を作ります」是挤出时间。「時間があります」是有时间，用「が」。",
+          "に": "「３時に会います」说几点见面。这里说有时间，用「時間が」。",
+          "で": "「駅で待ちます」说在哪儿等。这里说有时间，用「時間が」。"
+        }},
+        {"block_index": 2, "answer": "で", "distractors": ["に", "へ", "を"], "wrong_feedback": {
+          "に": "「駅にいます」说人在车站。「駅で待ちます」说在车站做等候这个动作。",
+          "へ": "「駅へ行きます」说往车站去。等候发生的地点用「で」。",
+          "を": "「友達を待ちます」说等谁。车站是等待的地方，用「で」。"
+        }}
+      ],
+      "verb_slot": {"base_id": "v_aru", "block_index": 1, "suffix": "、", "target_form": "conditional_ba",
+        "display_hint": "说出条件，如果有空", "distractor_forms": ["dict", "nai", "ta"]}
+    },
+    {
+      "id": "seed_n4_wait_casual",
+      "level": "N4",
+      "register": "casual",
+      "pair_id": "seed_n4_wait_formal",
+      "scenario": "在车站会合",
+      "dialogue_prompt": {"jp": "どうする？", "zh": "那怎么办？"},
+      "target_zh": "如果有时间，我就在车站等。",
+      "grammar_tags": ["particle_ga_subject", "particle_de_place", "verb_conditional_ba"],
+      "blocks": [
+        {"text": "時間が", "ruby": "じかんが", "role": "subject", "particle": "が", "modifies": 1},
+        {"text": "あれば、", "role": "modifier", "modifies": 3},
+        {"text": "駅で", "ruby": "えきで", "role": "place", "particle": "で", "modifies": 3},
+        {"text": "待つよ。", "ruby": "まつよ。", "role": "predicate", "modifies": null}
+      ],
+      "valid_orders": [[0, 1, 2, 3]],
+      "particle_slots": [
+        {"block_index": 0, "answer": "が", "distractors": ["を", "に", "で"], "wrong_feedback": {
+          "を": "「時間を作る」是挤出时间。这里是有时间，用「時間がある」。",
+          "に": "「３時に会う」说几点见面。这里是有时间，用「時間がある」。",
+          "で": "「駅で待つ」交代动作在哪儿发生。这里说有时间，用「時間がある」。"
+        }},
+        {"block_index": 2, "answer": "で", "distractors": ["に", "へ", "を"], "wrong_feedback": {
+          "に": "「駅にいる」说人在车站。要说在车站等，用「駅で待つ」。",
+          "へ": "「駅へ行く」说往车站去。这里说等候的地点，用「で」。",
+          "を": "「友達を待つ」是等朋友。要说在哪里等，用「で」。"
+        }}
+      ],
+      "verb_slot": {"base_id": "v_aru", "block_index": 1, "suffix": "、", "target_form": "conditional_ba",
+        "display_hint": "说出条件，如果有空", "distractor_forms": ["dict", "nai", "ta"]}
+    },
+    {
+      "id": "seed_n3_ticket_formal",
+      "level": "N3",
+      "register": "formal",
+      "pair_id": "seed_n3_ticket_casual",
+      "scenario": "出发前准备",
+      "dialogue_prompt": {"jp": "きっぷはどうしますか。", "zh": "车票怎么安排？"},
+      "target_zh": "我打算出发前先在车站把票买好。",
+      "grammar_tags": ["particle_de_place", "particle_wo_object", "verb_te_oku"],
+      "blocks": [
+        {"text": "出発の前に、", "role": "time", "modifies": 3,
+          "parts": [{"text": "出発", "ruby": "しゅっぱつ", "hard": true}, {"text": "の"}, {"text": "前", "ruby": "まえ"}, {"text": "に、"}]},
+        {"text": "駅で", "ruby": "えきで", "role": "place", "particle": "で", "modifies": 3},
+        {"text": "切符を", "ruby": "きっぷを", "role": "object", "particle": "を", "hard": true, "modifies": 3},
+        {"text": "買っておくつもりです。", "ruby": "かっておくつもりです。", "role": "predicate", "modifies": null}
+      ],
+      "valid_orders": [[0, 1, 2, 3], [1, 0, 2, 3]],
+      "particle_slots": [
+        {"block_index": 1, "answer": "で", "distractors": ["に", "へ", "を"], "wrong_feedback": {
+          "に": "「駅にいます」说人在哪里。这里说在哪儿买票，用「で」。",
+          "へ": "「駅へ行きます」交代去的方向。买票的地点用「で」。",
+          "を": "「切符を買います」说买什么。要标在哪里进行买票，用「で」。"
+        }},
+        {"block_index": 2, "answer": "を", "distractors": ["で", "へ", "に"], "wrong_feedback": {
+          "で": "「駅で買います」说在哪里购买。「切符を買います」说买的是票。",
+          "へ": "「駅へ行きます」说往哪里去。这里说买什么，用「を」。",
+          "に": "「３時に買います」说几点买。这里说买什么，用「を」。"
+        }}
+      ],
+      "verb_slot": {"base_id": "v_kau", "block_index": 3, "suffix": "つもりです。", "target_form": "te_oku",
+        "display_hint": "提前买好，接「つもりです」", "distractor_forms": ["dict", "te_miru", "te_shimau"]}
+    },
+    {
+      "id": "seed_n3_ticket_casual",
+      "level": "N3",
+      "register": "casual",
+      "pair_id": "seed_n3_ticket_formal",
+      "scenario": "出发前准备",
+      "dialogue_prompt": {"jp": "きっぷはどうする？", "zh": "车票怎么办？"},
+      "target_zh": "我会在出发前先在车站把票买好。",
+      "grammar_tags": ["particle_de_place", "particle_wo_object", "verb_te_oku"],
+      "blocks": [
+        {"text": "出発の前に、", "role": "time", "modifies": 3,
+          "parts": [{"text": "出発", "ruby": "しゅっぱつ", "hard": true}, {"text": "の"}, {"text": "前", "ruby": "まえ"}, {"text": "に、"}]},
+        {"text": "駅で", "ruby": "えきで", "role": "place", "particle": "で", "modifies": 3},
+        {"text": "切符を", "ruby": "きっぷを", "role": "object", "particle": "を", "hard": true, "modifies": 3},
+        {"text": "買っておくよ。", "ruby": "かっておくよ。", "role": "predicate", "modifies": null}
+      ],
+      "valid_orders": [[0, 1, 2, 3], [1, 0, 2, 3]],
+      "particle_slots": [
+        {"block_index": 1, "answer": "で", "distractors": ["に", "へ", "を"], "wrong_feedback": {
+          "に": "「駅にいる」说人在哪里。这里说在车站买票，用「で」。",
+          "へ": "「駅へ行く」是往车站去。这里说买票的地点，用「で」。",
+          "を": "「切符を買う」用「を」标买的东西。车站是动作发生的地点。"
+        }},
+        {"block_index": 2, "answer": "を", "distractors": ["で", "へ", "に"], "wrong_feedback": {
+          "で": "「駅で買う」说在哪里买。买的是票，用「切符を買う」。",
+          "へ": "「駅へ行く」里的「へ」指去的方向。这里说买什么，用「を」。",
+          "に": "「３時に買う」说几点买。这里说明买的东西，用「を」。"
+        }}
+      ],
+      "verb_slot": {"base_id": "v_kau", "block_index": 3, "suffix": "よ。", "target_form": "te_oku",
+        "display_hint": "跟朋友说会提前买好", "distractor_forms": ["dict", "te_miru", "te_shimau"]}
+    }
+  ]
+}

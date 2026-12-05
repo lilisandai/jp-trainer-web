@@ -1,0 +1,3356 @@
+[
+  {
+    "id": "seed_n5_bread_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "seed_n5_bread_casual",
+    "scenario": "面包店",
+    "dialogue_prompt": {"jp":"そのパン、おいしそうですね。","zh":"那个面包看起来很好吃呢。"},
+    "target_zh": "昨天在车站旁边买了这个面包。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_masu_past"
+    ],
+    "blocks": [
+      {"text":"昨日","ruby":"きのう","role":"time","modifies":3},
+      {"text":"駅のそばで","ruby":"えきのそばで","role":"place","modifies":3,"particle":"で"},
+      {"text":"このパンを","role":"object","modifies":3,"particle":"を"},
+      {"text":"買いました。","ruby":"かいました。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅のそばにいます」是人在车站旁边。这里说买东西的地点，用「で」。",
+          "へ": "「駅のそばへ行きます」是往车站旁边去。这里说在哪儿买，用「で」。",
+          "を": "「パンを買います」里的「を」标买的东西。车站旁边是买东西的地点。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「店で買います」是在哪里买。这里的面包是买的东西，用「を」。",
+          "に": "「買い物に行きます」是去购物。这里的面包是买的东西，用「を」。",
+          "へ": "「店へ行きます」是往店里去。这里要说明买的是面包，用「を」。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kau",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu_past",
+      "display_hint": "礼貌地说，昨天已经买了",
+      "distractor_forms": [
+        "masu",
+        "masu_negative",
+        "masu_past_negative"
+      ],
+      "answer": "買いました",
+      "reading": "かいました"
+    },
+    "target_jp": "昨日駅のそばでこのパンを買いました。"
+  },
+  {
+    "id": "seed_n5_bread_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "seed_n5_bread_formal",
+    "scenario": "面包店",
+    "dialogue_prompt": {"jp":"そのパン、おいしそうだね。","zh":"那个面包看起来很好吃呀。"},
+    "target_zh": "昨天在车站旁边买了这个面包。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_ta"
+    ],
+    "blocks": [
+      {"text":"昨日","ruby":"きのう","role":"time","modifies":3},
+      {"text":"駅のそばで","ruby":"えきのそばで","role":"place","modifies":3,"particle":"で"},
+      {"text":"このパンを","role":"object","modifies":3,"particle":"を"},
+      {"text":"買ったよ。","ruby":"かったよ。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅のそばにいる」说人在哪里。买面包是动作，动作发生的地点用「で」。",
+          "へ": "「駅のそばへ行く」说往哪里走。买面包的地点用「で」。",
+          "を": "「パンを買う」用「を」标买的东西。车站旁边是买东西的地点。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「店で買う」说在哪儿买。这里要标买的东西，用「を」。",
+          "に": "「買い物に行く」是去购物。这里要标买的东西，用「を」。",
+          "へ": "「店へ行く」里的「へ」指去的方向。这里要标买的东西，用「を」。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kau",
+      "block_index": 3,
+      "suffix": "よ。",
+      "target_form": "ta",
+      "display_hint": "跟朋友说，昨天已经买了",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "nakatta"
+      ],
+      "answer": "買った",
+      "reading": "かった"
+    },
+    "target_jp": "昨日駅のそばでこのパンを買ったよ。"
+  },
+  {
+    "id": "n5_coffee_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_coffee_casual",
+    "scenario": "咖啡店",
+    "dialogue_prompt": {"jp":"お茶だけですか。","zh":"只点茶吗？"},
+    "target_zh": "我在这里还要点咖啡。",
+    "target_jp": "ここでコーヒーも注文します。",
+    "grammar_tags": [
+      "particle_also",
+      "particle_de_place",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"ここで","role":"place","modifies":2,"particle":"で"},
+      {"text":"コーヒーも","role":"object","modifies":2,"particle":"も"},
+      {"text":"注文します。","ruby":"ちゅうもんします。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "も",
+        "tag": "particle_also",
+        "distractors": [
+          "に",
+          "を",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「コーヒーにします」只表示选咖啡。已经提到茶，咖啡也要点。",
+          "を": "「コーヒーを注文します」只说点咖啡，少了「也」。已经提到茶，咖啡也要点。",
+          "で": "「店で注文します」中的「で」标点单的地方。已经提到茶，咖啡也要点。"
+        }
+      },
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「ここに来ます」中的「に」标到达的地方。「ここ」是点单的地点。",
+          "へ": "「店へ行きます」中的「へ」指行进方向。「ここ」是点单的地点。",
+          "を": "「コーヒーを注文します」中的「を」标点的东西。「ここ」是点单的地点。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_chuumon",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说现在点什么",
+      "answer": "注文します",
+      "reading": "ちゅうもんします",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_coffee_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_coffee_formal",
+    "scenario": "咖啡店",
+    "dialogue_prompt": {"jp":"お茶だけ？","zh":"只点茶吗？"},
+    "target_zh": "我在这里还要点咖啡。",
+    "target_jp": "ここでコーヒーも注文する。",
+    "grammar_tags": [
+      "particle_also",
+      "particle_de_place",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"ここで","role":"place","modifies":2,"particle":"で"},
+      {"text":"コーヒーも","role":"object","modifies":2,"particle":"も"},
+      {"text":"注文する。","ruby":"ちゅうもんする。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "も",
+        "tag": "particle_also",
+        "distractors": [
+          "に",
+          "を",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「コーヒーにします」只表示选咖啡。已经提到茶，咖啡也要点。",
+          "を": "「コーヒーを注文します」只说点咖啡，少了「也」。已经提到茶，咖啡也要点。",
+          "で": "「店で注文します」中的「で」标点单的地方。已经提到茶，咖啡也要点。"
+        }
+      },
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「ここに来ます」中的「に」标到达的地方。「ここ」是点单的地点。",
+          "へ": "「店へ行きます」中的「へ」指行进方向。「ここ」是点单的地点。",
+          "を": "「コーヒーを注文します」中的「を」标点的东西。「ここ」是点单的地点。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_chuumon",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟同伴说现在点什么",
+      "answer": "注文する",
+      "reading": "ちゅうもんする",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_meal_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_meal_casual",
+    "scenario": "食堂",
+    "dialogue_prompt": {"jp":"お昼は何を食べますか。","zh":"午饭吃什么？"},
+    "target_zh": "午饭吃鱼和米饭。",
+    "target_jp": "お昼は魚とご飯を食べます。",
+    "grammar_tags": [
+      "particle_to_list",
+      "particle_wo_object",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"お昼は","ruby":"おひるは","role":"topic","modifies":3},
+      {"text":"魚と","ruby":"さかなと","role":"object","modifies":2,"particle":"と"},
+      {"text":"ご飯を","ruby":"ごはんを","role":"object","modifies":3,"particle":"を"},
+      {"text":"食べます。","ruby":"たべます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "particle_to_list",
+        "distractors": [
+          "も",
+          "で",
+          "に"
+        ],
+        "wrong_feedback": {
+          "も": "「魚もご飯を食べます」会把鱼当作也吃米饭的一方。用「と」把鱼和米饭列在一起。",
+          "で": "「食堂で」中的「で」标吃饭的地方。用「と」把鱼和米饭列在一起。",
+          "に": "「お昼に」中的「に」标吃饭的时间。用「と」把鱼和米饭列在一起。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "で": "「箸で食べます」的「で」标工具。「魚とご飯」是吃的东西。",
+          "へ": "「食堂へ行きます」的「へ」指去的方向。「魚とご飯」是吃的东西。",
+          "に": "「食堂に行きます」说到哪里去。「魚とご飯」是吃的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_taberu",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说午饭吃什么",
+      "answer": "食べます",
+      "reading": "たべます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_meal_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_meal_formal",
+    "scenario": "食堂",
+    "dialogue_prompt": {"jp":"お昼は何を食べる？","zh":"午饭吃什么？"},
+    "target_zh": "午饭吃鱼和米饭。",
+    "target_jp": "お昼は魚とご飯を食べる。",
+    "grammar_tags": [
+      "particle_to_list",
+      "particle_wo_object",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"お昼は","ruby":"おひるは","role":"topic","modifies":3},
+      {"text":"魚と","ruby":"さかなと","role":"object","modifies":2,"particle":"と"},
+      {"text":"ご飯を","ruby":"ごはんを","role":"object","modifies":3,"particle":"を"},
+      {"text":"食べる。","ruby":"たべる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "particle_to_list",
+        "distractors": [
+          "も",
+          "で",
+          "に"
+        ],
+        "wrong_feedback": {
+          "も": "「魚もご飯を食べます」会把鱼当作也吃米饭的一方。用「と」把鱼和米饭列在一起。",
+          "で": "「食堂で」中的「で」标吃饭的地方。用「と」把鱼和米饭列在一起。",
+          "に": "「お昼に」中的「に」标吃饭的时间。用「と」把鱼和米饭列在一起。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "で": "「箸で食べます」的「で」标工具。「魚とご飯」是吃的东西。",
+          "へ": "「食堂へ行きます」的「へ」指去的方向。「魚とご飯」是吃的东西。",
+          "に": "「食堂に行きます」说到哪里去。「魚とご飯」是吃的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_taberu",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "向朋友说午饭吃什么",
+      "answer": "食べる",
+      "reading": "たべる",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_milk_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_milk_casual",
+    "scenario": "早餐",
+    "dialogue_prompt": {"jp":"今朝は牛乳を飲みましたか。","zh":"今天早上喝牛奶了吗？"},
+    "target_zh": "今天早上没喝牛奶。",
+    "target_jp": "今朝は牛乳を飲みませんでした。",
+    "grammar_tags": [
+      "particle_wa_topic",
+      "particle_wo_object",
+      "verb_masu_past_negative"
+    ],
+    "blocks": [
+      {"text":"今朝は","ruby":"けさは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"牛乳を","ruby":"ぎゅうにゅうを","role":"object","modifies":2,"particle":"を"},
+      {"text":"飲みませんでした。","ruby":"のみませんでした。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "を": "「牛乳を」标喝的东西，今早是话题。把「今朝」提示为正在谈的时间。",
+          "へ": "「学校へ」可标去的方向。把「今朝」提示为正在谈的时间。",
+          "に": "「７時に飲む」标具体时点，「今朝は」先提示谈论的是今早。把「今朝」提示为正在谈的时间。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "で": "「家で飲む」标喝牛奶的地方。牛奶是喝的东西。",
+          "へ": "「店へ行く」标方向。牛奶是喝的东西。",
+          "に": "「６時に飲む」标时间。牛奶是喝的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_nomu",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu_past_negative",
+      "display_hint": "礼貌地说早上没喝",
+      "answer": "飲みませんでした",
+      "reading": "のみませんでした",
+      "distractor_forms": [
+        "masu",
+        "masu_negative",
+        "masu_past"
+      ]
+    }
+  },
+  {
+    "id": "n5_milk_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_milk_formal",
+    "scenario": "早餐",
+    "dialogue_prompt": {"jp":"今朝は牛乳を飲んだ？","zh":"今天早上喝牛奶了吗？"},
+    "target_zh": "今天早上没喝牛奶。",
+    "target_jp": "今朝は牛乳を飲まなかった。",
+    "grammar_tags": [
+      "particle_wa_topic",
+      "particle_wo_object",
+      "verb_nakatta"
+    ],
+    "blocks": [
+      {"text":"今朝は","ruby":"けさは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"牛乳を","ruby":"ぎゅうにゅうを","role":"object","modifies":2,"particle":"を"},
+      {"text":"飲まなかった。","ruby":"のまなかった。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "を": "「牛乳を」标喝的东西，今早是话题。把「今朝」提示为正在谈的时间。",
+          "へ": "「学校へ」可标去的方向。把「今朝」提示为正在谈的时间。",
+          "に": "「７時に飲む」标具体时点，「今朝は」先提示谈论的是今早。把「今朝」提示为正在谈的时间。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "で": "「家で飲む」标喝牛奶的地方。牛奶是喝的东西。",
+          "へ": "「店へ行く」标方向。牛奶是喝的东西。",
+          "に": "「６時に飲む」标时间。牛奶是喝的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_nomu",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "nakatta",
+      "display_hint": "跟朋友说早上没喝",
+      "answer": "飲まなかった",
+      "reading": "のまなかった",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_umbrella_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_umbrella_casual",
+    "scenario": "商店买伞",
+    "dialogue_prompt": {"jp":"雨ですね。傘はどうしますか。","zh":"下雨了，伞怎么办？"},
+    "target_zh": "我在旁边的店买一把便宜的伞。",
+    "target_jp": "隣の店で安い傘を買います。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"隣の店で","ruby":"となりのみせで","role":"place","modifies":2,"particle":"で"},
+      {"text":"安い傘を","ruby":"やすいかさを","role":"object","modifies":2,"particle":"を"},
+      {"text":"買います。","ruby":"かいます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「店に入る」指进入店里。旁边的店是买伞的地方。",
+          "へ": "「店へ行く」指往店里去。旁边的店是买伞的地方。",
+          "を": "「傘を買う」里的「を」标买的东西。旁边的店是买伞的地方。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「店で買う」里的「で」标在哪里购买。便宜的伞是买的东西。",
+          "に": "「店に行く」标到哪儿。便宜的伞是买的东西。",
+          "へ": "「店へ行く」标移动方向。便宜的伞是买的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kau",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说要买",
+      "answer": "買います",
+      "reading": "かいます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_umbrella_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_umbrella_formal",
+    "scenario": "商店买伞",
+    "dialogue_prompt": {"jp":"雨だね。傘、どうする？","zh":"下雨了，伞怎么办？"},
+    "target_zh": "我在旁边的店买一把便宜的伞。",
+    "target_jp": "隣の店で安い傘を買う。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"隣の店で","ruby":"となりのみせで","role":"place","modifies":2,"particle":"で"},
+      {"text":"安い傘を","ruby":"やすいかさを","role":"object","modifies":2,"particle":"を"},
+      {"text":"買う。","ruby":"かう。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「店に入る」指进入店里。旁边的店是买伞的地方。",
+          "へ": "「店へ行く」指往店里去。旁边的店是买伞的地方。",
+          "を": "「傘を買う」里的「を」标买的东西。旁边的店是买伞的地方。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「店で買う」里的「で」标在哪里购买。便宜的伞是买的东西。",
+          "に": "「店に行く」标到哪儿。便宜的伞是买的东西。",
+          "へ": "「店へ行く」标移动方向。便宜的伞是买的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kau",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说要买",
+      "answer": "買う",
+      "reading": "かう",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_flower_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_flower_casual",
+    "scenario": "买花送人",
+    "dialogue_prompt": {"jp":"昨日、その花はどうしましたか。","zh":"昨天那束花后来怎么处理了？"},
+    "target_zh": "昨天我把花递给妈妈了。",
+    "target_jp": "昨日母に花を渡しました。",
+    "grammar_tags": [
+      "particle_ni_recipient",
+      "particle_wo_object",
+      "verb_masu_past"
+    ],
+    "blocks": [
+      {"text":"昨日","ruby":"きのう","role":"time","modifies":3},
+      {"text":"母に","ruby":"ははに","role":"modifier","modifies":3,"particle":"に"},
+      {"text":"花を","ruby":"はなを","role":"object","modifies":3,"particle":"を"},
+      {"text":"渡しました。","ruby":"わたしました。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3],
+      [0,2,1,3],
+      [2,0,1,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_recipient",
+        "distractors": [
+          "と",
+          "から",
+          "を"
+        ],
+        "wrong_feedback": {
+          "と": "「母と買う」表示和妈妈一起买。妈妈是收到花的人。",
+          "から": "「母からもらう」表示从妈妈那里收到，方向反过来了。妈妈是收到花的人。",
+          "を": "「花を渡す」标被交出去的东西。妈妈是收到花的人。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「母に渡す」标收到的人。花是交出去的东西。",
+          "で": "「店で渡す」标动作地点。花是交出去的东西。",
+          "と": "「花とカード」是在并列两样东西。花是交出去的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_watasu",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu_past",
+      "display_hint": "礼貌地说昨天交给了",
+      "answer": "渡しました",
+      "reading": "わたしました",
+      "distractor_forms": [
+        "masu",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_flower_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_flower_formal",
+    "scenario": "买花送人",
+    "dialogue_prompt": {"jp":"昨日、その花、どうした？","zh":"昨天那束花后来怎么处理了？"},
+    "target_zh": "昨天我把花递给妈妈了。",
+    "target_jp": "昨日母に花を渡した。",
+    "grammar_tags": [
+      "particle_ni_recipient",
+      "particle_wo_object",
+      "verb_ta"
+    ],
+    "blocks": [
+      {"text":"昨日","ruby":"きのう","role":"time","modifies":3},
+      {"text":"母に","ruby":"ははに","role":"modifier","modifies":3,"particle":"に"},
+      {"text":"花を","ruby":"はなを","role":"object","modifies":3,"particle":"を"},
+      {"text":"渡した。","ruby":"わたした。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3],
+      [0,2,1,3],
+      [2,0,1,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_recipient",
+        "distractors": [
+          "と",
+          "から",
+          "を"
+        ],
+        "wrong_feedback": {
+          "と": "「母と買う」表示和妈妈一起买。妈妈是收到花的人。",
+          "から": "「母からもらう」表示从妈妈那里收到，方向反过来了。妈妈是收到花的人。",
+          "を": "「花を渡す」标被交出去的东西。妈妈是收到花的人。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「母に渡す」标收到的人。花是交出去的东西。",
+          "で": "「店で渡す」标动作地点。花是交出去的东西。",
+          "と": "「花とカード」是在并列两样东西。花是交出去的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_watasu",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "ta",
+      "display_hint": "跟朋友说昨天交给了",
+      "answer": "渡した",
+      "reading": "わたした",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_shirt_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_shirt_casual",
+    "scenario": "逛服装店",
+    "dialogue_prompt": {"jp":"この店にはどんなシャツがありますか。","zh":"这家店有什么样的衬衫？"},
+    "target_zh": "这家店有白衬衫。",
+    "target_jp": "この店に白いシャツがあります。",
+    "grammar_tags": [
+      "particle_ni_location",
+      "particle_ga_exists",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"この店に","ruby":"このみせに","role":"place","modifies":2,"particle":"に"},
+      {"text":"白いシャツが","ruby":"しろいシャツが","role":"subject","modifies":2,"particle":"が"},
+      {"text":"あります。","ruby":"あります。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_location",
+        "distractors": [
+          "で",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "で": "「店で買う」表示购买在哪儿发生。这里用「に」交代东西在哪里。",
+          "へ": "「店へ行く」表示朝店移动。这里用「に」交代东西在哪里。",
+          "を": "「シャツを買う」标购买对象。这里用「に」交代东西在哪里。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "が",
+        "tag": "particle_ga_exists",
+        "distractors": [
+          "を",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "を": "「シャツを買う」表示买衬衫，「ある」用「が」标有的东西。白衬衫是这里有的东西。",
+          "に": "「店に」才是表示存在地点。白衬衫是这里有的东西。",
+          "へ": "「店へ行く」表示往哪里去。白衬衫是这里有的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说店里有",
+      "answer": "あります",
+      "reading": "あります",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_shirt_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_shirt_formal",
+    "scenario": "逛服装店",
+    "dialogue_prompt": {"jp":"この店、どんなシャツがある？","zh":"这家店有什么样的衬衫？"},
+    "target_zh": "这家店有白衬衫。",
+    "target_jp": "この店に白いシャツがある。",
+    "grammar_tags": [
+      "particle_ni_location",
+      "particle_ga_exists",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"この店に","ruby":"このみせに","role":"place","modifies":2,"particle":"に"},
+      {"text":"白いシャツが","ruby":"しろいシャツが","role":"subject","modifies":2,"particle":"が"},
+      {"text":"ある。","ruby":"ある。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_location",
+        "distractors": [
+          "で",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "で": "「店で買う」表示购买在哪儿发生。这里用「に」交代东西在哪里。",
+          "へ": "「店へ行く」表示朝店移动。这里用「に」交代东西在哪里。",
+          "を": "「シャツを買う」标购买对象。这里用「に」交代东西在哪里。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "が",
+        "tag": "particle_ga_exists",
+        "distractors": [
+          "を",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "を": "「シャツを買う」表示买衬衫，「ある」用「が」标有的东西。白衬衫是这里有的东西。",
+          "に": "「店に」才是表示存在地点。白衬衫是这里有的东西。",
+          "へ": "「店へ行く」表示往哪里去。白衬衫是这里有的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说店里有",
+      "answer": "ある",
+      "reading": "ある",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_price_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_price_casual",
+    "scenario": "看衣服价格",
+    "dialogue_prompt": {"jp":"この店のシャツはどうですか。","zh":"这家店的衬衫怎么样？"},
+    "target_zh": "这家店的衬衫很便宜。",
+    "target_jp": "この店のシャツは安いです。",
+    "grammar_tags": [
+      "particle_no_relation",
+      "particle_wa_topic",
+      "verb_desu"
+    ],
+    "blocks": [
+      {"text":"この店の","ruby":"このみせの","role":"modifier","modifies":1,"particle":"の"},
+      {"text":"シャツは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"安いです。","ruby":"やすいです。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "の",
+        "tag": "particle_no_relation",
+        "distractors": [
+          "で",
+          "へ",
+          "と"
+        ],
+        "wrong_feedback": {
+          "で": "「この店で買う」说明在哪里做买这个动作。「この店のシャツ」把店和衬衫连起来。",
+          "へ": "「この店へ行く」说明移动方向。「この店のシャツ」把店和衬衫连起来。",
+          "と": "「シャツとズボン」用来列出同类并列项。「この店のシャツ」把店和衬衫连起来。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "を": "「シャツを買う」是买衬衫，「安い」描述衬衫。把衬衫作为正在谈论的东西。",
+          "に": "「店にある」说明东西在哪里。把衬衫作为正在谈论的东西。",
+          "へ": "「店へ行く」说明往哪里去。把衬衫作为正在谈论的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "a_yasui",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "desu",
+      "display_hint": "礼貌地说价格便宜",
+      "answer": "安いです",
+      "reading": "やすいです",
+      "distractor_forms": [
+        "desu_negative",
+        "desu_past",
+        "desu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_price_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_price_formal",
+    "scenario": "看衣服价格",
+    "dialogue_prompt": {"jp":"この店のシャツ、どう？","zh":"这家店的衬衫怎么样？"},
+    "target_zh": "这家店的衬衫很便宜。",
+    "target_jp": "この店のシャツは安い。",
+    "grammar_tags": [
+      "particle_no_relation",
+      "particle_wa_topic",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"この店の","ruby":"このみせの","role":"modifier","modifies":1,"particle":"の"},
+      {"text":"シャツは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"安い。","ruby":"やすい。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "の",
+        "tag": "particle_no_relation",
+        "distractors": [
+          "で",
+          "へ",
+          "と"
+        ],
+        "wrong_feedback": {
+          "で": "「この店で買う」说明在哪里做买这个动作。「この店のシャツ」把店和衬衫连起来。",
+          "へ": "「この店へ行く」说明移动方向。「この店のシャツ」把店和衬衫连起来。",
+          "と": "「シャツとズボン」用来列出同类并列项。「この店のシャツ」把店和衬衫连起来。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "を": "「シャツを買う」是买衬衫，「安い」描述衬衫。把衬衫作为正在谈论的东西。",
+          "に": "「店にある」说明东西在哪里。把衬衫作为正在谈论的东西。",
+          "へ": "「店へ行く」说明往哪里去。把衬衫作为正在谈论的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "a_yasui",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说价格便宜",
+      "answer": "安い",
+      "reading": "やすい",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_walk_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_walk_casual",
+    "scenario": "问路 · 步行去车站",
+    "dialogue_prompt": {"jp":"駅まで、どうやって行きますか。","zh":"去车站怎么走？"},
+    "target_zh": "从这里走到车站。",
+    "target_jp": "ここから駅まで歩きます。",
+    "grammar_tags": [
+      "particle_kara_start",
+      "particle_made_end",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"ここから","role":"place","modifies":2,"particle":"から"},
+      {"text":"駅まで","ruby":"えきまで","role":"place","modifies":2,"particle":"まで"},
+      {"text":"歩きます。","ruby":"あるきます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "から",
+        "tag": "particle_kara_start",
+        "distractors": [
+          "まで",
+          "で",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "まで": "「駅まで」才是走到哪里。这里是步行的起点。",
+          "で": "「公園で歩く」只交代在哪个地方走。这里是步行的起点。",
+          "へ": "「駅へ」指朝哪个方向走。这里是步行的起点。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "まで",
+        "tag": "particle_made_end",
+        "distractors": [
+          "から",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "から": "「駅から」会变成从车站开始。车站是步行的终点。",
+          "で": "「駅で」只说就在车站那里。车站是步行的终点。",
+          "と": "「友達と歩く」用「と」标同行的人。车站是步行的终点。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aruku",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说步行",
+      "answer": "歩きます",
+      "reading": "あるきます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_walk_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_walk_formal",
+    "scenario": "问路 · 步行去车站",
+    "dialogue_prompt": {"jp":"駅まで、どうやって行く？","zh":"去车站怎么走？"},
+    "target_zh": "从这里走到车站。",
+    "target_jp": "ここから駅まで歩く。",
+    "grammar_tags": [
+      "particle_kara_start",
+      "particle_made_end",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"ここから","role":"place","modifies":2,"particle":"から"},
+      {"text":"駅まで","ruby":"えきまで","role":"place","modifies":2,"particle":"まで"},
+      {"text":"歩く。","ruby":"あるく。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "から",
+        "tag": "particle_kara_start",
+        "distractors": [
+          "まで",
+          "で",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "まで": "「駅まで」才是走到哪里。这里是步行的起点。",
+          "で": "「公園で歩く」只交代在哪个地方走。这里是步行的起点。",
+          "へ": "「駅へ」指朝哪个方向走。这里是步行的起点。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "まで",
+        "tag": "particle_made_end",
+        "distractors": [
+          "から",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "から": "「駅から」会变成从车站开始。车站是步行的终点。",
+          "で": "「駅で」只说就在车站那里。车站是步行的终点。",
+          "と": "「友達と歩く」用「と」标同行的人。车站是步行的终点。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aruku",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟同伴说步行",
+      "answer": "歩く",
+      "reading": "あるく",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_bridge_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_bridge_casual",
+    "scenario": "问路 · 过桥右转",
+    "dialogue_prompt": {"jp":"郵便局はどこですか。","zh":"邮局在哪儿？"},
+    "target_zh": "过桥后向右转。",
+    "target_jp": "橋を渡って、右に曲がります。",
+    "grammar_tags": [
+      "particle_wo_route",
+      "particle_ni_direction",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"橋を","ruby":"はしを","role":"object","modifies":1,"particle":"を"},
+      {"text":"渡って、","ruby":"わたって、","role":"modifier","modifies":3},
+      {"text":"右に","ruby":"みぎに","role":"place","modifies":3,"particle":"に"},
+      {"text":"曲がります。","ruby":"まがります。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_route",
+        "distractors": [
+          "に",
+          "で",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "に": "「橋に着く」是到达桥那里。桥是经过的路线。",
+          "で": "「橋で休む」是在桥上休息。桥是经过的路线。",
+          "へ": "「橋へ向かう」是朝桥走，还没说过桥。桥是经过的路线。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "に",
+        "tag": "particle_ni_direction",
+        "distractors": [
+          "で",
+          "から",
+          "まで"
+        ],
+        "wrong_feedback": {
+          "で": "「交差点で曲がる」里的「で」标转弯地点。「右に曲がる」是向右转。",
+          "から": "「駅から歩く」的「から」标起点。「右に曲がる」是向右转。",
+          "まで": "「駅まで歩く」的「まで」标终点。「右に曲がる」是向右转。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_magaru",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说明在哪个方向转",
+      "answer": "曲がります",
+      "reading": "まがります",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_bridge_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_bridge_formal",
+    "scenario": "问路 · 过桥右转",
+    "dialogue_prompt": {"jp":"郵便局はどこ？","zh":"邮局在哪儿？"},
+    "target_zh": "过桥后向右转。",
+    "target_jp": "橋を渡って、右に曲がる。",
+    "grammar_tags": [
+      "particle_wo_route",
+      "particle_ni_direction",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"橋を","ruby":"はしを","role":"object","modifies":1,"particle":"を"},
+      {"text":"渡って、","ruby":"わたって、","role":"modifier","modifies":3},
+      {"text":"右に","ruby":"みぎに","role":"place","modifies":3,"particle":"に"},
+      {"text":"曲がる。","ruby":"まがる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_route",
+        "distractors": [
+          "に",
+          "で",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "に": "「橋に着く」是到达桥那里。桥是经过的路线。",
+          "で": "「橋で休む」是在桥上休息。桥是经过的路线。",
+          "へ": "「橋へ向かう」是朝桥走，还没说过桥。桥是经过的路线。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "に",
+        "tag": "particle_ni_direction",
+        "distractors": [
+          "で",
+          "から",
+          "まで"
+        ],
+        "wrong_feedback": {
+          "で": "「交差点で曲がる」里的「で」标转弯地点。「右に曲がる」是向右转。",
+          "から": "「駅から歩く」的「から」标起点。「右に曲がる」是向右转。",
+          "まで": "「駅まで歩く」的「まで」标终点。「右に曲がる」是向右转。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_magaru",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "给朋友说明在哪个方向转",
+      "answer": "曲がる",
+      "reading": "まがる",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_road_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_road_casual",
+    "scenario": "问路 · 选哪条路",
+    "dialogue_prompt": {"jp":"どの道を行きますか。","zh":"走哪条路？"},
+    "target_zh": "走右边那条路。",
+    "target_jp": "右の道を行きます。",
+    "grammar_tags": [
+      "particle_no_relation",
+      "particle_wo_route",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"右の","ruby":"みぎの","role":"modifier","modifies":1,"particle":"の"},
+      {"text":"道を","ruby":"みちを","role":"object","modifies":2,"particle":"を"},
+      {"text":"行きます。","ruby":"いきます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "の",
+        "tag": "particle_no_relation",
+        "distractors": [
+          "が",
+          "と",
+          "も"
+        ],
+        "wrong_feedback": {
+          "が": "「右が近い」用「が」指出哪一边近。「右の道」就是右边那条路。",
+          "と": "「右と左」在并列两边。「右の道」就是右边那条路。",
+          "も": "「右も」表示右边也怎么样，少了「右边的」这层关系。「右の道」就是右边那条路。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_route",
+        "distractors": [
+          "に",
+          "で",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "に": "「駅に行く」的「に」指目的地。这条道是走过的路线。",
+          "で": "「公園で歩く」指动作在哪里进行。这条道是走过的路线。",
+          "へ": "「駅へ行く」强调朝车站的方向。这条道是走过的路线。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_iku",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说走这条路",
+      "answer": "行きます",
+      "reading": "いきます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_road_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_road_formal",
+    "scenario": "问路 · 选哪条路",
+    "dialogue_prompt": {"jp":"どの道を行く？","zh":"走哪条路？"},
+    "target_zh": "走右边那条路。",
+    "target_jp": "右の道を行く。",
+    "grammar_tags": [
+      "particle_no_relation",
+      "particle_wo_route",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"右の","ruby":"みぎの","role":"modifier","modifies":1,"particle":"の"},
+      {"text":"道を","ruby":"みちを","role":"object","modifies":2,"particle":"を"},
+      {"text":"行く。","ruby":"いく。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "の",
+        "tag": "particle_no_relation",
+        "distractors": [
+          "が",
+          "と",
+          "も"
+        ],
+        "wrong_feedback": {
+          "が": "「右が近い」用「が」指出哪一边近。「右の道」就是右边那条路。",
+          "と": "「右と左」在并列两边。「右の道」就是右边那条路。",
+          "も": "「右も」表示右边也怎么样，少了「右边的」这层关系。「右の道」就是右边那条路。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_route",
+        "distractors": [
+          "に",
+          "で",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "に": "「駅に行く」的「に」指目的地。这条道是走过的路线。",
+          "で": "「公園で歩く」指动作在哪里进行。这条道是走过的路线。",
+          "へ": "「駅へ行く」强调朝车站的方向。这条道是走过的路线。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_iku",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟同伴说走这条路",
+      "answer": "行く",
+      "reading": "いく",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_left_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_left_casual",
+    "scenario": "问路 · 左转",
+    "dialogue_prompt": {"jp":"この先はどう行きますか。","zh":"前面怎么走？"},
+    "target_zh": "先向左转。",
+    "target_jp": "まず左へ曲がります。",
+    "grammar_tags": [
+      "particle_e_direction",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"まず","role":"time","modifies":2},
+      {"text":"左へ","ruby":"ひだりへ","role":"place","modifies":2,"particle":"へ"},
+      {"text":"曲がります。","ruby":"まがります。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "へ",
+        "tag": "particle_e_direction",
+        "distractors": [
+          "を",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "を": "「角を曲がる」是沿街角拐过去，左是方向。「左へ」给出转弯的方向。",
+          "で": "「角で曲がる」说明在哪里转，左是方向。「左へ」给出转弯的方向。",
+          "から": "「駅から」表示从车站出发。「左へ」给出转弯的方向。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_magaru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说先怎么走",
+      "answer": "曲がります",
+      "reading": "まがります",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_left_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_left_formal",
+    "scenario": "问路 · 左转",
+    "dialogue_prompt": {"jp":"この先はどう行く？","zh":"前面怎么走？"},
+    "target_zh": "先向左转。",
+    "target_jp": "まず左へ曲がる。",
+    "grammar_tags": [
+      "particle_e_direction",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"まず","role":"time","modifies":2},
+      {"text":"左へ","ruby":"ひだりへ","role":"place","modifies":2,"particle":"へ"},
+      {"text":"曲がる。","ruby":"まがる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "へ",
+        "tag": "particle_e_direction",
+        "distractors": [
+          "を",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "を": "「角を曲がる」是沿街角拐过去，左是方向。「左へ」给出转弯的方向。",
+          "で": "「角で曲がる」说明在哪里转，左是方向。「左へ」给出转弯的方向。",
+          "から": "「駅から」表示从车站出发。「左へ」给出转弯的方向。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_magaru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟同伴说先怎么走",
+      "answer": "曲がる",
+      "reading": "まがる",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_meeting_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_meeting_casual",
+    "scenario": "约时间 · 车站见",
+    "dialogue_prompt": {"jp":"いつ、どこで会いますか。","zh":"什么时候、在哪里见？"},
+    "target_zh": "星期六下午三点在车站见。",
+    "target_jp": "土曜日の午後３時に駅で会います。",
+    "grammar_tags": [
+      "particle_ni_time",
+      "particle_de_place",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"土曜日の","ruby":"どようびの","role":"modifier","modifies":1},
+      {"text":"午後３時に","ruby":"ごごさんじに","role":"time","modifies":3,"particle":"に"},
+      {"text":"駅で","ruby":"えきで","role":"place","modifies":3,"particle":"で"},
+      {"text":"会います。","ruby":"あいます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [2,0,1,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "から",
+          "まで",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "から": "「３時から」强调从三点开始。三点是约定见面的时点。",
+          "まで": "「３時まで」表示到三点为止。三点是约定见面的时点。",
+          "へ": "「駅へ」才是移动方向。三点是约定见面的时点。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅に行く」指到达车站。车站是见面的地方。",
+          "へ": "「駅へ行く」指朝车站走。车站是见面的地方。",
+          "を": "「道を歩く」里的「を」标走过的路。车站是见面的地方。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_au",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地约见面",
+      "answer": "会います",
+      "reading": "あいます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_meeting_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_meeting_formal",
+    "scenario": "约时间 · 车站见",
+    "dialogue_prompt": {"jp":"いつ、どこで会う？","zh":"什么时候、在哪里见？"},
+    "target_zh": "星期六下午三点在车站见。",
+    "target_jp": "土曜日の午後３時に駅で会う。",
+    "grammar_tags": [
+      "particle_ni_time",
+      "particle_de_place",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"土曜日の","ruby":"どようびの","role":"modifier","modifies":1},
+      {"text":"午後３時に","ruby":"ごごさんじに","role":"time","modifies":3,"particle":"に"},
+      {"text":"駅で","ruby":"えきで","role":"place","modifies":3,"particle":"で"},
+      {"text":"会う。","ruby":"あう。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [2,0,1,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "から",
+          "まで",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "から": "「３時から」强调从三点开始。三点是约定见面的时点。",
+          "まで": "「３時まで」表示到三点为止。三点是约定见面的时点。",
+          "へ": "「駅へ」才是移动方向。三点是约定见面的时点。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅に行く」指到达车站。车站是见面的地方。",
+          "へ": "「駅へ行く」指朝车站走。车站是见面的地方。",
+          "を": "「道を歩く」里的「を」标走过的路。车站是见面的地方。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_au",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友约见面",
+      "answer": "会う",
+      "reading": "あう",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_movie_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_movie_casual",
+    "scenario": "约时间 · 看电影",
+    "dialogue_prompt": {"jp":"明日は何をしますか。","zh":"明天做什么？"},
+    "target_zh": "明天和朋友一起看电影。",
+    "target_jp": "明日は友達と映画を見ます。",
+    "grammar_tags": [
+      "particle_to_companion",
+      "particle_wo_object",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"明日は","ruby":"あしたは","role":"topic","modifies":3},
+      {"text":"友達と","ruby":"ともだちと","role":"modifier","modifies":3,"particle":"と"},
+      {"text":"映画を","ruby":"えいがを","role":"object","modifies":3,"particle":"を"},
+      {"text":"見ます。","ruby":"みます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3],
+      [0,2,1,3],
+      [2,0,1,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "particle_to_companion",
+        "distractors": [
+          "に",
+          "から",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "に": "「友達に聞く」表示去问朋友。朋友是一起看电影的人。",
+          "から": "「友達から聞く」表示消息来自朋友。朋友是一起看电影的人。",
+          "へ": "「友達の家へ行く」指朝朋友家去。朋友是一起看电影的人。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「映画館で見る」说在哪里看。电影是看的东西。",
+          "に": "「３時に見る」标看的时间。电影是看的东西。",
+          "へ": "「映画館へ行く」标去的方向。电影是看的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_miru",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说计划做什么",
+      "answer": "見ます",
+      "reading": "みます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_movie_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_movie_formal",
+    "scenario": "约时间 · 看电影",
+    "dialogue_prompt": {"jp":"明日は何する？","zh":"明天做什么？"},
+    "target_zh": "明天和朋友一起看电影。",
+    "target_jp": "明日は友達と映画を見る。",
+    "grammar_tags": [
+      "particle_to_companion",
+      "particle_wo_object",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"明日は","ruby":"あしたは","role":"topic","modifies":3},
+      {"text":"友達と","ruby":"ともだちと","role":"modifier","modifies":3,"particle":"と"},
+      {"text":"映画を","ruby":"えいがを","role":"object","modifies":3,"particle":"を"},
+      {"text":"見る。","ruby":"みる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3],
+      [0,2,1,3],
+      [2,0,1,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "particle_to_companion",
+        "distractors": [
+          "に",
+          "から",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "に": "「友達に聞く」表示去问朋友。朋友是一起看电影的人。",
+          "から": "「友達から聞く」表示消息来自朋友。朋友是一起看电影的人。",
+          "へ": "「友達の家へ行く」指朝朋友家去。朋友是一起看电影的人。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「映画館で見る」说在哪里看。电影是看的东西。",
+          "に": "「３時に見る」标看的时间。电影是看的东西。",
+          "へ": "「映画館へ行く」标去的方向。电影是看的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_miru",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说打算做什么",
+      "answer": "見る",
+      "reading": "みる",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_reception_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_reception_casual",
+    "scenario": "约时间 · 服务台",
+    "dialogue_prompt": {"jp":"受付は何時までですか。","zh":"服务台开放到几点？"},
+    "target_zh": "服务台开放到下午六点。",
+    "target_jp": "受付は午後６時まで開いています。",
+    "grammar_tags": [
+      "particle_made_time",
+      "particle_wa_topic",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"受付は","ruby":"うけつけは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"午後６時まで","ruby":"ごごろくじまで","role":"time","modifies":2,"particle":"まで"},
+      {"text":"開いています。","ruby":"あいています。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "まで",
+        "tag": "particle_made_time",
+        "distractors": [
+          "から",
+          "に",
+          "も"
+        ],
+        "wrong_feedback": {
+          "から": "「６時から」是从六点开始开放。下午六点是开放结束的时间。",
+          "に": "「６時に開く」是六点开门，关注的是开门的时刻。下午六点是开放结束的时间。",
+          "も": "「６時も」会把六点也算进去，缺少到几点为止的界线。下午六点是开放结束的时间。"
+        }
+      },
+      {
+        "block_index": 0,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "へ",
+          "から"
+        ],
+        "wrong_feedback": {
+          "を": "「ドアを開ける」里的「を」标打开的东西。现在问的是服务台开放时间。",
+          "へ": "「受付へ行く」里面表示去服务台。现在问的是服务台开放时间。",
+          "から": "「受付から」会把服务台当成起点。现在问的是服务台开放时间。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aku",
+      "block_index": 2,
+      "suffix": "います。",
+      "target_form": "te",
+      "display_hint": "接「います」，表示开放的状态",
+      "answer": "開いて",
+      "reading": "あいて",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_reception_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_reception_formal",
+    "scenario": "约时间 · 服务台",
+    "dialogue_prompt": {"jp":"受付、何時まで？","zh":"服务台开放到几点？"},
+    "target_zh": "服务台开放到下午六点。",
+    "target_jp": "受付は午後６時まで開いているよ。",
+    "grammar_tags": [
+      "particle_made_time",
+      "particle_wa_topic",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"受付は","ruby":"うけつけは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"午後６時まで","ruby":"ごごろくじまで","role":"time","modifies":2,"particle":"まで"},
+      {"text":"開いているよ。","ruby":"あいているよ。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "まで",
+        "tag": "particle_made_time",
+        "distractors": [
+          "から",
+          "に",
+          "も"
+        ],
+        "wrong_feedback": {
+          "から": "「６時から」是从六点开始开放。下午六点是开放结束的时间。",
+          "に": "「６時に開く」是六点开门，关注的是开门的时刻。下午六点是开放结束的时间。",
+          "も": "「６時も」会把六点也算进去，缺少到几点为止的界线。下午六点是开放结束的时间。"
+        }
+      },
+      {
+        "block_index": 0,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "へ",
+          "から"
+        ],
+        "wrong_feedback": {
+          "を": "「ドアを開ける」里的「を」标打开的东西。现在问的是服务台开放时间。",
+          "へ": "「受付へ行く」里面表示去服务台。现在问的是服务台开放时间。",
+          "から": "「受付から」会把服务台当成起点。现在问的是服务台开放时间。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aku",
+      "block_index": 2,
+      "suffix": "いるよ。",
+      "target_form": "te",
+      "display_hint": "接「いるよ」，表示开放的状态",
+      "answer": "開いて",
+      "reading": "あいて",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_study_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_study_casual",
+    "scenario": "约时间 · 教室自习",
+    "dialogue_prompt": {"jp":"午後はどこで勉強しますか。","zh":"下午在哪儿学习？"},
+    "target_zh": "从下午两点起在教室学习。",
+    "target_jp": "午後２時から教室で勉強します。",
+    "grammar_tags": [
+      "particle_kara_time",
+      "particle_de_place",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"午後２時から","ruby":"ごごにじから","role":"time","modifies":2,"particle":"から"},
+      {"text":"教室で","ruby":"きょうしつで","role":"place","modifies":2,"particle":"で"},
+      {"text":"勉強します。","ruby":"べんきょうします。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "から",
+        "tag": "particle_kara_time",
+        "distractors": [
+          "まで",
+          "を",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "まで": "「２時まで」会变成学到两点。下午两点是开始学习的时间。",
+          "を": "「日本語を勉強する」里的「を」标学习内容。下午两点是开始学习的时间。",
+          "へ": "「教室へ行く」用来交代去的方向。下午两点是开始学习的时间。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「教室にいる」说所在的位置。学习在教室里进行。",
+          "へ": "「教室へ行く」说朝教室走。学习在教室里进行。",
+          "を": "「日本語を勉強する」用「を」标学习内容。学习在教室里进行。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_benkyou",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说自己会学习",
+      "answer": "勉強します",
+      "reading": "べんきょうします",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_study_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_study_formal",
+    "scenario": "约时间 · 教室自习",
+    "dialogue_prompt": {"jp":"午後はどこで勉強する？","zh":"下午在哪儿学习？"},
+    "target_zh": "从下午两点起在教室学习。",
+    "target_jp": "午後２時から教室で勉強する。",
+    "grammar_tags": [
+      "particle_kara_time",
+      "particle_de_place",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"午後２時から","ruby":"ごごにじから","role":"time","modifies":2,"particle":"から"},
+      {"text":"教室で","ruby":"きょうしつで","role":"place","modifies":2,"particle":"で"},
+      {"text":"勉強する。","ruby":"べんきょうする。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "から",
+        "tag": "particle_kara_time",
+        "distractors": [
+          "まで",
+          "を",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "まで": "「２時まで」会变成学到两点。下午两点是开始学习的时间。",
+          "を": "「日本語を勉強する」里的「を」标学习内容。下午两点是开始学习的时间。",
+          "へ": "「教室へ行く」用来交代去的方向。下午两点是开始学习的时间。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「教室にいる」说所在的位置。学习在教室里进行。",
+          "へ": "「教室へ行く」说朝教室走。学习在教室里进行。",
+          "を": "「日本語を勉強する」用「を」标学习内容。学习在教室里进行。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_benkyou",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟同学说自己会学习",
+      "answer": "勉強する",
+      "reading": "べんきょうする",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_news_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_news_casual",
+    "scenario": "作息 · 读报",
+    "dialogue_prompt": {"jp":"朝は何をしますか。","zh":"早上一般做什么？"},
+    "target_zh": "我每天早上在家看报纸。",
+    "target_jp": "毎朝家で新聞を読みます。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"毎朝","ruby":"まいあさ","role":"time","modifies":3},
+      {"text":"家で","ruby":"いえで","role":"place","modifies":3,"particle":"で"},
+      {"text":"新聞を","ruby":"しんぶんを","role":"object","modifies":3,"particle":"を"},
+      {"text":"読みます。","ruby":"よみます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3],
+      [0,2,1,3],
+      [2,0,1,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「家にいる」说人在哪里。家是读报纸的地方。",
+          "へ": "「家へ帰る」说朝哪里回去。家是读报纸的地方。",
+          "を": "「新聞を読む」中的「を」标读的材料。家是读报纸的地方。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「家で読む」里的「で」标读报地点。报纸是读的东西。",
+          "に": "「朝６時に読む」里的「に」标时间。报纸是读的东西。",
+          "へ": "「家へ帰る」里的「へ」标往哪里去。报纸是读的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_yomu",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说每天做什么",
+      "answer": "読みます",
+      "reading": "よみます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_news_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_news_formal",
+    "scenario": "作息 · 读报",
+    "dialogue_prompt": {"jp":"朝は何する？","zh":"早上一般做什么？"},
+    "target_zh": "我每天早上在家看报纸。",
+    "target_jp": "毎朝家で新聞を読む。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"毎朝","ruby":"まいあさ","role":"time","modifies":3},
+      {"text":"家で","ruby":"いえで","role":"place","modifies":3,"particle":"で"},
+      {"text":"新聞を","ruby":"しんぶんを","role":"object","modifies":3,"particle":"を"},
+      {"text":"読む。","ruby":"よむ。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3],
+      [0,2,1,3],
+      [2,0,1,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「家にいる」说人在哪里。家是读报纸的地方。",
+          "へ": "「家へ帰る」说朝哪里回去。家是读报纸的地方。",
+          "を": "「新聞を読む」中的「を」标读的材料。家是读报纸的地方。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「家で読む」里的「で」标读报地点。报纸是读的东西。",
+          "に": "「朝６時に読む」里的「に」标时间。报纸是读的东西。",
+          "へ": "「家へ帰る」里的「へ」标往哪里去。报纸是读的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_yomu",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说每天做什么",
+      "answer": "読む",
+      "reading": "よむ",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_music_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_music_casual",
+    "scenario": "作息 · 晚上安静",
+    "dialogue_prompt": {"jp":"夜は音楽を聞きますか。","zh":"晚上听音乐吗？"},
+    "target_zh": "晚上我不听音乐。",
+    "target_jp": "夜は音楽を聞きません。",
+    "grammar_tags": [
+      "particle_wa_topic",
+      "particle_wo_object",
+      "verb_masu_negative"
+    ],
+    "blocks": [
+      {"text":"夜は","ruby":"よるは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"音楽を","ruby":"おんがくを","role":"object","modifies":2,"particle":"を"},
+      {"text":"聞きません。","ruby":"ききません。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "へ",
+          "と"
+        ],
+        "wrong_feedback": {
+          "を": "「音楽を聞く」里的「を」标听的内容。把晚上作为正在谈的时间。",
+          "へ": "「部屋へ行く」用「へ」标去的方向。把晚上作为正在谈的时间。",
+          "と": "「友達と聞く」指跟朋友一起听。把晚上作为正在谈的时间。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「家で聞く」用「で」标地点。音乐是听的内容。",
+          "に": "「８時に聞く」用「に」标时间。音乐是听的内容。",
+          "へ": "「家へ帰る」用「へ」标移动方向。音乐是听的内容。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kiku",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu_negative",
+      "display_hint": "礼貌地说晚上不听",
+      "answer": "聞きません",
+      "reading": "ききません",
+      "distractor_forms": [
+        "masu",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_music_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_music_formal",
+    "scenario": "作息 · 晚上安静",
+    "dialogue_prompt": {"jp":"夜は音楽を聞く？","zh":"晚上听音乐吗？"},
+    "target_zh": "晚上我不听音乐。",
+    "target_jp": "夜は音楽を聞かない。",
+    "grammar_tags": [
+      "particle_wa_topic",
+      "particle_wo_object",
+      "verb_nai"
+    ],
+    "blocks": [
+      {"text":"夜は","ruby":"よるは","role":"topic","modifies":2,"particle":"は"},
+      {"text":"音楽を","ruby":"おんがくを","role":"object","modifies":2,"particle":"を"},
+      {"text":"聞かない。","ruby":"きかない。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "は",
+        "tag": "particle_wa_topic",
+        "distractors": [
+          "を",
+          "へ",
+          "と"
+        ],
+        "wrong_feedback": {
+          "を": "「音楽を聞く」里的「を」标听的内容。把晚上作为正在谈的时间。",
+          "へ": "「部屋へ行く」用「へ」标去的方向。把晚上作为正在谈的时间。",
+          "と": "「友達と聞く」指跟朋友一起听。把晚上作为正在谈的时间。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "で": "「家で聞く」用「で」标地点。音乐是听的内容。",
+          "に": "「８時に聞く」用「に」标时间。音乐是听的内容。",
+          "へ": "「家へ帰る」用「へ」标移动方向。音乐是听的内容。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kiku",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "nai",
+      "display_hint": "跟朋友说晚上不听",
+      "answer": "聞かない",
+      "reading": "きかない",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_homework_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_homework_casual",
+    "scenario": "作息 · 写完作业",
+    "dialogue_prompt": {"jp":"昨日の夜はどうでしたか。","zh":"昨天晚上过得怎么样？"},
+    "target_zh": "昨天我做完作业后早早睡了。",
+    "target_jp": "昨日宿題をして早く寝ました。",
+    "grammar_tags": [
+      "particle_te_sequence",
+      "particle_wo_object",
+      "verb_masu_past"
+    ],
+    "blocks": [
+      {"text":"昨日","ruby":"きのう","role":"time","modifies":4},
+      {"text":"宿題を","ruby":"しゅくだいを","role":"object","modifies":2,"particle":"を"},
+      {"text":"して","role":"modifier","modifies":4,"particle":"て"},
+      {"text":"早く","ruby":"はやく","role":"modifier","modifies":4},
+      {"text":"寝ました。","ruby":"ねました。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3,4]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "て",
+        "tag": "particle_te_sequence",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「宿題をした」能单独收住一句，后面直接接「早く寝る」时这里用「て形」。「宿題をして」接后面的「寝る」，把两件事连起来。",
+          "る": "「する」词形是原形，这里要变成「して」才能接下一动作。「宿題をして」接后面的「寝る」，把两件事连起来。",
+          "に": "「宿題をしに行く」可以表示去做作业，这里说的是做完再睡。「宿題をして」接后面的「寝る」，把两件事连起来。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "へ",
+          "から"
+        ],
+        "wrong_feedback": {
+          "で": "「家で宿題をする」里的「で」说地点。作业是做的事情。",
+          "へ": "「家へ帰る」用来标去的方向。作业是做的事情。",
+          "から": "「５時から宿題をする」说明几点开始。作业是做的事情。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_neru",
+      "block_index": 4,
+      "suffix": "。",
+      "target_form": "masu_past",
+      "display_hint": "礼貌地说已经睡了",
+      "answer": "寝ました",
+      "reading": "ねました",
+      "distractor_forms": [
+        "masu",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_homework_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_homework_formal",
+    "scenario": "作息 · 写完作业",
+    "dialogue_prompt": {"jp":"昨日の夜、どうだった？","zh":"昨天晚上过得怎么样？"},
+    "target_zh": "昨天我做完作业后早早睡了。",
+    "target_jp": "昨日宿題をして早く寝た。",
+    "grammar_tags": [
+      "particle_te_sequence",
+      "particle_wo_object",
+      "verb_ta"
+    ],
+    "blocks": [
+      {"text":"昨日","ruby":"きのう","role":"time","modifies":4},
+      {"text":"宿題を","ruby":"しゅくだいを","role":"object","modifies":2,"particle":"を"},
+      {"text":"して","role":"modifier","modifies":4,"particle":"て"},
+      {"text":"早く","ruby":"はやく","role":"modifier","modifies":4},
+      {"text":"寝た。","ruby":"ねた。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3,4]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "て",
+        "tag": "particle_te_sequence",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「宿題をした」能单独收住一句，后面直接接「早く寝る」时这里用「て形」。「宿題をして」接后面的「寝る」，把两件事连起来。",
+          "る": "「する」词形是原形，这里要变成「して」才能接下一动作。「宿題をして」接后面的「寝る」，把两件事连起来。",
+          "に": "「宿題をしに行く」可以表示去做作业，这里说的是做完再睡。「宿題をして」接后面的「寝る」，把两件事连起来。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "へ",
+          "から"
+        ],
+        "wrong_feedback": {
+          "で": "「家で宿題をする」里的「で」说地点。作业是做的事情。",
+          "へ": "「家へ帰る」用来标去的方向。作业是做的事情。",
+          "から": "「５時から宿題をする」说明几点开始。作业是做的事情。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_neru",
+      "block_index": 4,
+      "suffix": "。",
+      "target_form": "ta",
+      "display_hint": "跟同学说已经睡了",
+      "answer": "寝た",
+      "reading": "ねた",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_getup_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_getup_casual",
+    "scenario": "作息 · 也早起",
+    "dialogue_prompt": {"jp":"私は朝６時に起きます。妹さんは？","zh":"我早上六点起床，你妹妹呢？"},
+    "target_zh": "我妹妹也每天早上六点起床。",
+    "target_jp": "妹も毎朝６時に起きます。",
+    "grammar_tags": [
+      "particle_also",
+      "particle_ni_time",
+      "verb_masu"
+    ],
+    "blocks": [
+      {"text":"妹も","ruby":"いもうとも","role":"subject","modifies":3,"particle":"も"},
+      {"text":"毎朝","ruby":"まいあさ","role":"time","modifies":3},
+      {"text":"６時に","ruby":"ろくじに","role":"time","modifies":3,"particle":"に"},
+      {"text":"起きます。","ruby":"おきます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "も",
+        "tag": "particle_also",
+        "distractors": [
+          "は",
+          "と",
+          "を"
+        ],
+        "wrong_feedback": {
+          "は": "「妹は」只引出妹妹这个话题，少了「也」。妹妹和对方一样，六点起床。",
+          "と": "「妹と起きる」表示和妹妹一起起床。妹妹和对方一样，六点起床。",
+          "を": "「妹を起こす」是叫醒妹妹。妹妹和对方一样，六点起床。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "に",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "まで",
+          "から",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "まで": "「６時まで寝る」是睡到六点。六点是起床的具体时点。",
+          "から": "「６時から勉強する」说从这个时间开始学习。六点是起床的具体时点。",
+          "へ": "「学校へ行く」表示移动方向。六点是起床的具体时点。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_okiru",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说习惯",
+      "answer": "起きます",
+      "reading": "おきます",
+      "distractor_forms": [
+        "masu_negative",
+        "masu_past",
+        "masu_past_negative"
+      ]
+    }
+  },
+  {
+    "id": "n5_getup_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_getup_formal",
+    "scenario": "作息 · 也早起",
+    "dialogue_prompt": {"jp":"私、朝６時に起きるよ。妹さんは？","zh":"我早上六点起床，你妹妹呢？"},
+    "target_zh": "我妹妹也每天早上六点起床。",
+    "target_jp": "妹も毎朝６時に起きる。",
+    "grammar_tags": [
+      "particle_also",
+      "particle_ni_time",
+      "verb_dict"
+    ],
+    "blocks": [
+      {"text":"妹も","ruby":"いもうとも","role":"subject","modifies":3,"particle":"も"},
+      {"text":"毎朝","ruby":"まいあさ","role":"time","modifies":3},
+      {"text":"６時に","ruby":"ろくじに","role":"time","modifies":3,"particle":"に"},
+      {"text":"起きる。","ruby":"おきる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,2,0,3],
+      [2,1,0,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "も",
+        "tag": "particle_also",
+        "distractors": [
+          "は",
+          "と",
+          "を"
+        ],
+        "wrong_feedback": {
+          "は": "「妹は」只引出妹妹这个话题，少了「也」。妹妹和对方一样，六点起床。",
+          "と": "「妹と起きる」表示和妹妹一起起床。妹妹和对方一样，六点起床。",
+          "を": "「妹を起こす」是叫醒妹妹。妹妹和对方一样，六点起床。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "に",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "まで",
+          "から",
+          "へ"
+        ],
+        "wrong_feedback": {
+          "まで": "「６時まで寝る」是睡到六点。六点是起床的具体时点。",
+          "から": "「６時から勉強する」说从这个时间开始学习。六点是起床的具体时点。",
+          "へ": "「学校へ行く」表示移动方向。六点是起床的具体时点。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_okiru",
+      "block_index": 3,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说习惯",
+      "answer": "起きる",
+      "reading": "おきる",
+      "distractor_forms": [
+        "nai",
+        "ta",
+        "nakatta"
+      ]
+    }
+  },
+  {
+    "id": "n5_photo_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_photo_casual",
+    "scenario": "请求许可 · 拍照片",
+    "dialogue_prompt": {"jp":"はい、何でしょうか。","zh":"有什么事吗？"},
+    "target_zh": "我可以在这里拍照吗？",
+    "target_jp": "ここで写真を撮ってもいいですか。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"ここで","role":"place","modifies":3,"particle":"で"},
+      {"text":"写真を","ruby":"しゃしんを","role":"object","modifies":3},
+      {"text":"撮って","ruby":"とって","role":"modifier","modifies":3,"particle":"て"},
+      {"text":"もいいですか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「ここに来る」表示到这里。「ここ」是拍照的地方。",
+          "へ": "「ここへ来る」表示往这里来。「ここ」是拍照的地方。",
+          "を": "「写真を撮る」才用「を」标拍摄对象。「ここ」是拍照的地方。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「撮った」说明拍过了。这里要问能不能拍，用「撮って」。「撮って」接「もいい」，用来询问许可。",
+          "る": "「撮る」是原形，接「もいい」问许可时要用「撮って」。「撮って」接「もいい」，用来询问许可。",
+          "に": "「撮りに行く」说去拍照，含义不同。「撮って」接「もいい」，用来询问许可。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_toru",
+      "block_index": 2,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "变成て形，接「もいいですか」",
+      "answer": "撮って",
+      "reading": "とって",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_photo_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_photo_formal",
+    "scenario": "请求许可 · 拍照片",
+    "dialogue_prompt": {"jp":"うん、どうした？","zh":"有什么事吗？"},
+    "target_zh": "我可以在这里拍照吗？",
+    "target_jp": "ここで写真を撮ってもいい？",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"ここで","role":"place","modifies":3,"particle":"で"},
+      {"text":"写真を","ruby":"しゃしんを","role":"object","modifies":3},
+      {"text":"撮って","ruby":"とって","role":"modifier","modifies":3,"particle":"て"},
+      {"text":"もいい？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2,3],
+      [1,0,2,3]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「ここに来る」表示到这里。「ここ」是拍照的地方。",
+          "へ": "「ここへ来る」表示往这里来。「ここ」是拍照的地方。",
+          "を": "「写真を撮る」才用「を」标拍摄对象。「ここ」是拍照的地方。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「撮った」说明拍过了。这里要问能不能拍，用「撮って」。「撮って」接「もいい」，用来询问许可。",
+          "る": "「撮る」是原形，接「もいい」问许可时要用「撮って」。「撮って」接「もいい」，用来询问许可。",
+          "に": "「撮りに行く」说去拍照，含义不同。「撮って」接「もいい」，用来询问许可。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_toru",
+      "block_index": 2,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "变成て形，接「もいい？」",
+      "answer": "撮って",
+      "reading": "とって",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_seat_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_seat_casual",
+    "scenario": "请求许可 · 坐空位",
+    "dialogue_prompt": {"jp":"あ、その椅子ですか。","zh":"啊，是那把椅子吗？"},
+    "target_zh": "我可以坐这把椅子吗？",
+    "target_jp": "この椅子に座ってもいいですか。",
+    "grammar_tags": [
+      "particle_ni_seat",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"この椅子に","ruby":"このいすに","role":"place","modifies":2,"particle":"に"},
+      {"text":"座って","ruby":"すわって","role":"modifier","modifies":2,"particle":"て"},
+      {"text":"もいいですか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_seat",
+        "distractors": [
+          "を",
+          "へ",
+          "と"
+        ],
+        "wrong_feedback": {
+          "を": "「椅子を動かす」的「を」标搬动的东西。「座る」用「に」指出坐在什么位置。",
+          "へ": "「部屋へ行く」标去的方向。「座る」用「に」指出坐在什么位置。",
+          "と": "「友達と座る」表示和朋友一起坐。「座る」用「に」指出坐在什么位置。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「座った」说已经坐下了。「座って」接「もいい」，表示向人询问许可。",
+          "る": "「座る」是原形，问许可要接「座ってもいい」。「座って」接「もいい」，表示向人询问许可。",
+          "に": "「椅子に座る」的「に」跟在椅子后面。「座って」接「もいい」，表示向人询问许可。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_suwaru",
+      "block_index": 1,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "接「もいいですか」问能不能坐",
+      "answer": "座って",
+      "reading": "すわって",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_seat_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_seat_formal",
+    "scenario": "请求许可 · 坐空位",
+    "dialogue_prompt": {"jp":"あ、その椅子？","zh":"啊，是那把椅子吗？"},
+    "target_zh": "我可以坐这把椅子吗？",
+    "target_jp": "この椅子に座ってもいい？",
+    "grammar_tags": [
+      "particle_ni_seat",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"この椅子に","ruby":"このいすに","role":"place","modifies":2,"particle":"に"},
+      {"text":"座って","ruby":"すわって","role":"modifier","modifies":2,"particle":"て"},
+      {"text":"もいい？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_seat",
+        "distractors": [
+          "を",
+          "へ",
+          "と"
+        ],
+        "wrong_feedback": {
+          "を": "「椅子を動かす」的「を」标搬动的东西。「座る」用「に」指出坐在什么位置。",
+          "へ": "「部屋へ行く」标去的方向。「座る」用「に」指出坐在什么位置。",
+          "と": "「友達と座る」表示和朋友一起坐。「座る」用「に」指出坐在什么位置。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「座った」说已经坐下了。「座って」接「もいい」，表示向人询问许可。",
+          "る": "「座る」是原形，问许可要接「座ってもいい」。「座って」接「もいい」，表示向人询问许可。",
+          "に": "「椅子に座る」的「に」跟在椅子后面。「座って」接「もいい」，表示向人询问许可。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_suwaru",
+      "block_index": 1,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "接「もいい？」问能不能坐",
+      "answer": "座って",
+      "reading": "すわって",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_borrow_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_borrow_casual",
+    "scenario": "请求许可 · 借书",
+    "dialogue_prompt": {"jp":"読みたい本はありましたか。","zh":"找到想看的书了吗？"},
+    "target_zh": "我可以借这本书吗？",
+    "target_jp": "この本を借りてもいいですか。",
+    "grammar_tags": [
+      "particle_wo_object",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"この本を","ruby":"このほんを","role":"object","modifies":2,"particle":"を"},
+      {"text":"借りて","ruby":"かりて","role":"modifier","modifies":2,"particle":"て"},
+      {"text":"もいいですか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "へ",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「友達に聞く」里的「に」可以标询问的对象。书是借的东西。",
+          "へ": "「図書館へ行く」的「へ」说明去的方向。书是借的东西。",
+          "で": "「図書館で借りる」说借书的地方。书是借的东西。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「借りた」已经借到了。「借りて」接「もいい」，表示询问能不能借。",
+          "る": "「借りる」是原形，问许可用「借りてもいい」。「借りて」接「もいい」，表示询问能不能借。",
+          "に": "「借りに行く」表示去借书。「借りて」接「もいい」，表示询问能不能借。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kariru",
+      "block_index": 1,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "用て形接「もいいですか」",
+      "answer": "借りて",
+      "reading": "かりて",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_borrow_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_borrow_formal",
+    "scenario": "请求许可 · 借书",
+    "dialogue_prompt": {"jp":"読みたい本、あった？","zh":"找到想看的书了吗？"},
+    "target_zh": "我可以借这本书吗？",
+    "target_jp": "この本を借りてもいい？",
+    "grammar_tags": [
+      "particle_wo_object",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"この本を","ruby":"このほんを","role":"object","modifies":2,"particle":"を"},
+      {"text":"借りて","ruby":"かりて","role":"modifier","modifies":2,"particle":"て"},
+      {"text":"もいい？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "へ",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「友達に聞く」里的「に」可以标询问的对象。书是借的东西。",
+          "へ": "「図書館へ行く」的「へ」说明去的方向。书是借的东西。",
+          "で": "「図書館で借りる」说借书的地方。书是借的东西。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「借りた」已经借到了。「借りて」接「もいい」，表示询问能不能借。",
+          "る": "「借りる」是原形，问许可用「借りてもいい」。「借りて」接「もいい」，表示询问能不能借。",
+          "に": "「借りに行く」表示去借书。「借りて」接「もいい」，表示询问能不能借。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kariru",
+      "block_index": 1,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "用て形接「もいい？」",
+      "answer": "借りて",
+      "reading": "かりて",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_window_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_window_casual",
+    "scenario": "请求许可 · 开窗",
+    "dialogue_prompt": {"jp":"部屋が暑いですね。","zh":"房间很热啊。"},
+    "target_zh": "我可以打开窗户吗？",
+    "target_jp": "窓を開けてもいいですか。",
+    "grammar_tags": [
+      "particle_wo_object",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"窓を","ruby":"まどを","role":"object","modifies":2,"particle":"を"},
+      {"text":"開けて","ruby":"あけて","role":"modifier","modifies":2,"particle":"て"},
+      {"text":"もいいですか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "へ",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「窓に近づく」表示靠近窗户。窗户是打开的东西。",
+          "へ": "「窓のほうへ行く」指朝窗户那边走。窗户是打开的东西。",
+          "で": "「教室で開ける」用来说明动作在哪里发生。窗户是打开的东西。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「開けた」表示已经打开了。「開けて」接「もいい」，是在开窗之前征求同意。",
+          "る": "「開ける」是原形；征求同意用「開けてもいい」。「開けて」接「もいい」，是在开窗之前征求同意。",
+          "に": "「窓に近づく」的「に」跟在位置名词后。「開けて」接「もいい」，是在开窗之前征求同意。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_akeru",
+      "block_index": 1,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "用て形接「もいいですか」",
+      "answer": "開けて",
+      "reading": "あけて",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  },
+  {
+    "id": "n5_window_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_window_formal",
+    "scenario": "请求许可 · 开窗",
+    "dialogue_prompt": {"jp":"部屋が暑いね。","zh":"房间很热啊。"},
+    "target_zh": "我可以打开窗户吗？",
+    "target_jp": "窓を開けてもいい？",
+    "grammar_tags": [
+      "particle_wo_object",
+      "particle_te_permission",
+      "verb_te"
+    ],
+    "blocks": [
+      {"text":"窓を","ruby":"まどを","role":"object","modifies":2,"particle":"を"},
+      {"text":"開けて","ruby":"あけて","role":"modifier","modifies":2,"particle":"て"},
+      {"text":"もいい？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "へ",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「窓に近づく」表示靠近窗户。窗户是打开的东西。",
+          "へ": "「窓のほうへ行く」指朝窗户那边走。窗户是打开的东西。",
+          "で": "「教室で開ける」用来说明动作在哪里发生。窗户是打开的东西。"
+        }
+      },
+      {
+        "block_index": 1,
+        "answer": "て",
+        "tag": "particle_te_permission",
+        "distractors": [
+          "た",
+          "る",
+          "に"
+        ],
+        "wrong_feedback": {
+          "た": "「開けた」表示已经打开了。「開けて」接「もいい」，是在开窗之前征求同意。",
+          "る": "「開ける」是原形；征求同意用「開けてもいい」。「開けて」接「もいい」，是在开窗之前征求同意。",
+          "に": "「窓に近づく」的「に」跟在位置名词后。「開けて」接「もいい」，是在开窗之前征求同意。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_akeru",
+      "block_index": 1,
+      "suffix": "",
+      "target_form": "te",
+      "display_hint": "用て形接「もいい？」",
+      "answer": "開けて",
+      "reading": "あけて",
+      "distractor_forms": [
+        "dict",
+        "masu",
+        "ta"
+      ]
+    }
+  }
+]

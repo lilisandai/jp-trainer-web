@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN" class="furigana-all">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>句块工房 · 日语情景实战</title>
+  <meta name="theme-color" content="#f7f5f0">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true" lang="ja">文</span>
+        <span>句块工房</span>
+      </div>
+      <div class="utilities">
+        <button class="btn tool-button" id="furigana-toggle" type="button" aria-label="振假名，目前全显示">
+          注音 <span id="furigana-label">全显</span>
+        </button>
+        <button class="btn tool-button" id="tts-open" type="button" aria-label="日语朗读" aria-haspopup="dialog" title="日语朗读设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+        </button>
+        <button class="btn tool-button" id="phone-open" type="button" aria-label="手机扫码" aria-haspopup="dialog" title="手机扫码">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h3v3h-3zm6 0v3m0 3h-3m-3 0h.01"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell workspace">
+    <section class="review-strip" aria-label="间隔复习">
+      <button class="btn btn-primary" id="start-review" type="button" disabled>今日复习</button>
+      <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
+      <button class="btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
+      <button class="btn" id="cloud-indicator" type="button" hidden>本机已存</button>
+      <p id="review-status" role="status"></p>
+    </section>
+    <nav class="mode-picker" id="mode-picker" aria-label="练习模式">
+      <button class="btn mode-button" type="button" data-mode="assembly" aria-pressed="true">语块拼装</button>
+      <button class="btn mode-button" type="button" data-mode="particles" aria-pressed="false">助词卡扣</button>
+      <button class="btn mode-button" type="button" data-mode="conjugation" aria-pressed="false">动词活用</button>
+      <button class="btn mode-button" type="button" data-mode="dialogue" aria-pressed="false">情景对话</button>
+    </nav>
+
+    <div class="filters" id="practice-filters">
+      <fieldset class="filter-group">
+        <legend>级别</legend>
+        <div class="pills">
+          <label class="pill"><input name="level" type="checkbox" value="N5" checked><span>N5</span></label>
+          <label class="pill"><input name="level" type="checkbox" value="N4"><span>N4</span></label>
+          <label class="pill"><input name="level" type="checkbox" value="N3"><span>N3</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>语体</legend>
+        <div class="pills">
+          <label class="pill"><input name="register" type="radio" value="all" checked><span>全部</span></label>
+          <label class="pill"><input name="register" type="radio" value="formal"><span>正式</span></label>
+          <label class="pill"><input name="register" type="radio" value="casual"><span>日常</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>出题</legend>
+        <div class="pills">
+          <label class="pill"><input name="order" type="radio" value="sequential" checked><span>顺序</span></label>
+          <label class="pill"><input name="order" type="radio" value="random"><span>随机</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <section class="card-surface empty-panel" id="empty-panel" aria-live="polite">
+      <h1 id="load-message">正在载入练习…</h1>
+      <button class="btn" type="button" id="retry-load" hidden>重试</button>
+      <a id="open-local-service" href="http://localhost:8765/" hidden>打开本地练习页</a>
+    </section>
+
+    <form id="practice" class="card-surface question" hidden>
+      <div class="question-head">
+        <div class="scene-meta">
+          <span class="scene-name" id="scene"></span>
+          <span class="register-label" id="register-label"></span>
+        </div>
+        <span class="question-position" id="position" aria-label="题目进度"></span>
+      </div>
+      <div class="submodes" id="submodes" hidden></div>
+      <div id="prompt" class="prompt">
+        <div class="speech-row" id="dialogue-row">
+          <p class="jp-text dialogue" lang="ja" id="dialogue"></p>
+          <button class="btn speak-inline" id="prompt-speak" type="button" aria-label="朗读情景对话" title="朗读情景对话" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6"/></svg>
+          </button>
+        </div>
+        <p class="dialogue-meaning" id="dialogue-meaning"></p>
+        <h1 id="target"></h1>
+      </div>
+      <div id="exercise"></div>
+      <div class="feedback" id="feedback" aria-live="polite" hidden></div>
+      <div class="question-actions">
+        <p class="save-status" id="save-status" role="status"></p>
+        <div class="action-buttons">
+          <button class="btn btn-primary" id="check-answer" type="submit" disabled>检查答案</button>
+          <button class="btn btn-primary" id="next-question" type="button" hidden>下一题</button>
+          <button class="btn" id="retry-save" type="button" hidden>重试保存</button>
+        </div>
+      </div>
+    </form>
+
+    <footer class="page-footer">
+      <span id="practice-count"></span>
+      <div class="footer-right">
+        <span id="local-status"></span>
+        <span id="offline-ready" hidden>离线就绪</span>
+        <button class="btn footer-update" id="sw-update" type="button" hidden>发现新版本，点此更新</button>
+        <button class="btn footer-shutdown" id="shutdown-server" type="button" hidden>关闭服务</button>
+      </div>
+    </footer>
+  </main>
+
+  <dialog class="dialog-surface" id="phone-dialog" aria-labelledby="phone-title">
+    <div class="dialog-header">
+      <h2 id="phone-title">手机扫码</h2>
+      <button class="btn dialog-close" type="button" data-close aria-label="关闭手机扫码">关闭</button>
+    </div>
+    <p id="phone-help">手机和电脑连同一个 Wi-Fi，扫码一起练。</p>
+    <div id="qr-frame" class="qr-frame"></div>
+    <div id="lan-candidates" class="pills lan-candidates" hidden></div>
+    <div class="phone-actions">
+      <a id="lan-link"></a>
+      <button class="btn" id="copy-link" type="button" disabled>复制链接</button>
+    </div>
+    <p id="phone-status" class="utility-status" role="status"></p>
+  </dialog>
+
+  <dialog class="dialog-surface" id="tts-dialog" aria-labelledby="tts-title">
+    <div class="dialog-header">
+      <h2 id="tts-title">日语朗读</h2>
+      <button class="btn dialog-close" type="button" data-close aria-label="关闭日语朗读">关闭</button>
+    </div>
+    <p id="voice-status" class="utility-status" role="status"></p>
+    <div class="voice-actions">
+      <button class="btn btn-primary" id="voice-normal" type="button">常速读</button>
+      <button class="btn" id="voice-slow" type="button">慢速读</button>
+      <button class="btn" id="voice-test" type="button">试音</button>
+    </div>
+    <label class="voice-auto">
+      <input id="voice-auto" type="checkbox">
+      <span>答对后自动朗读完整句</span>
+    </label>
+  </dialog>
+
+  <dialog class="dialog-surface" id="details-dialog" aria-labelledby="details-title">
+    <div class="dialog-header">
+      <h2 id="details-title"></h2>
+      <button class="btn dialog-close" type="button" data-close aria-label="关闭答案详解">关闭</button>
+    </div>
+    <div id="details-content"></div>
+  </dialog>
+
+  <dialog class="dialog-surface study-dialog" id="study-dialog" aria-labelledby="study-title">
+    <div class="dialog-header">
+      <h2 id="study-title">学情与句库</h2>
+      <button class="btn dialog-close" id="study-close" type="button" data-close>关闭</button>
+    </div>
+    <p id="study-status" class="utility-status" role="status"></p>
+    <section class="study-section" aria-labelledby="progress-title">
+      <h3 id="progress-title">掌握进度</h3>
+      <p id="study-streak"></p>
+      <div id="study-progress" class="study-progress"></div>
+      <ol id="study-activity" class="study-activity" aria-label="最近 14 天练习记录"></ol>
+    </section>
+    <section class="study-section" aria-labelledby="weak-title">
+      <div class="study-line">
+        <h3 id="weak-title">薄弱考点</h3>
+        <button class="btn btn-primary" id="study-focus" type="button" disabled>专攻我的弱点</button>
+      </div>
+      <div class="study-columns">
+        <div><h4>最常错助词</h4><div id="study-particles"></div></div>
+        <div><h4>最弱动词形态</h4><div id="study-verbs"></div></div>
+      </div>
+    </section>
+    <section class="study-section" aria-labelledby="custom-title">
+      <h3 id="custom-title">自建句库</h3>
+      <details>
+        <summary>录入新句</summary>
+        <form id="custom-form" class="study-form">
+          <label for="custom-zh">中文提示</label>
+          <input id="custom-zh" name="meaning" type="text" maxlength="180" required>
+          <label for="custom-jp">日语原句（用 | 分隔语块）</label>
+          <textarea id="custom-jp" name="sentence" lang="ja" maxlength="400" rows="3" required></textarea>
+          <button id="custom-segment" class="btn" type="button">自动分块</button>
+          <div class="study-columns">
+            <label>级别 <select name="level"><option>N5</option><option>N4</option><option>N3</option></select></label>
+            <label>语体 <select name="register"><option value="formal">正式</option><option value="casual">日常</option></select></label>
+          </div>
+          <fieldset>
+            <legend>助词空位（可选，填该语块末尾的助词）</legend>
+            <div class="study-columns">
+              <label>第几块 <input name="particleBlock" type="number" min="1" max="12"></label>
+              <label>助词 <input name="particle" type="text" maxlength="10" lang="ja"></label>
+            </div>
+          </fieldset>
+          <button id="custom-save" class="btn btn-primary" type="submit">加入句库</button>
+        </form>
+      </details>
+      <p id="custom-status" role="status"></p>
+      <div id="custom-list"></div>
+    </section>
+    <section class="study-section" aria-labelledby="backup-title">
+      <h3 id="backup-title">进度备份</h3>
+      <div class="study-line">
+        <button class="btn" id="study-export" type="button">导出 JSON</button>
+        <button class="btn" id="study-import" type="button">选择备份文件</button>
+        <input id="study-backup-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="backup-status" role="status"></p>
+      <div id="backup-confirmation" class="study-line" hidden>
+        <button class="btn btn-primary" id="backup-restore" type="button">确认替换当前进度</button>
+        <button class="btn" id="backup-cancel" type="button">取消</button>
+      </div>
+    </section>
+    <details class="study-section" id="cloud-section">
+      <summary>云端同步</summary>
+      <form id="cloud-config" class="study-form" autocomplete="off">
+        <label for="cloud-repo">私有进度仓库</label>
+        <input id="cloud-repo" name="repo" placeholder="owner/仓库" required>
+        <label for="cloud-token">GitHub Token</label>
+        <input id="cloud-token" name="token" type="password" autocomplete="off" required>
+        <label for="cloud-site">手机练习首页（桌面版配对时填写）</label>
+        <input id="cloud-site" name="site" type="url" placeholder="https://用户名.github.io/发布仓库/">
+        <button class="btn btn-primary" type="submit">保存并同步</button>
+      </form>
+      <form id="cloud-paste-config" class="study-form" hidden>
+        <label for="cloud-paste-value">主屏幕版配对链接</label>
+        <input id="cloud-paste-value" type="password" autocomplete="off" required>
+        <button class="btn" type="submit">粘贴链接后配对</button>
+      </form>
+      <p id="cloud-sync-status" class="utility-status" role="status"></p>
+      <div id="cloud-actions" class="study-line" hidden>
+        <button class="btn" id="cloud-now" type="button">立即同步</button>
+        <button class="btn" id="cloud-pair" type="button">配对手机</button>
+        <button class="btn" id="cloud-copy-pair" type="button" hidden>复制主屏幕配对链接</button>
+        <button class="btn" id="cloud-history" type="button">存档时光机</button>
+        <button class="btn" id="cloud-adopt" type="button" hidden>查看云端新存档</button>
+        <button class="btn" id="cloud-recovery" type="button" hidden>导出恢复前备份</button>
+        <button class="btn" id="cloud-clear" type="button">解除本机配对</button>
+      </div>
+      <div id="cloud-pair-code" class="qr-frame"></div>
+      <div id="cloud-history-list" class="cloud-history-list"></div>
+      <div id="cloud-confirm" hidden>
+        <p id="cloud-preview" role="status"></p>
+        <div class="study-line">
+          <button class="btn btn-primary" id="cloud-restore" type="button">确认恢复此版本</button>
+          <button class="btn" id="cloud-cancel" type="button">取消</button>
+        </div>
+      </div>
+    </details>
+  </dialog>
+
+  <script>
+    (() => {
+      const message = document.getElementById("load-message");
+      if (location.protocol === "file:") {
+        message.textContent = "请双击项目目录中的「启动学习.bat」或桌面快捷方式启动本地服务。";
+        document.getElementById("open-local-service").hidden = false;
+        return;
+      }
+      import("./js/app.js").catch((error) => {
+        console.error("Unable to start practice", error);
+        message.textContent = "练习页面未能启动，请刷新重试。";
+        const retry = document.getElementById("retry-load");
+        retry.hidden = false;
+        retry.addEventListener("click", () => location.reload());
+      });
+    })();
+  </script>
+</body>
+</html>

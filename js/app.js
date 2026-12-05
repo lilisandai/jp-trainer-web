@@ -1,0 +1,939 @@
+import { mountAssembly } from "./modes/assembly.js";
+import { mountParticles } from "./modes/particles.js";
+import { mountConjugation } from "./modes/conjugation.js";
+import { mountDialogue } from "./modes/dialogue.js";
+import { renderQrSvg } from "./qrcode.js";
+import { reviewTime, storage, timeoutSignal } from "./storage.js";
+import { setupSpeech } from "./tts.js";
+import { advanceReview, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
+import { makePracticeId, playableCustomItems } from "./custom-items.js";
+import { setupStudy } from "./study.js";
+import { setupCloudPanel } from "./cloud-panel.js";
+
+const $ = (id) => document.getElementById(id);
+const form = $("practice");
+const exercise = $("exercise");
+const modeButtons = [...document.querySelectorAll("[data-mode]")];
+const levelInputs = [...document.querySelectorAll('input[name="level"]')];
+const registerInputs = [...document.querySelectorAll('input[name="register"]')];
+const orderInputs = [...document.querySelectorAll('input[name="order"]')];
+const modes = {
+  assembly: { mount: mountAssembly, category: "block" },
+  particles: { mount: mountParticles, category: "particle" },
+  conjugation: { mount: mountConjugation, category: "conjugation" },
+  dialogue: { mount: mountDialogue, category: "dialogue" },
+};
+const furiganaValues = [
+  { key: "all", label: "全显", description: "全显示" },
+  { key: "hard", label: "生词", description: "仅显示生词" },
+  { key: "off", label: "关闭", description: "关闭" },
+];
+const SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6"/></svg>';
+
+let pack;
+let mode = "assembly";
+let particleVariant = "single";
+let verbVariant = "sentence";
+let inputMode = "choice";
+let practiceOrder = "sequential";
+let neutralHints = false;
+let index = 0;
+let poolKey = "";
+let poolOrder = [];
+let furigana = 0;
+let furiganaTouched = false;
+let furiganaWrites = Promise.resolve();
+let savedCount = 0;
+let countRequest = 0;
+let dueRequest = 0;
+let current;
+let mounted;
+let result;
+let started;
+let session;
+let pendingSave;
+let packRequest = 0;
+let practiceTouched = false;
+let saving = false;
+let startingReview = false;
+let cards = new Map();
+let customItems = [];
+
+function allItems() {
+  return [...pack.items, ...customItems];
+}
+
+function fullCatalog() {
+  return makeCatalog(allItems(), pack.dialogues, new Set(levelInputs.map(({ value }) => value)));
+}
+
+function selectedScope() {
+  return {
+    levels: new Set(levelInputs.filter((input) => input.checked).map((input) => input.value)),
+    register: registerInputs.find((input) => input.checked).value,
+  };
+}
+
+function reviewEntry() {
+  return session?.queue[session.cursor];
+}
+
+function currentMode() {
+  return reviewEntry()?.mode || mode;
+}
+
+function updateNavigation() {
+  const busy = startingReview || Boolean(pendingSave);
+  $("start-review").disabled = !pack || busy;
+  $("study-open").disabled = !pack || busy;
+  $("leave-review").disabled = busy;
+  for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
+  for (const control of $("submodes").querySelectorAll("button")) control.disabled = busy;
+}
+
+function el(tag, className = "", text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(text, className = "btn") {
+  const node = el("button", className, text);
+  node.type = "button";
+  return node;
+}
+
+function appendReading(parent, { text, ruby, hard, parts }) {
+  if (parts) {
+    for (const part of parts) appendReading(parent, part);
+    return;
+  }
+  if (!ruby || ruby === text) {
+    parent.append(text);
+    return;
+  }
+
+  // Shared kana at either end already show their own reading.
+  let left = 0;
+  let right = 0;
+  while (left < Math.min(text.length, ruby.length) && text[left] === ruby[left]) left += 1;
+  while (right < Math.min(text.length, ruby.length) - left && text.at(-right - 1) === ruby.at(-right - 1)) right += 1;
+  const annotation = el("rt", "", ruby.slice(left, ruby.length - right));
+  if (hard) annotation.dataset.hard = "1";
+  const annotated = el("ruby", "", text.slice(left, text.length - right));
+  annotated.append(annotation);
+  parent.append(text.slice(0, left), annotated, text.slice(text.length - right));
+}
+
+function japanese(block, className = "") {
+  const node = el("span", className ? `jp-text ${className}` : "jp-text");
+  node.lang = "ja";
+  appendReading(node, block);
+  return node;
+}
+
+function shuffle(values) {
+  const output = [...values];
+  for (let end = output.length - 1; end > 0; end -= 1) {
+    const other = Math.floor(Math.random() * (end + 1));
+    [output[end], output[other]] = [output[other], output[end]];
+  }
+  return output;
+}
+
+function makeSpeakButton(getTextFn, label = "朗读", rate = 1) {
+  const node = button("", "btn speak-inline");
+  node.setAttribute("aria-label", label);
+  node.title = label;
+  node.innerHTML = rate < 1 ? `${SPEAKER_SVG}<span class="speak-tag">慢</span>` : SPEAKER_SVG;
+  node.addEventListener("click", () => {
+    const text = getTextFn();
+    if (!text) return;
+    if (!speech.speak(text, rate)) {
+      speech.refresh();
+      $("tts-dialog").showModal();
+    }
+  });
+  return node;
+}
+
+function showSubmodes() {
+  const submodes = $("submodes");
+  submodes.replaceChildren();
+  submodes.hidden = Boolean(session) || (mode !== "particles" && mode !== "conjugation");
+  if (submodes.hidden) return;
+
+  function group(label, entries, active, choose) {
+    const container = el("div", "pills");
+    container.setAttribute("role", "group");
+    container.setAttribute("aria-label", label);
+    for (const [value, name] of entries) {
+      const control = button(name);
+      control.dataset.setting = value;
+      control.setAttribute("aria-pressed", String(value === active));
+      control.addEventListener("click", () => {
+        if (value === active) return;
+        choose(value);
+        showQuestion();
+        submodes.querySelector(`[data-setting="${value}"]`)?.focus({ preventScroll: true });
+      });
+      container.append(control);
+    }
+    submodes.append(container);
+  }
+
+  if (mode === "particles") {
+    group("填空方式", [["single", "单空"], ["multi", "多空"]], particleVariant,
+      (value) => { particleVariant = value; });
+  }
+  if (mode === "conjugation") {
+    group("练习方式", [["sentence", "句中活用"], ["rapid", "独立速刷"]], verbVariant,
+      (value) => { verbVariant = value; });
+    group("作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
+      (value) => { inputMode = value; });
+  }
+}
+
+function updateCheckButton() {
+  const hiddenByMode = Boolean(!result && mounted?.hidesCheckButton?.());
+  $("check-answer").hidden = Boolean(result) || hiddenByMode;
+  $("check-answer").disabled = Boolean(result) || !mounted?.ready();
+}
+
+function orderedPool(available, activeMode, levels, register, savedOrder) {
+  if (practiceOrder !== "random") return available;
+  const key = `${activeMode}|${[...levels].sort().join(",")}|${register}|${available.length}`;
+  const byId = new Map(available.map((item) => [item.id, item]));
+  if (key !== poolKey || poolOrder.some((id) => !byId.has(id))) {
+    poolKey = key;
+    const remembered = new Set((savedOrder || []).filter((id) => byId.has(id)));
+    poolOrder = [...remembered, ...shuffle([...byId.keys()].filter((id) => !remembered.has(id)))];
+  }
+  return poolOrder.map((id) => byId.get(id));
+}
+
+function practicePool(activeMode, { levels, register }, savedOrder) {
+  const source = activeMode === "dialogue" ? pack.dialogues : allItems();
+  const available = source.filter((item) => levels.has(item.level)
+    && (register === "all" || item.register === register)
+    && (activeMode !== "particles" || item.particle_slots?.length)
+    && (activeMode !== "conjugation" || item.verb_slot));
+  return orderedPool(available, activeMode, levels, register, savedOrder);
+}
+
+function showQuestion() {
+  if (!pack) return;
+  const scope = selectedScope();
+  const entry = reviewEntry();
+  const activeMode = currentMode();
+  const available = session ? (entry ? [entry.item] : []) : practicePool(activeMode, scope);
+
+  mounted = null;
+  result = null;
+  $("feedback").hidden = true;
+  $("save-status").textContent = "";
+  $("next-question").hidden = true;
+  $("retry-save").hidden = true;
+  $("check-answer").hidden = false;
+  $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
+  $("empty-panel").hidden = available.length > 0;
+  form.hidden = available.length === 0;
+  $("mode-picker").hidden = Boolean(session);
+  $("practice-filters").hidden = Boolean(session);
+  $("start-review").hidden = Boolean(session);
+  $("leave-review").hidden = !session;
+  updateNavigation();
+
+  if (!available.length) {
+    current = null;
+    $("load-message").textContent = session ? "本轮复习完成。" : scope.levels.size ? "这个筛选下暂无练习。" : "请先选一个级别。";
+    if (session) {
+      $("review-status").textContent = `已完成 ${session.initialCount} 个考点`;
+      $("leave-review").textContent = "返回练习";
+    }
+    $("retry-load").hidden = true;
+    return;
+  }
+
+  if (!session) index %= available.length;
+  current = entry?.slot ? { ...entry.item, particle_slots: [entry.slot] } : available[session ? 0 : index];
+  $("scene").textContent = `${current.level} · ${current.scenario}`;
+  $("position").textContent = session ? `${session.cursor + 1} / ${session.queue.length}` : `${index + 1} / ${available.length}`;
+  if (session) {
+    $("review-status").textContent = entry.retry
+      ? "错题回炉 · 再练一次"
+      : session.label || `到期 ${session.dueCount} · 新学 ${session.newCount}`;
+  }
+  const registerLabel = $("register-label");
+  registerLabel.dataset.register = current.register;
+  registerLabel.textContent = current.register === "formal" ? "正式" : "日常";
+  const rapid = activeMode === "conjugation" && !session && verbVariant === "rapid";
+  const hideDialogue = rapid || current.custom || !current.dialogue_prompt?.jp;
+  $("prompt").hidden = activeMode === "dialogue";
+  $("dialogue-row").hidden = hideDialogue;
+  $("dialogue").hidden = hideDialogue;
+  $("prompt-speak").hidden = hideDialogue;
+  $("dialogue-meaning").hidden = hideDialogue;
+  if (activeMode !== "dialogue") {
+    $("dialogue").replaceChildren(japanese({ text: current.dialogue_prompt.jp, parts: current.dialogue_prompt.parts }));
+    $("dialogue-meaning").textContent = current.dialogue_prompt.zh;
+    $("target").textContent = rapid ? "按提示变形" : current.target_zh;
+  }
+  showSubmodes();
+
+  try {
+    // Each exercise owns its listeners and state until the next question is mounted.
+    const content = el("div");
+    exercise.replaceChildren(content);
+    mounted = modes[activeMode].mount(content, current, {
+      el, button, japanese, shuffle,
+      changed: updateCheckButton,
+      speakButton: makeSpeakButton,
+      neutralHints,
+      onToggleHints(next) {
+        neutralHints = next;
+        void storage.setMeta("assembly_neutral_hints", next).catch(() => {});
+      },
+      variant: activeMode === "particles" ? (session ? "single" : particleVariant) : (session ? "sentence" : verbVariant),
+      inputMode,
+      lexemes: pack.lexemes,
+    });
+    started = performance.now();
+    updateCheckButton();
+  } catch (error) {
+    console.error("Unable to render exercise", error);
+    form.hidden = true;
+    $("empty-panel").hidden = false;
+    $("load-message").textContent = "这道练习暂时无法打开。请切换题型或重新载入。";
+    $("retry-load").hidden = false;
+  }
+}
+
+function buildPairComparison(pair) {
+  const box = el("div", "pair-compare");
+  const isFormal = pair.register === "formal";
+  const label = el("span", "register-label", isFormal ? "正式" : "日常");
+  label.dataset.register = pair.register;
+  const header = el("div", "pair-compare-head");
+  header.append(label, el("small", "", isFormal ? "敬体 / 正式场合" : "简体 / 朋友日常"));
+  box.append(header);
+
+  if (pair.rounds) {
+    const answerText = pair.rounds.map((r) => r.answer.text).join(" ");
+    const row = el("div", "speech-row");
+    const sentence = el("p", "jp-text pair-sentence");
+    sentence.lang = "ja";
+    pair.rounds.forEach((round, i) => {
+      if (i) sentence.append(" ／ ");
+      sentence.append(japanese(round.answer));
+    });
+    row.append(sentence, makeSpeakButton(() => answerText, "朗读对应语体"));
+    box.append(row);
+  } else {
+    const answerText = pair.target_jp || pair.blocks.map((b) => b.text).join("");
+    const row = el("div", "speech-row");
+    const sentence = el("p", "jp-text pair-sentence");
+    sentence.lang = "ja";
+    for (const block of pair.blocks) sentence.append(japanese(block));
+    row.append(sentence, makeSpeakButton(() => answerText, "朗读对应语体"));
+    box.append(row);
+  }
+  return box;
+}
+
+function renderFeedback(answer) {
+  const feedback = $("feedback");
+  feedback.dataset.correct = String(answer.correct);
+  const title = el("h2", "", answer.correct ? "答对了" : "再看一眼");
+  const answerText = answer.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
+  const sentenceRow = el("div", "speech-row");
+  const sentence = el("p", "jp-text feedback-sentence");
+  sentence.lang = "ja";
+  for (const block of answer.answer) sentence.append(japanese(block));
+  const speakNormal = makeSpeakButton(() => answerText, "常速朗读答案", 1);
+  const speakSlow = makeSpeakButton(() => answerText, "慢速朗读答案", 0.72);
+  sentenceRow.append(sentence, speakNormal, speakSlow);
+
+  feedback.replaceChildren(title, sentenceRow);
+  if (!answer.correct && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
+
+  const actions = el("div", "feedback-actions");
+  if (answer.details) {
+    const open = button(answer.detailTitle);
+    open.dataset.action = "details";
+    open.setAttribute("aria-haspopup", "dialog");
+    open.addEventListener("click", () => {
+      $("details-title").textContent = answer.detailTitle;
+      $("details-content").replaceChildren(answer.details);
+      $("details-dialog").showModal();
+    });
+    actions.append(open);
+  }
+
+  const pair = current?.pair_id ? pack?.byId.get(current.pair_id) : null;
+  let pairPanel = null;
+  if (pair) {
+    const otherLabel = pair.register === "formal" ? "正式体" : "日常体";
+    const toggle = button(`看${otherLabel}怎么说`);
+    toggle.dataset.action = "pair-compare";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => {
+      if (!pairPanel) {
+        pairPanel = buildPairComparison(pair);
+        feedback.append(pairPanel);
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.textContent = `收起${otherLabel}对照`;
+      } else {
+        pairPanel.hidden = !pairPanel.hidden;
+        const openNow = !pairPanel.hidden;
+        toggle.setAttribute("aria-expanded", String(openNow));
+        toggle.textContent = openNow ? `收起${otherLabel}对照` : `看${otherLabel}怎么说`;
+      }
+    });
+    actions.append(toggle);
+  }
+  if (actions.children.length) feedback.append(actions);
+  feedback.hidden = false;
+
+  if (answer.correct && speech.isAutoSpeak()) {
+    speech.speak(answerText, 1);
+  }
+}
+
+function showCount(count) {
+  savedCount = Math.max(savedCount, count);
+  $("practice-count").textContent = `累计作答 ${savedCount} 次`;
+}
+
+function refreshCount() {
+  const request = ++countRequest;
+  void storage.getReviewCount().then((count) => {
+    if (request === countRequest) showCount(count);
+  }).catch(() => {});
+}
+
+function refreshDueSummary() {
+  if (!pack || session) return;
+  const { levels, register } = selectedScope();
+  if (!levels.size) {
+    $("review-status").textContent = "";
+    return;
+  }
+  const request = ++dueRequest;
+  void storage.getSrsCards().then((existing) => {
+    if (request !== dueRequest || session) return;
+    cards = new Map(existing.map((card) => [card.card_key, card]));
+    const catalog = makeCatalog(allItems(), pack.dialogues, levels, register);
+    const prepared = buildReviewQueue(catalog, existing);
+    if (!prepared.queue.length) {
+      $("review-status").textContent = "今日暂无待复习";
+    } else if (prepared.dueCount > 0) {
+      $("review-status").textContent = `待复习 ${prepared.dueCount} · 可学新考点 ${prepared.newCount}`;
+    } else {
+      $("review-status").textContent = `今日可学新考点 ${prepared.newCount}`;
+    }
+  }).catch(() => {});
+}
+
+async function saveReview() {
+  if (!pendingSave || saving) return;
+  const { review, submissionId, practice } = pendingSave;
+  saving = true;
+  $("save-status").textContent = "正在保存…";
+  $("retry-save").hidden = true;
+  try {
+    let card = cards.get(review.card_key);
+    for (let attempts = 0; ; attempts += 1) {
+      try {
+        const schedule = scheduleAnswer(card, review, Math.max(Date.parse(review.reviewed_at), Date.parse(card?.last_reviewed_at) || 0));
+        const saved = await storage.recordSrsReview(review, schedule, card?.updated_at ?? null, submissionId, practice);
+        if (saved.card) cards.set(review.card_key, saved.card);
+        break;
+      } catch (error) {
+        if (error.status !== 409 || attempts >= 2) throw error;
+        card = error.data.card;
+      }
+    }
+    pendingSave = undefined;
+    $("save-status").textContent = "已保存";
+    $("next-question").hidden = false;
+    $("next-question").disabled = false;
+    $("next-question").focus({ preventScroll: true });
+    $("next-question").scrollIntoView({ block: "nearest" });
+    refreshCount();
+    refreshDueSummary();
+  } catch {
+    $("save-status").textContent = "这次作答尚未确认保存，请重试。";
+    $("next-question").hidden = true;
+    $("retry-save").hidden = false;
+    $("retry-save").focus({ preventScroll: true });
+    $("retry-save").scrollIntoView({ block: "nearest" });
+  } finally {
+    saving = false;
+    updateNavigation();
+  }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (result || startingReview || !mounted?.ready()) return;
+  result = mounted.check();
+  renderFeedback(result);
+  const entry = reviewEntry();
+  const category = modes[currentMode()].category;
+  const tag = entry?.tag || result.tag || practiceTag(current, category);
+  const key = entry?.key || cardKey(current.level, category, tag);
+  const { levels, register } = selectedScope();
+  pendingSave = {
+    // getRandomValues is available when a phone opens the HTTP LAN address.
+    submissionId: makePracticeId(""),
+    practice: session ? undefined : {
+      levels: [...levels], register, order: practiceOrder,
+      pool_order: practiceOrder === "random" ? poolOrder : undefined,
+    },
+    review: {
+      card_key: key,
+      item_id: current.id,
+      level: current.level,
+      category,
+      tag,
+      is_correct: result.correct,
+      chosen: result.chosen,
+      expected: result.expected ?? result.answer.map((block) => block.text).join(""),
+      duration_ms: Math.round(performance.now() - started),
+      reviewed_at: reviewTime(),
+    },
+  };
+  $("check-answer").hidden = true;
+  $("next-question").hidden = false;
+  $("next-question").disabled = true;
+  updateNavigation();
+  void saveReview();
+});
+
+$("retry-save").addEventListener("click", saveReview);
+
+$("next-question").addEventListener("click", () => {
+  if (!result || pendingSave) return;
+  if (session) advanceReview(session, result.correct);
+  else index += 1;
+  showQuestion();
+  const heading = currentMode() === "dialogue" ? exercise.querySelector(".dialogue-target") : $("target");
+  if (heading && !form.hidden) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    form.scrollIntoView({ block: "nearest" });
+  } else if (session) {
+    $("leave-review").focus();
+  }
+});
+
+function showReview(prepared, catalog, label = "") {
+  session = { ...prepared, catalog, label, cursor: 0, initialCount: prepared.queue.length };
+  $("leave-review").textContent = "退出复习";
+  showQuestion();
+}
+
+function focusedReview(catalog, keys, label) {
+  const queue = keys.filter((key) => catalog.has(key)).map((key) => (
+    selectVariant(catalog.get(key), cards.get(key)?.last_item_id)
+  ));
+  if (!queue.length) return false;
+  showReview({ queue }, catalog, label);
+  return true;
+}
+
+$("start-review").addEventListener("click", async () => {
+  if (startingReview || pendingSave || !pack) return;
+  const { levels, register } = selectedScope();
+  if (!levels.size) {
+    $("review-status").textContent = "请先选一个级别。";
+    return;
+  }
+  startingReview = true;
+  updateNavigation();
+  $("review-status").textContent = "正在读取复习进度…";
+  try {
+    const [existing, custom] = await Promise.all([
+      storage.getSrsCards(), storage.listCustomItems().then(playableCustomItems).catch(() => customItems),
+    ]);
+    customItems = custom;
+    cards = new Map(existing.map((card) => [card.card_key, card]));
+    const catalog = makeCatalog(allItems(), pack.dialogues, levels, register);
+    const prepared = buildReviewQueue(catalog, existing);
+    if (!prepared.queue.length) {
+      $("review-status").textContent = "当前筛选下暂无到期或新题。";
+      return;
+    }
+    showReview(prepared, catalog);
+    $("leave-review").focus({ preventScroll: true });
+  } catch {
+    $("review-status").textContent = "暂时无法读取复习进度，请重试。";
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+});
+
+$("leave-review").addEventListener("click", () => {
+  if (pendingSave || !session) return;
+  session = undefined;
+  $("review-status").textContent = "";
+  showQuestion();
+  refreshDueSummary();
+  $("start-review").focus({ preventScroll: true });
+});
+
+for (const control of modeButtons) {
+  control.addEventListener("click", () => {
+    if (mode === control.dataset.mode) return;
+    mode = control.dataset.mode;
+    index = 0;
+    poolKey = "";
+    for (const tab of modeButtons) tab.setAttribute("aria-pressed", String(tab === control));
+    showQuestion();
+  });
+}
+
+for (const input of [...levelInputs, ...registerInputs]) {
+  input.addEventListener("change", () => {
+    index = 0;
+    poolKey = "";
+    showQuestion();
+    refreshDueSummary();
+  });
+}
+
+for (const input of orderInputs) {
+  input.addEventListener("change", () => {
+    if (!input.checked) return;
+    practiceOrder = input.value;
+    index = 0;
+    poolKey = "";
+    void storage.setMeta("practice_order", practiceOrder).catch(() => {});
+    showQuestion();
+  });
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+  if (result) {
+    if (event.key === "Enter" && !pendingSave && !$("next-question").hidden) {
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], #feedback button, header button")) {
+        return;
+      }
+      event.preventDefault();
+      $("next-question").click();
+    }
+    return;
+  }
+  if (!mounted) return;
+  if (event.target instanceof Element) {
+    if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (event.key === "Enter" && event.target.closest("button") && !exercise.contains(event.target)) return;
+  }
+  mounted.keyboard(event);
+});
+
+for (const control of document.querySelectorAll("[data-close]")) {
+  control.addEventListener("click", () => control.closest("dialog").close());
+}
+
+function paintFurigana() {
+  document.documentElement.classList.remove("furigana-all", "furigana-hard", "furigana-off");
+  const { key, label, description } = furiganaValues[furigana];
+  document.documentElement.classList.add(`furigana-${key}`);
+  $("furigana-label").textContent = label;
+  $("furigana-toggle").setAttribute("aria-label", `振假名，目前${description}`);
+}
+
+function loadPreferences() {
+  void storage.getMeta("furigana_mode").then((saved) => {
+    const position = furiganaValues.findIndex(({ key }) => key === saved);
+    if (!furiganaTouched) {
+      furigana = position === -1 ? 0 : position;
+      paintFurigana();
+    }
+  }).catch(() => {});
+
+  void storage.getMeta("assembly_neutral_hints").then((saved) => {
+    if (typeof saved === "boolean" && saved !== neutralHints) {
+      neutralHints = saved;
+      if (pack && currentMode() === "assembly" && !result) showQuestion();
+    }
+  }).catch(() => {});
+
+  void storage.getMeta("tts_auto_speak").then((saved) => {
+    if (typeof saved === "boolean") speech.setAutoSpeak(saved);
+  }).catch(() => {});
+
+}
+
+$("furigana-toggle").addEventListener("click", () => {
+  furiganaTouched = true;
+  furigana = (furigana + 1) % furiganaValues.length;
+  paintFurigana();
+  const { key } = furiganaValues[furigana];
+  furiganaWrites = furiganaWrites.then(() => storage.setMeta("furigana_mode", key)).catch(() => {});
+});
+
+function readingText() {
+  if (!current) return "";
+  if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
+  if (currentMode() === "dialogue") return mounted?.speechText() || "";
+  if (!session && mode === "conjugation" && verbVariant === "rapid") {
+    return pack.lexemes.get(current.verb_slot.base_id).dict_form;
+  }
+  return current.dialogue_prompt.jp;
+}
+
+const speech = setupSpeech({
+  dialog: $("tts-dialog"), open: $("tts-open"), status: $("voice-status"),
+  normal: $("voice-normal"), slow: $("voice-slow"), test: $("voice-test"),
+  autoToggle: $("voice-auto"), getText: readingText,
+  onAutoChange(enabled) {
+    void storage.setMeta("tts_auto_speak", enabled).catch(() => {});
+  },
+});
+
+$("prompt-speak").addEventListener("click", () => {
+  const text = current?.dialogue_prompt?.jp;
+  if (!text) return;
+  if (!speech.speak(text, 1)) {
+    speech.refresh();
+    $("tts-dialog").showModal();
+  }
+});
+
+let lanUrl = "";
+function paintPhoneQr(url) {
+  lanUrl = url;
+  const theme = getComputedStyle(document.documentElement);
+  $("qr-frame").innerHTML = renderQrSvg(lanUrl, {
+    darkColor: theme.getPropertyValue("--ink").trim(),
+    lightColor: theme.getPropertyValue("--bg-card").trim(),
+  });
+  $("lan-link").textContent = lanUrl;
+  $("lan-link").href = lanUrl;
+  $("copy-link").disabled = false;
+  for (const btn of $("lan-candidates").querySelectorAll("button")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.url === lanUrl));
+  }
+}
+
+async function loadPhoneLink() {
+  try {
+    const info = await storage.health();
+    const urls = Array.isArray(info.lan_urls) && info.lan_urls.length
+      ? info.lan_urls
+      : [info.lan_url || new URL("./", location.href).href];
+    const candidates = $("lan-candidates");
+    candidates.replaceChildren();
+    if (urls.length > 1) {
+      for (const candidate of urls) {
+        const host = candidate.replace(/^https?:\/\//, "").replace(/:\d+$/, "");
+        const item = button(host);
+        item.dataset.url = candidate;
+        item.addEventListener("click", () => paintPhoneQr(candidate));
+        candidates.append(item);
+      }
+      candidates.hidden = false;
+    } else {
+      candidates.hidden = true;
+    }
+    paintPhoneQr(urls[0]);
+    $("phone-status").textContent = "";
+    const offline = info.storage === "indexeddb";
+    $("local-status").textContent = offline ? "本机存储" : "本地进度已连接";
+    $("phone-help").textContent = offline ? "扫码打开练习。同步配对在「学情与句库 → 云端同步」。"
+      : "手机和电脑连同一个 Wi-Fi，扫码一起练。";
+    $("shutdown-server").hidden = !info.can_shutdown;
+  } catch {
+    $("phone-status").textContent = "暂时无法读取扫码地址。请确认电脑上的学习软件正在运行。";
+    $("local-status").textContent = "暂未连接本地服务";
+  }
+}
+
+$("phone-open").addEventListener("click", () => {
+  $("phone-dialog").showModal();
+  void loadPhoneLink();
+});
+
+$("copy-link").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(lanUrl);
+    $("phone-status").textContent = "已复制链接。";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($("lan-link"));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    $("phone-status").textContent = "链接已选中，可手动复制。";
+  }
+});
+
+let shutdownTimer = null;
+$("shutdown-server").addEventListener("click", async () => {
+  const btn = $("shutdown-server");
+  if (btn.dataset.confirm !== "1") {
+    btn.dataset.confirm = "1";
+    btn.textContent = "确认关闭服务";
+    clearTimeout(shutdownTimer);
+    shutdownTimer = setTimeout(() => {
+      delete btn.dataset.confirm;
+      btn.textContent = "关闭服务";
+    }, 4500);
+    return;
+  }
+  clearTimeout(shutdownTimer);
+  btn.disabled = true;
+  try {
+    await storage.shutdown();
+    $("local-status").textContent = "本地服务已安全关闭，可关闭本窗口。";
+    btn.hidden = true;
+  } catch {
+    delete btn.dataset.confirm;
+    btn.textContent = "关闭服务";
+    btn.disabled = false;
+    $("local-status").textContent = "关闭服务失败，请重试。";
+  }
+});
+
+function interleavePacks(packs) {
+  const items = [];
+  const length = Math.max(...packs.map((unit) => unit.length));
+  for (let i = 0; i < length; i += 1) {
+    for (const unit of packs) {
+      if (i < unit.length) items.push(unit[i]);
+    }
+  }
+  return items;
+}
+
+async function readPracticeResume(signal) {
+  const position = await storage.getMeta("practice_resume", { signal });
+  if (position !== null) return position;
+  const [lastReview] = await storage.getReviewLogs(1, { signal });
+  return lastReview;
+}
+
+function restorePractice(position, preferredOrder) {
+  const order = preferredOrder ?? position?.order;
+  practiceOrder = order === "random" ? "random" : "sequential";
+  for (const input of orderInputs) input.checked = input.value === practiceOrder;
+
+  const levels = Array.isArray(position?.levels) ? position.levels : [position?.level];
+  const knownLevels = levelInputs.filter((input) => levels.includes(input.value));
+  if (knownLevels.length) {
+    for (const input of levelInputs) input.checked = knownLevels.includes(input);
+  }
+  const register = registerInputs.some((input) => input.value === position?.register) ? position.register : "all";
+  for (const input of registerInputs) input.checked = input.value === register;
+  mode = Object.keys(modes).find((name) => modes[name].category === position?.category) || "assembly";
+  for (const tab of modeButtons) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
+
+  poolKey = "";
+  const savedOrder = Array.isArray(position?.pool_order) ? position.pool_order : undefined;
+  const available = practicePool(mode, selectedScope(), savedOrder);
+  const last = available.findIndex((item) => item.id === position?.item_id);
+  index = last === -1 ? 0 : (last + 1) % available.length;
+}
+
+async function loadPack() {
+  const request = ++packRequest;
+  $("load-message").textContent = "正在载入练习…";
+  $("retry-load").hidden = true;
+  try {
+    const signal = timeoutSignal(8000);
+    const customSignal = timeoutSignal(1500);
+    const levels = levelInputs.map(({ value }) => value);
+    const [lexemes, dialogues, custom, position, preferredOrder, ...packs] = await Promise.all([
+      storage.getDataPack("verbs_adjectives.json", { signal }),
+      storage.getDataPack("dialogues.json", { signal }),
+      storage.listCustomItems("", { signal: customSignal }).then(playableCustomItems).catch(() => customItems),
+      readPracticeResume(customSignal).catch(() => null),
+      storage.getMeta("practice_order", { signal: customSignal }).catch(() => null),
+      ...levels.map((level) => storage.getDataPack(`${level.toLowerCase()}.json`, { signal })),
+    ]);
+    if (![lexemes, dialogues, ...packs].every(Array.isArray)) throw new Error("Invalid practice data");
+    if (request !== packRequest) return;
+    customItems = custom;
+    const allBuiltInItems = interleavePacks(packs);
+    const allDialogues = interleavePacks(levels.map((level) => dialogues.filter((item) => item.level === level)));
+    pack = {
+      items: allBuiltInItems,
+      lexemes: new Map(lexemes.map((word) => [word.id, word])),
+      dialogues: allDialogues,
+      byId: new Map([...allBuiltInItems, ...allDialogues].map((item) => [item.id, item])),
+    };
+    restorePractice(position, preferredOrder);
+    showQuestion();
+    refreshDueSummary();
+  } catch {
+    if (request !== packRequest) return;
+    $("load-message").textContent = "练习未能载入，请检查网络或本地服务后重试。";
+    $("retry-load").hidden = false;
+  }
+}
+
+setupStudy({
+  storage, el, button, catalog: fullCatalog,
+  onCustom(items) {
+    customItems = items;
+    refreshDueSummary();
+  },
+  async startFocus(keys) {
+    try {
+      cards = new Map((await storage.getSrsCards()).map((card) => [card.card_key, card]));
+      return focusedReview(fullCatalog(), keys, "薄弱考点专项");
+    } catch {
+      return false;
+    }
+  },
+  startCustom(item) {
+    const catalog = makeCatalog([item], [], new Set([item.level]));
+    return focusedReview(catalog, [...catalog.keys()], "自建句练习");
+  },
+  onRestore: reloadRestoredProgress,
+});
+
+function reloadRestoredProgress(count) {
+  ++countRequest;
+  savedCount = 0;
+  showCount(count);
+  session = undefined;
+  cards.clear();
+  index = 0;
+  poolKey = "";
+  $("review-status").textContent = "";
+  void loadPack();
+  furiganaTouched = false;
+  loadPreferences();
+}
+
+$("retry-load").addEventListener("click", loadPack);
+for (const target of [form, $("mode-picker"), $("practice-filters"), $("start-review")]) {
+  for (const event of ["pointerdown", "keydown", "click", "input"]) {
+    target.addEventListener(event, () => { practiceTouched = true; }, true);
+  }
+}
+void loadPack();
+void loadPhoneLink();
+refreshCount();
+loadPreferences();
+setupCloudPanel({
+  onApplied() {
+    if (!practiceTouched && !session && !pendingSave) {
+      void loadPack();
+      loadPreferences();
+    }
+    void storage.listCustomItems().then((rows) => {
+      customItems = playableCustomItems(rows);
+      refreshDueSummary();
+      refreshCount();
+    }).catch(() => {});
+  },
+  onRestore: reloadRestoredProgress,
+});

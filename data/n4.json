@@ -1,0 +1,3220 @@
+[
+  {
+    "id": "seed_n4_wait_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "seed_n4_wait_casual",
+    "scenario": "在车站会合",
+    "dialogue_prompt": {
+      "jp": "どうしますか。",
+      "zh": "那怎么办呢？"
+    },
+    "target_zh": "如果有时间，我就在车站等。",
+    "grammar_tags": [
+      "particle_ga_subject",
+      "particle_de_place",
+      "verb_conditional_ba"
+    ],
+    "blocks": [
+      {
+        "text": "時間が",
+        "ruby": "じかんが",
+        "role": "subject",
+        "particle": "が",
+        "modifies": 1
+      },
+      {
+        "text": "あれば、",
+        "role": "modifier",
+        "modifies": 3
+      },
+      {
+        "text": "駅で",
+        "ruby": "えきで",
+        "role": "place",
+        "particle": "で",
+        "modifies": 3
+      },
+      {
+        "text": "待ちます。",
+        "ruby": "まちます。",
+        "role": "predicate",
+        "modifies": null
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "が",
+        "distractors": [
+          "を",
+          "に",
+          "で"
+        ],
+        "wrong_feedback": {
+          "を": "「時間を作ります」是挤出时间。「時間があります」是有时间，用「が」。",
+          "に": "「３時に会います」说几点见面。这里说有时间，用「時間が」。",
+          "で": "「駅で待ちます」说在哪儿等。这里说有时间，用「時間が」。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "で",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅にいます」说人在车站。「駅で待ちます」说在车站做等候这个动作。",
+          "へ": "「駅へ行きます」说往车站去。等候发生的地点用「で」。",
+          "を": "「友達を待ちます」说等谁。车站是等待的地方，用「で」。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aru",
+      "block_index": 1,
+      "suffix": "、",
+      "target_form": "conditional_ba",
+      "display_hint": "说出条件，如果有空",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "answer": "あれば",
+      "reading": "あれば"
+    },
+    "target_jp": "時間があれば、駅で待ちます。"
+  },
+  {
+    "id": "seed_n4_wait_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "seed_n4_wait_formal",
+    "scenario": "在车站会合",
+    "dialogue_prompt": {
+      "jp": "どうする？",
+      "zh": "那怎么办？"
+    },
+    "target_zh": "如果有时间，我就在车站等。",
+    "grammar_tags": [
+      "particle_ga_subject",
+      "particle_de_place",
+      "verb_conditional_ba"
+    ],
+    "blocks": [
+      {
+        "text": "時間が",
+        "ruby": "じかんが",
+        "role": "subject",
+        "particle": "が",
+        "modifies": 1
+      },
+      {
+        "text": "あれば、",
+        "role": "modifier",
+        "modifies": 3
+      },
+      {
+        "text": "駅で",
+        "ruby": "えきで",
+        "role": "place",
+        "particle": "で",
+        "modifies": 3
+      },
+      {
+        "text": "待つよ。",
+        "ruby": "まつよ。",
+        "role": "predicate",
+        "modifies": null
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "が",
+        "distractors": [
+          "を",
+          "に",
+          "で"
+        ],
+        "wrong_feedback": {
+          "を": "「時間を作る」是挤出时间。这里是有时间，用「時間がある」。",
+          "に": "「３時に会う」说几点见面。这里是有时间，用「時間がある」。",
+          "で": "「駅で待つ」交代动作在哪儿发生。这里说有时间，用「時間がある」。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "で",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅にいる」说人在车站。要说在车站等，用「駅で待つ」。",
+          "へ": "「駅へ行く」说往车站去。这里说等候的地点，用「で」。",
+          "を": "「友達を待つ」是等朋友。要说在哪里等，用「で」。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_aru",
+      "block_index": 1,
+      "suffix": "、",
+      "target_form": "conditional_ba",
+      "display_hint": "说出条件，如果有空",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "answer": "あれば",
+      "reading": "あれば"
+    },
+    "target_jp": "時間があれば、駅で待つよ。"
+  },
+  {
+    "id": "n4_lend_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_lend_casual",
+    "scenario": "借课堂笔记",
+    "dialogue_prompt": {
+      "jp": "休んだ方にはどうしますか。",
+      "zh": "缺课的同学怎么办？",
+      "parts": [
+        {
+          "text": "休んだ方にはどうしますか。",
+          "ruby": "やすんだかたにはどうしますか。"
+        }
+      ]
+    },
+    "target_zh": "我会把笔记借给缺课的同学。",
+    "grammar_tags": [
+      "syntax_benefactive",
+      "particle_ni_recipient"
+    ],
+    "blocks": [
+      {
+        "text": "休んだクラスメートに",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "やすんだくらすめーとに",
+        "particle": "に"
+      },
+      {
+        "text": "ノートを",
+        "role": "object",
+        "modifies": 2
+      },
+      {
+        "text": "貸してあげます。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かしてあげます。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_recipient",
+        "distractors": [
+          "が",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "が": "「が」会让缺课的同学成了出借人，这里他是收到笔记的人。",
+          "を": "「ノートを貸す」里的「を」标借出去的东西，同学是接收者。",
+          "と": "「友達と見る」是跟朋友一起看。这里说借给谁，用「に」。"
+        }
+      }
+    ],
+    "target_jp": "休んだクラスメートにノートを貸してあげます。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_kasu",
+      "target_form": "te",
+      "answer": "貸して",
+      "reading": "かして",
+      "display_hint": "用て形接「あげます」，表示主动帮对方。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "あげます。"
+    }
+  },
+  {
+    "id": "n4_lend_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_lend_formal",
+    "scenario": "借课堂笔记",
+    "dialogue_prompt": {
+      "jp": "休んだ子にはどうする？",
+      "zh": "没来的同学怎么办？",
+      "parts": [
+        {
+          "text": "休んだ子にはどうする？",
+          "ruby": "やすんだこにはどうする？"
+        }
+      ]
+    },
+    "target_zh": "我会把笔记借给缺课的同学。",
+    "grammar_tags": [
+      "syntax_benefactive",
+      "particle_ni_recipient"
+    ],
+    "blocks": [
+      {
+        "text": "休んだクラスメートに",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "やすんだくらすめーとに",
+        "particle": "に"
+      },
+      {
+        "text": "ノートを",
+        "role": "object",
+        "modifies": 2
+      },
+      {
+        "text": "貸してあげるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かしてあげるよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_recipient",
+        "distractors": [
+          "が",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "が": "「が」会让缺课的同学成了出借人，这里他是收到笔记的人。",
+          "を": "「ノートを貸す」里的「を」标借出去的东西，同学是接收者。",
+          "と": "「友達と見る」是跟朋友一起看。这里说借给谁，用「に」。"
+        }
+      }
+    ],
+    "target_jp": "休んだクラスメートにノートを貸してあげるよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_kasu",
+      "target_form": "te",
+      "answer": "貸して",
+      "reading": "かして",
+      "display_hint": "用て形接「あげる」，表示主动帮对方。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "あげるよ。"
+    }
+  },
+  {
+    "id": "n4_helped_move_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_helped_move_casual",
+    "scenario": "搬家后道谢",
+    "dialogue_prompt": {
+      "jp": "引っ越しは大変でしたか。",
+      "zh": "搬家辛苦吗？",
+      "parts": [
+        {
+          "text": "引っ越しは大変でしたか。",
+          "ruby": "ひっこしはたいへんでしたか。"
+        }
+      ]
+    },
+    "target_zh": "朋友帮我搬了行李。",
+    "grammar_tags": [
+      "syntax_benefactive",
+      "particle_ga_giver"
+    ],
+    "blocks": [
+      {
+        "text": "友達が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "ともだちが",
+        "particle": "が"
+      },
+      {
+        "text": "荷物を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "にもつを"
+      },
+      {
+        "text": "運んでくれました。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "はこんでくれました。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "が",
+        "tag": "particle_ga_giver",
+        "distractors": [
+          "に",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「友達に運んでもらった」用「に」标请来帮忙的人。这里用「くれた」，朋友是做事的人。",
+          "を": "「荷物を運ぶ」标搬运的东西，做事的朋友用「が」。",
+          "と": "「友達と運んだ」会变成一起搬，原意是朋友帮我搬。"
+        }
+      }
+    ],
+    "target_jp": "友達が荷物を運んでくれました。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_hakobu",
+      "target_form": "te",
+      "answer": "運んで",
+      "reading": "はこんで",
+      "display_hint": "用て形接「くれました」。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "くれました。"
+    }
+  },
+  {
+    "id": "n4_helped_move_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_helped_move_formal",
+    "scenario": "搬家后道谢",
+    "dialogue_prompt": {
+      "jp": "引っ越し、大変だった？",
+      "zh": "搬家累不累？",
+      "parts": [
+        {
+          "text": "引っ越し、大変だった？",
+          "ruby": "ひっこし、たいへんだった？"
+        }
+      ]
+    },
+    "target_zh": "朋友帮我搬了行李。",
+    "grammar_tags": [
+      "syntax_benefactive",
+      "particle_ga_giver"
+    ],
+    "blocks": [
+      {
+        "text": "友達が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "ともだちが",
+        "particle": "が"
+      },
+      {
+        "text": "荷物を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "にもつを"
+      },
+      {
+        "text": "運んでくれたよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "はこんでくれたよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "が",
+        "tag": "particle_ga_giver",
+        "distractors": [
+          "に",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「友達に運んでもらった」用「に」标请来帮忙的人。这里用「くれた」，朋友是做事的人。",
+          "を": "「荷物を運ぶ」标搬运的东西，做事的朋友用「が」。",
+          "と": "「友達と運んだ」会变成一起搬，原意是朋友帮我搬。"
+        }
+      }
+    ],
+    "target_jp": "友達が荷物を運んでくれたよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_hakobu",
+      "target_form": "te",
+      "answer": "運んで",
+      "reading": "はこんで",
+      "display_hint": "用て形接「くれた」。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "くれたよ。"
+    }
+  },
+  {
+    "id": "n4_correct_report_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_correct_report_casual",
+    "scenario": "请人改报告",
+    "dialogue_prompt": {
+      "jp": "レポートはもう出しますか。",
+      "zh": "报告现在就交吗？",
+      "parts": [
+        {
+          "text": "レポートはもう出しますか。",
+          "ruby": "れぽーとはもうだしますか。"
+        }
+      ]
+    },
+    "target_zh": "我想请老师帮我看一下报告。",
+    "grammar_tags": [
+      "syntax_benefactive",
+      "particle_ni_helper"
+    ],
+    "blocks": [
+      {
+        "text": "先生に",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "せんせいに",
+        "particle": "に"
+      },
+      {
+        "text": "レポートを",
+        "role": "object",
+        "modifies": 2
+      },
+      {
+        "text": "見てもらいたいです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "みてもらいたいです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_helper",
+        "distractors": [
+          "が",
+          "を",
+          "で"
+        ],
+        "wrong_feedback": {
+          "が": "「先生が見てくれる」把老师当主语。用「もらう」时从受益者出发，帮忙的人用「に」。",
+          "を": "「を」标被看的报告，老师是帮忙看报告的人。",
+          "で": "「教室で見る」标看报告的地点，老师是行动者。"
+        }
+      }
+    ],
+    "target_jp": "先生にレポートを見てもらいたいです。"
+  },
+  {
+    "id": "n4_correct_report_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_correct_report_formal",
+    "scenario": "请人改报告",
+    "dialogue_prompt": {
+      "jp": "レポート、もう出す？",
+      "zh": "报告现在就交？",
+      "parts": [
+        {
+          "text": "レポート、もう出す？",
+          "ruby": "れぽーと、もうだす？"
+        }
+      ]
+    },
+    "target_zh": "我想请老师帮我看一下报告。",
+    "grammar_tags": [
+      "syntax_benefactive",
+      "particle_ni_helper"
+    ],
+    "blocks": [
+      {
+        "text": "先生に",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "せんせいに",
+        "particle": "に"
+      },
+      {
+        "text": "レポートを",
+        "role": "object",
+        "modifies": 2
+      },
+      {
+        "text": "見てもらいたいな。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "みてもらいたいな。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_helper",
+        "distractors": [
+          "が",
+          "を",
+          "で"
+        ],
+        "wrong_feedback": {
+          "が": "「先生が見てくれる」把老师当主语。用「もらう」时从受益者出发，帮忙的人用「に」。",
+          "を": "「を」标被看的报告，老师是帮忙看报告的人。",
+          "で": "「教室で見る」标看报告的地点，老师是行动者。"
+        }
+      }
+    ],
+    "target_jp": "先生にレポートを見てもらいたいな。"
+  },
+  {
+    "id": "n4_machine_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_machine_casual",
+    "scenario": "教人用售票机",
+    "dialogue_prompt": {
+      "jp": "切符はどう買えばいいですか。",
+      "zh": "怎么买票？",
+      "parts": [
+        {
+          "text": "切符はどう買えばいいですか。",
+          "ruby": "きっぷはどうかえばいいですか。"
+        }
+      ]
+    },
+    "target_zh": "一按这个按钮，票就会出来。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "connection_to_result"
+    ],
+    "blocks": [
+      {
+        "text": "このボタンを",
+        "role": "object",
+        "modifies": 1
+      },
+      {
+        "text": "押すと",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "おすと",
+        "particle": "と"
+      },
+      {
+        "text": "切符が",
+        "role": "subject",
+        "modifies": 3,
+        "ruby": "きっぷが"
+      },
+      {
+        "text": "出ます。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "でます。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "connection_to_result",
+        "distractors": [
+          "のに",
+          "ので",
+          "まで"
+        ],
+        "wrong_feedback": {
+          "のに": "「押すのに出ない」是按了却出不来。这里描述机器每次都会给出的结果。",
+          "ので": "「押すので」给出按按钮这一动作的原因背景，题意是每次按下就出。",
+          "まで": "「押すまで」指在按下以前，这里说按下后会怎样。"
+        }
+      }
+    ],
+    "target_jp": "このボタンを押すと切符が出ます。"
+  },
+  {
+    "id": "n4_machine_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_machine_formal",
+    "scenario": "教人用售票机",
+    "dialogue_prompt": {
+      "jp": "切符、どうやって買うの？",
+      "zh": "票怎么买？",
+      "parts": [
+        {
+          "text": "切符、どうやって買うの？",
+          "ruby": "きっぷ、どうやってかうの？"
+        }
+      ]
+    },
+    "target_zh": "一按这个按钮，票就会出来。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "connection_to_result"
+    ],
+    "blocks": [
+      {
+        "text": "このボタンを",
+        "role": "object",
+        "modifies": 1
+      },
+      {
+        "text": "押すと",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "おすと",
+        "particle": "と"
+      },
+      {
+        "text": "切符が",
+        "role": "subject",
+        "modifies": 3,
+        "ruby": "きっぷが"
+      },
+      {
+        "text": "出るよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "でるよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "connection_to_result",
+        "distractors": [
+          "のに",
+          "ので",
+          "まで"
+        ],
+        "wrong_feedback": {
+          "のに": "「押すのに出ない」是按了却出不来。这里描述机器每次都会给出的结果。",
+          "ので": "「押すので」给出按按钮这一动作的原因背景，题意是每次按下就出。",
+          "まで": "「押すまで」指在按下以前，这里说按下后会怎样。"
+        }
+      }
+    ],
+    "target_jp": "このボタンを押すと切符が出るよ。"
+  },
+  {
+    "id": "n4_arrived_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_arrived_casual",
+    "scenario": "到站联系",
+    "dialogue_prompt": {
+      "jp": "いつ電話してもらえますか。",
+      "zh": "什么时候能给我来电话？",
+      "parts": [
+        {
+          "text": "いつ電話してもらえますか。",
+          "ruby": "いつでんわしてもらえますか。"
+        }
+      ]
+    },
+    "target_zh": "到了车站我就给你打电话。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "particle_ni_arrival"
+    ],
+    "blocks": [
+      {
+        "text": "駅に",
+        "role": "place",
+        "modifies": 1,
+        "ruby": "えきに",
+        "particle": "に"
+      },
+      {
+        "text": "着いたら、",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ついたら、"
+      },
+      {
+        "text": "電話します。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "でんわします。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_arrival",
+        "distractors": [
+          "で",
+          "を",
+          "から"
+        ],
+        "wrong_feedback": {
+          "で": "「駅で電話する」是打电话的地点。「着く」的到达点用「に」。",
+          "を": "「駅を出る」是离开车站，题意是到站。",
+          "から": "「駅から歩く」把车站当起点。这里车站是目的地。"
+        }
+      }
+    ],
+    "target_jp": "駅に着いたら、電話します。",
+    "verb_slot": {
+      "block_index": 1,
+      "base_id": "v_tsuku",
+      "target_form": "ta",
+      "answer": "着いた",
+      "reading": "ついた",
+      "display_hint": "到站后再行动。先变た形，再接「ら」。",
+      "distractor_forms": [
+        "dict",
+        "te",
+        "nai"
+      ],
+      "suffix": "ら、"
+    }
+  },
+  {
+    "id": "n4_arrived_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_arrived_formal",
+    "scenario": "到站联系",
+    "dialogue_prompt": {
+      "jp": "いつ電話くれる？",
+      "zh": "什么时候给我打电话？",
+      "parts": [
+        {
+          "text": "いつ電話くれる？",
+          "ruby": "いつでんわくれる？"
+        }
+      ]
+    },
+    "target_zh": "到了车站我就给你打电话。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "particle_ni_arrival"
+    ],
+    "blocks": [
+      {
+        "text": "駅に",
+        "role": "place",
+        "modifies": 1,
+        "ruby": "えきに",
+        "particle": "に"
+      },
+      {
+        "text": "着いたら、",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ついたら、"
+      },
+      {
+        "text": "電話するね。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "でんわするね。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_arrival",
+        "distractors": [
+          "で",
+          "を",
+          "から"
+        ],
+        "wrong_feedback": {
+          "で": "「駅で電話する」是打电话的地点。「着く」的到达点用「に」。",
+          "を": "「駅を出る」是离开车站，题意是到站。",
+          "から": "「駅から歩く」把车站当起点。这里车站是目的地。"
+        }
+      }
+    ],
+    "target_jp": "駅に着いたら、電話するね。",
+    "verb_slot": {
+      "block_index": 1,
+      "base_id": "v_tsuku",
+      "target_form": "ta",
+      "answer": "着いた",
+      "reading": "ついた",
+      "display_hint": "到站后再行动。先变た形，再接「ら」。",
+      "distractor_forms": [
+        "dict",
+        "te",
+        "nai"
+      ],
+      "suffix": "ら、"
+    }
+  },
+  {
+    "id": "n4_bus_advice_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_bus_advice_casual",
+    "scenario": "给旅行建议",
+    "dialogue_prompt": {
+      "jp": "美術館へ行きたいんですが。",
+      "zh": "我想去美术馆。",
+      "parts": [
+        {
+          "text": "美術館へ行きたいんですが。",
+          "ruby": "びじゅつかんへいきたいんですが。"
+        }
+      ]
+    },
+    "target_zh": "如果是去美术馆，坐公交方便。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "connection_nara_context"
+    ],
+    "blocks": [
+      {
+        "text": "美術館へ",
+        "role": "place",
+        "modifies": 1,
+        "ruby": "びじゅつかんへ",
+        "hard": true
+      },
+      {
+        "text": "行くなら",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "いくなら",
+        "particle": "なら"
+      },
+      {
+        "text": "バスが",
+        "role": "subject",
+        "modifies": 3
+      },
+      {
+        "text": "便利です。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "べんりです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "なら",
+        "tag": "connection_nara_context",
+        "distractors": [
+          "のに",
+          "まで",
+          "ので"
+        ],
+        "wrong_feedback": {
+          "のに": "「行くのに」可表示逆接或用途，题意是接着对方提到的计划给建议。",
+          "まで": "「行くまで」说去之前的时间，题意没有限定时间。",
+          "ので": "「行くので」把去美术馆当成已知原因。这里接住对方的打算，用「なら」。"
+        }
+      }
+    ],
+    "target_jp": "美術館へ行くならバスが便利です。"
+  },
+  {
+    "id": "n4_bus_advice_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_bus_advice_formal",
+    "scenario": "给旅行建议",
+    "dialogue_prompt": {
+      "jp": "美術館に行きたいんだけど。",
+      "zh": "我想去美术馆。",
+      "parts": [
+        {
+          "text": "美術館に行きたいんだけど。",
+          "ruby": "びじゅつかんにいきたいんだけど。"
+        }
+      ]
+    },
+    "target_zh": "如果是去美术馆，坐公交方便。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "connection_nara_context"
+    ],
+    "blocks": [
+      {
+        "text": "美術館へ",
+        "role": "place",
+        "modifies": 1,
+        "ruby": "びじゅつかんへ",
+        "hard": true
+      },
+      {
+        "text": "行くなら",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "いくなら",
+        "particle": "なら"
+      },
+      {
+        "text": "バスが",
+        "role": "subject",
+        "modifies": 3
+      },
+      {
+        "text": "便利だよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "べんりだよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "なら",
+        "tag": "connection_nara_context",
+        "distractors": [
+          "のに",
+          "まで",
+          "ので"
+        ],
+        "wrong_feedback": {
+          "のに": "「行くのに」可表示逆接或用途，题意是接着对方提到的计划给建议。",
+          "まで": "「行くまで」说去之前的时间，题意没有限定时间。",
+          "ので": "「行くので」把去美术馆当成已知原因。这里接住对方的打算，用「なら」。"
+        }
+      }
+    ],
+    "target_jp": "美術館へ行くならバスが便利だよ。"
+  },
+  {
+    "id": "n4_soup_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_soup_casual",
+    "scenario": "调汤的咸淡",
+    "dialogue_prompt": {
+      "jp": "スープが少ししょっぱいですね。",
+      "zh": "汤有点咸。",
+      "parts": [
+        {
+          "text": "スープが少ししょっぱいですね。",
+          "ruby": "すーぷがすこししょっぱいですね。"
+        }
+      ]
+    },
+    "target_zh": "如果加点水，汤会淡一点。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "水を",
+        "role": "object",
+        "modifies": 1,
+        "ruby": "みずを",
+        "particle": "を"
+      },
+      {
+        "text": "足せば、",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "たせば、"
+      },
+      {
+        "text": "少し",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "すこし"
+      },
+      {
+        "text": "薄まりますよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "うすまりますよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "が",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「スープに足す」里「に」标加到哪里。水是加进去的东西。",
+          "が": "这里是人为往汤里加水，「水が」会把水当动作主体。",
+          "で": "「水で薄める」是用水稀释。「足す」前说加什么，用「を」。"
+        }
+      }
+    ],
+    "target_jp": "水を足せば、少し薄まりますよ。",
+    "verb_slot": {
+      "block_index": 1,
+      "base_id": "v_tasu",
+      "target_form": "conditional_ba",
+      "answer": "足せば",
+      "reading": "たせば",
+      "display_hint": "用ば形提出让汤变淡的条件。",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "te"
+      ],
+      "suffix": "、"
+    }
+  },
+  {
+    "id": "n4_soup_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_soup_formal",
+    "scenario": "调汤的咸淡",
+    "dialogue_prompt": {
+      "jp": "このスープ、しょっぱいね。",
+      "zh": "这汤有点咸。",
+      "parts": [
+        {
+          "text": "このスープ、しょっぱいね。",
+          "ruby": "このすーぷ、しょっぱいね。"
+        }
+      ]
+    },
+    "target_zh": "如果加点水，汤会淡一点。",
+    "grammar_tags": [
+      "syntax_conditional",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "水を",
+        "role": "object",
+        "modifies": 1,
+        "ruby": "みずを",
+        "particle": "を"
+      },
+      {
+        "text": "足せば、",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "たせば、"
+      },
+      {
+        "text": "少し",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "すこし"
+      },
+      {
+        "text": "薄まるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "うすまるよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "が",
+          "で"
+        ],
+        "wrong_feedback": {
+          "に": "「スープに足す」里「に」标加到哪里。水是加进去的东西。",
+          "が": "这里是人为往汤里加水，「水が」会把水当动作主体。",
+          "で": "「水で薄める」是用水稀释。「足す」前说加什么，用「を」。"
+        }
+      }
+    ],
+    "target_jp": "水を足せば、少し薄まるよ。",
+    "verb_slot": {
+      "block_index": 1,
+      "base_id": "v_tasu",
+      "target_form": "conditional_ba",
+      "answer": "足せば",
+      "reading": "たせば",
+      "display_hint": "用ば形提出让汤变淡的条件。",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "te"
+      ],
+      "suffix": "、"
+    }
+  },
+  {
+    "id": "n4_card_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_card_casual",
+    "scenario": "确认付款方式",
+    "dialogue_prompt": {
+      "jp": "カードで払えますか。",
+      "zh": "可以刷卡吗？",
+      "parts": [
+        {
+          "text": "カードで払えますか。",
+          "ruby": "かーどではらえますか。"
+        }
+      ]
+    },
+    "target_zh": "这里有可以刷卡的机器。",
+    "grammar_tags": [
+      "syntax_potential",
+      "particle_de_means"
+    ],
+    "blocks": [
+      {
+        "text": "ここには",
+        "role": "place",
+        "modifies": 3
+      },
+      {
+        "text": "カードで",
+        "role": "modifier",
+        "modifies": 2,
+        "particle": "で"
+      },
+      {
+        "text": "払える",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "はらえる"
+      },
+      {
+        "text": "端末があります。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "たんまつがあります。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "tag": "particle_de_means",
+        "distractors": [
+          "を",
+          "に",
+          "から"
+        ],
+        "wrong_feedback": {
+          "を": "「カードを出す」是拿出卡。这里说用卡付钱，用「で」。",
+          "に": "「店員に払う」是付给店员。这里标支付手段。",
+          "から": "「口座から引き落とす」标扣款来源。题意是刷卡这种付款方式。"
+        }
+      }
+    ],
+    "target_jp": "ここにはカードで払える端末があります。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_harau",
+      "target_form": "potential",
+      "answer": "払える",
+      "reading": "はらえる",
+      "display_hint": "这里修饰「端末」，说这台机器能刷卡。",
+      "distractor_forms": [
+        "dict",
+        "passive",
+        "nai"
+      ],
+      "suffix": ""
+    }
+  },
+  {
+    "id": "n4_card_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_card_formal",
+    "scenario": "确认付款方式",
+    "dialogue_prompt": {
+      "jp": "カード払い、できる？",
+      "zh": "能刷卡吗？",
+      "parts": [
+        {
+          "text": "カード払い、できる？",
+          "ruby": "かーどばらい、できる？"
+        }
+      ]
+    },
+    "target_zh": "这里有可以刷卡的机器。",
+    "grammar_tags": [
+      "syntax_potential",
+      "particle_de_means"
+    ],
+    "blocks": [
+      {
+        "text": "ここには",
+        "role": "place",
+        "modifies": 3
+      },
+      {
+        "text": "カードで",
+        "role": "modifier",
+        "modifies": 2,
+        "particle": "で"
+      },
+      {
+        "text": "払える",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "はらえる"
+      },
+      {
+        "text": "端末があるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "たんまつがあるよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "tag": "particle_de_means",
+        "distractors": [
+          "を",
+          "に",
+          "から"
+        ],
+        "wrong_feedback": {
+          "を": "「カードを出す」是拿出卡。这里说用卡付钱，用「で」。",
+          "に": "「店員に払う」是付给店员。这里标支付手段。",
+          "から": "「口座から引き落とす」标扣款来源。题意是刷卡这种付款方式。"
+        }
+      }
+    ],
+    "target_jp": "ここにはカードで払える端末があるよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_harau",
+      "target_form": "potential",
+      "answer": "払える",
+      "reading": "はらえる",
+      "display_hint": "这里修饰「端末」，说这台机器能刷卡。",
+      "distractor_forms": [
+        "dict",
+        "passive",
+        "nai"
+      ],
+      "suffix": ""
+    }
+  },
+  {
+    "id": "n4_calls_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_calls_casual",
+    "scenario": "电话咨询时间",
+    "dialogue_prompt": {
+      "jp": "何時ならお電話できますか。",
+      "zh": "几点可以联系您？",
+      "parts": [
+        {
+          "text": "何時ならお電話できますか。",
+          "ruby": "なんじならおでんわできますか。"
+        }
+      ]
+    },
+    "target_zh": "我晚上七点以后可以接电话。",
+    "grammar_tags": [
+      "syntax_potential",
+      "particle_ni_response"
+    ],
+    "blocks": [
+      {
+        "text": "夜の七時以降は",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "よるのしちじいこうは",
+        "hard": true
+      },
+      {
+        "text": "電話に",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "でんわに",
+        "particle": "に"
+      },
+      {
+        "text": "出られます。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "でられます。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_response",
+        "distractors": [
+          "で",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "で": "「電話で話す」是用电话交谈。接电话是「電話に出る」。",
+          "を": "「電話をかける」是拨电话。这里说接来电。",
+          "と": "「友達と話す」说和谁交谈。这里是接电话。"
+        }
+      }
+    ],
+    "target_jp": "夜の七時以降は電話に出られます。"
+  },
+  {
+    "id": "n4_calls_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_calls_formal",
+    "scenario": "电话咨询时间",
+    "dialogue_prompt": {
+      "jp": "何時なら電話できる？",
+      "zh": "几点能打电话？",
+      "parts": [
+        {
+          "text": "何時なら電話できる？",
+          "ruby": "なんじならでんわできる？"
+        }
+      ]
+    },
+    "target_zh": "我晚上七点以后可以接电话。",
+    "grammar_tags": [
+      "syntax_potential",
+      "particle_ni_response"
+    ],
+    "blocks": [
+      {
+        "text": "夜の七時以降は",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "よるのしちじいこうは",
+        "hard": true
+      },
+      {
+        "text": "電話に",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "でんわに",
+        "particle": "に"
+      },
+      {
+        "text": "出られるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "でられるよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_response",
+        "distractors": [
+          "で",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "で": "「電話で話す」是用电话交谈。接电话是「電話に出る」。",
+          "を": "「電話をかける」是拨电话。这里说接来电。",
+          "と": "「友達と話す」说和谁交谈。这里是接电话。"
+        }
+      }
+    ],
+    "target_jp": "夜の七時以降は電話に出られるよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_deru",
+      "target_form": "potential",
+      "answer": "出られる",
+      "reading": "でられる",
+      "display_hint": "表示七点以后能够接电话。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "よ。"
+    }
+  },
+  {
+    "id": "n4_asked_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_asked_casual",
+    "scenario": "街头给人指路",
+    "dialogue_prompt": {
+      "jp": "この辺は案内板が少ないですね。",
+      "zh": "这附近指示牌挺少。",
+      "parts": [
+        {
+          "text": "この辺は案内板が少ないですね。",
+          "ruby": "このへんはあんないばんがすくないですね。"
+        }
+      ]
+    },
+    "target_zh": "这附近经常有人向我问路。",
+    "grammar_tags": [
+      "syntax_passive",
+      "particle_de_place"
+    ],
+    "blocks": [
+      {
+        "text": "この辺で",
+        "role": "place",
+        "modifies": 2,
+        "ruby": "このへんで",
+        "particle": "で"
+      },
+      {
+        "text": "よく道を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "よくみちを"
+      },
+      {
+        "text": "聞かれます。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "きかれます。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「この辺に住む」是住在哪里。这里说在哪里被问路。",
+          "へ": "「この辺へ来る」是往这附近来。这里说问路发生的位置。",
+          "を": "「この辺を歩く」标走过的范围。「聞かれる」这里标事情发生的地点。"
+        }
+      }
+    ],
+    "target_jp": "この辺でよく道を聞かれます。"
+  },
+  {
+    "id": "n4_asked_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_asked_formal",
+    "scenario": "街头给人指路",
+    "dialogue_prompt": {
+      "jp": "この辺、案内板少ないね。",
+      "zh": "这附近指示牌真少。",
+      "parts": [
+        {
+          "text": "この辺、案内板少ないね。",
+          "ruby": "このへん、あんないばんすくないね。"
+        }
+      ]
+    },
+    "target_zh": "这附近经常有人向我问路。",
+    "grammar_tags": [
+      "syntax_passive",
+      "particle_de_place"
+    ],
+    "blocks": [
+      {
+        "text": "この辺で",
+        "role": "place",
+        "modifies": 2,
+        "ruby": "このへんで",
+        "particle": "で"
+      },
+      {
+        "text": "よく道を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "よくみちを"
+      },
+      {
+        "text": "聞かれるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "きかれるよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "で",
+        "tag": "particle_de_place",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「この辺に住む」是住在哪里。这里说在哪里被问路。",
+          "へ": "「この辺へ来る」是往这附近来。这里说问路发生的位置。",
+          "を": "「この辺を歩く」标走过的范围。「聞かれる」这里标事情发生的地点。"
+        }
+      }
+    ],
+    "target_jp": "この辺でよく道を聞かれるよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_kiku",
+      "target_form": "passive",
+      "answer": "聞かれる",
+      "reading": "きかれる",
+      "display_hint": "从被问路的人的角度说。",
+      "distractor_forms": [
+        "dict",
+        "causative",
+        "potential"
+      ],
+      "suffix": "よ。"
+    }
+  },
+  {
+    "id": "n4_crowd_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_crowd_casual",
+    "scenario": "通勤挤电车",
+    "dialogue_prompt": {
+      "jp": "満員電車は大変ですか。",
+      "zh": "挤电车辛苦吗？",
+      "parts": [
+        {
+          "text": "満員電車は大変ですか。",
+          "ruby": "まんいんでんしゃはたいへんですか。"
+        }
+      ]
+    },
+    "target_zh": "挤电车时，有时会被人踩到脚。",
+    "grammar_tags": [
+      "syntax_passive",
+      "particle_wo_affected"
+    ],
+    "blocks": [
+      {
+        "text": "満員電車で",
+        "role": "place",
+        "modifies": 2,
+        "ruby": "まんいんでんしゃで",
+        "hard": true
+      },
+      {
+        "text": "足を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "あしを",
+        "particle": "を"
+      },
+      {
+        "text": "踏まれることがあります。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ふまれることがあります。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_affected",
+        "distractors": [
+          "が",
+          "に",
+          "で"
+        ],
+        "wrong_feedback": {
+          "が": "「足が痛い」是脚疼。说自己被踩脚，用「足を踏まれる」。",
+          "に": "「人に踏まれる」里的「に」标踩你的人，脚是被踩的部位。",
+          "で": "「足で踏む」是用脚踩，题意是自己的脚被踩。"
+        }
+      }
+    ],
+    "target_jp": "満員電車で足を踏まれることがあります。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_fumu",
+      "target_form": "passive",
+      "answer": "踏まれる",
+      "reading": "ふまれる",
+      "display_hint": "自己是受影响的一方，用被动形。",
+      "distractor_forms": [
+        "dict",
+        "causative",
+        "potential"
+      ],
+      "suffix": "ことがあります。"
+    }
+  },
+  {
+    "id": "n4_crowd_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_crowd_formal",
+    "scenario": "通勤挤电车",
+    "dialogue_prompt": {
+      "jp": "満員電車、大変？",
+      "zh": "挤电车很难受吗？",
+      "parts": [
+        {
+          "text": "満員電車、大変？",
+          "ruby": "まんいんでんしゃ、たいへん？"
+        }
+      ]
+    },
+    "target_zh": "挤电车时，有时会被人踩到脚。",
+    "grammar_tags": [
+      "syntax_passive",
+      "particle_wo_affected"
+    ],
+    "blocks": [
+      {
+        "text": "満員電車で",
+        "role": "place",
+        "modifies": 2,
+        "ruby": "まんいんでんしゃで",
+        "hard": true
+      },
+      {
+        "text": "足を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "あしを",
+        "particle": "を"
+      },
+      {
+        "text": "踏まれることがあるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ふまれることがあるよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_affected",
+        "distractors": [
+          "が",
+          "に",
+          "で"
+        ],
+        "wrong_feedback": {
+          "が": "「足が痛い」是脚疼。说自己被踩脚，用「足を踏まれる」。",
+          "に": "「人に踏まれる」里的「に」标踩你的人，脚是被踩的部位。",
+          "で": "「足で踏む」是用脚踩，题意是自己的脚被踩。"
+        }
+      }
+    ],
+    "target_jp": "満員電車で足を踏まれることがあるよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_fumu",
+      "target_form": "passive",
+      "answer": "踏まれる",
+      "reading": "ふまれる",
+      "display_hint": "自己是受影响的一方，用被动形。",
+      "distractor_forms": [
+        "dict",
+        "causative",
+        "potential"
+      ],
+      "suffix": "ことがあるよ。"
+    }
+  },
+  {
+    "id": "n4_training_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_training_casual",
+    "scenario": "新人培训",
+    "dialogue_prompt": {
+      "jp": "新人研修は何から始めますか。",
+      "zh": "新人培训从什么开始？",
+      "parts": [
+        {
+          "text": "新人研修は何から始めますか。",
+          "ruby": "しんじんけんしゅうはなにからはじめますか。"
+        }
+      ]
+    },
+    "target_zh": "我打算先让新人读操作说明。",
+    "grammar_tags": [
+      "syntax_causative",
+      "particle_ni_causee"
+    ],
+    "blocks": [
+      {
+        "text": "まず新人に",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "まずしんじんに",
+        "particle": "に",
+        "hard": true
+      },
+      {
+        "text": "説明書を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "せつめいしょを",
+        "hard": true
+      },
+      {
+        "text": "読ませるつもりです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "よませるつもりです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_causee",
+        "distractors": [
+          "が",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "が": "「新人が説明書を読む」让新人当主语。这里是说话人让新人读。",
+          "を": "「説明書を」已经标了阅读对象，执行「読む」的人用「に」。",
+          "と": "「新人と読む」说一起读。题意是让新人自己读。"
+        }
+      }
+    ],
+    "target_jp": "まず新人に説明書を読ませるつもりです。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_yomu",
+      "target_form": "causative",
+      "answer": "読ませる",
+      "reading": "よませる",
+      "display_hint": "安排别人读说明，用使役形。",
+      "distractor_forms": [
+        "dict",
+        "passive",
+        "potential"
+      ],
+      "suffix": "つもりです。"
+    }
+  },
+  {
+    "id": "n4_training_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_training_formal",
+    "scenario": "新人培训",
+    "dialogue_prompt": {
+      "jp": "新人研修、何から始める？",
+      "zh": "培训先做什么？",
+      "parts": [
+        {
+          "text": "新人研修、何から始める？",
+          "ruby": "しんじんけんしゅう、なにからはじめる？"
+        }
+      ]
+    },
+    "target_zh": "我打算先让新人读操作说明。",
+    "grammar_tags": [
+      "syntax_causative",
+      "particle_ni_causee"
+    ],
+    "blocks": [
+      {
+        "text": "まず新人に",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "まずしんじんに",
+        "particle": "に",
+        "hard": true
+      },
+      {
+        "text": "説明書を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "せつめいしょを",
+        "hard": true
+      },
+      {
+        "text": "読ませるつもりだよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "よませるつもりだよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_causee",
+        "distractors": [
+          "が",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "が": "「新人が説明書を読む」让新人当主语。这里是说话人让新人读。",
+          "を": "「説明書を」已经标了阅读对象，执行「読む」的人用「に」。",
+          "と": "「新人と読む」说一起读。题意是让新人自己读。"
+        }
+      }
+    ],
+    "target_jp": "まず新人に説明書を読ませるつもりだよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_yomu",
+      "target_form": "causative",
+      "answer": "読ませる",
+      "reading": "よませる",
+      "display_hint": "安排别人读说明，用使役形。",
+      "distractor_forms": [
+        "dict",
+        "passive",
+        "potential"
+      ],
+      "suffix": "つもりだよ。"
+    }
+  },
+  {
+    "id": "n4_overtime_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_overtime_casual",
+    "scenario": "说起月底加班",
+    "dialogue_prompt": {
+      "jp": "月末はいつも忙しいですか。",
+      "zh": "月底总是很忙吗？",
+      "parts": [
+        {
+          "text": "月末はいつも忙しいですか。",
+          "ruby": "げつまつはいつもいそがしいですか。"
+        }
+      ]
+    },
+    "target_zh": "月底我有时会被迫加班。",
+    "grammar_tags": [
+      "syntax_causative_passive",
+      "particle_ni_time"
+    ],
+    "blocks": [
+      {
+        "text": "月末には",
+        "role": "time",
+        "modifies": 1,
+        "ruby": "げつまつには",
+        "particle": "には"
+      },
+      {
+        "text": "残業させられることがあります。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ざんぎょうさせられることがあります。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "には",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "から",
+          "まで",
+          "より"
+        ],
+        "wrong_feedback": {
+          "から": "「月末から」说加班从月底开始，题意说月底有时会加班。",
+          "まで": "「月末まで」说截止到月底，题意是事情有时发生在月底。",
+          "より": "「月末より」容易理解成自月底起或作比较。这里把月底作为所说的时间。"
+        }
+      }
+    ],
+    "target_jp": "月末には残業させられることがあります。",
+    "verb_slot": {
+      "block_index": 1,
+      "base_id": "v_zangyou",
+      "target_form": "causative_passive",
+      "answer": "残業させられる",
+      "reading": "ざんぎょうさせられる",
+      "display_hint": "自己被要求加班，用使役被动。",
+      "distractor_forms": [
+        "dict",
+        "causative",
+        "potential"
+      ],
+      "suffix": "ことがあります。"
+    }
+  },
+  {
+    "id": "n4_overtime_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_overtime_formal",
+    "scenario": "说起月底加班",
+    "dialogue_prompt": {
+      "jp": "月末って忙しい？",
+      "zh": "月底忙吗？",
+      "parts": [
+        {
+          "text": "月末って忙しい？",
+          "ruby": "げつまつっていそがしい？"
+        }
+      ]
+    },
+    "target_zh": "月底我有时会被迫加班。",
+    "grammar_tags": [
+      "syntax_causative_passive",
+      "particle_ni_time"
+    ],
+    "blocks": [
+      {
+        "text": "月末には",
+        "role": "time",
+        "modifies": 1,
+        "ruby": "げつまつには",
+        "particle": "には"
+      },
+      {
+        "text": "残業させられることがあるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ざんぎょうさせられることがあるよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "には",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "から",
+          "まで",
+          "より"
+        ],
+        "wrong_feedback": {
+          "から": "「月末から」说加班从月底开始，题意说月底有时会加班。",
+          "まで": "「月末まで」说截止到月底，题意是事情有时发生在月底。",
+          "より": "「月末より」容易理解成自月底起或作比较。这里把月底作为所说的时间。"
+        }
+      }
+    ],
+    "target_jp": "月末には残業させられることがあるよ。",
+    "verb_slot": {
+      "block_index": 1,
+      "base_id": "v_zangyou",
+      "target_form": "causative_passive",
+      "answer": "残業させられる",
+      "reading": "ざんぎょうさせられる",
+      "display_hint": "自己被要求加班，用使役被动。",
+      "distractor_forms": [
+        "dict",
+        "causative",
+        "potential"
+      ],
+      "suffix": "ことがあるよ。"
+    }
+  },
+  {
+    "id": "n4_leave_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_leave_casual",
+    "scenario": "身体不适请假",
+    "dialogue_prompt": {
+      "jp": "今日は来られそうですか。",
+      "zh": "今天能来吗？",
+      "parts": [
+        {
+          "text": "今日は来られそうですか。",
+          "ruby": "きょうはこられそうですか。"
+        }
+      ]
+    },
+    "target_zh": "因为发烧，今天想请假。",
+    "grammar_tags": [
+      "syntax_reason",
+      "connection_node_reason"
+    ],
+    "blocks": [
+      {
+        "text": "熱が",
+        "role": "subject",
+        "modifies": 1,
+        "ruby": "ねつが"
+      },
+      {
+        "text": "あるので",
+        "role": "modifier",
+        "modifies": 3,
+        "particle": "ので"
+      },
+      {
+        "text": "今日は",
+        "role": "time",
+        "modifies": 3,
+        "ruby": "きょうは"
+      },
+      {
+        "text": "休みたいです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "やすみたいです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ので",
+        "tag": "connection_node_reason",
+        "distractors": [
+          "のに",
+          "まで",
+          "と"
+        ],
+        "wrong_feedback": {
+          "のに": "「熱があるのに出勤する」是明明发烧还上班。题意是因为发烧想休息。",
+          "まで": "「まで」标终点，「熱があるまで」不是这里的请假理由。",
+          "と": "「熱があるとつらい」可以说一般规律，这里是说明今天请假的理由。"
+        }
+      }
+    ],
+    "target_jp": "熱があるので今日は休みたいです。"
+  },
+  {
+    "id": "n4_leave_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_leave_formal",
+    "scenario": "身体不适请假",
+    "dialogue_prompt": {
+      "jp": "今日、来られそう？",
+      "zh": "今天能来吗？",
+      "parts": [
+        {
+          "text": "今日、来られそう？",
+          "ruby": "きょう、こられそう？"
+        }
+      ]
+    },
+    "target_zh": "因为发烧，今天想请假。",
+    "grammar_tags": [
+      "syntax_reason",
+      "connection_node_reason"
+    ],
+    "blocks": [
+      {
+        "text": "熱が",
+        "role": "subject",
+        "modifies": 1,
+        "ruby": "ねつが"
+      },
+      {
+        "text": "あるので",
+        "role": "modifier",
+        "modifies": 3,
+        "particle": "ので"
+      },
+      {
+        "text": "今日は",
+        "role": "time",
+        "modifies": 3,
+        "ruby": "きょうは"
+      },
+      {
+        "text": "休みたいな。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "やすみたいな。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ので",
+        "tag": "connection_node_reason",
+        "distractors": [
+          "のに",
+          "まで",
+          "と"
+        ],
+        "wrong_feedback": {
+          "のに": "「熱があるのに出勤する」是明明发烧还上班。题意是因为发烧想休息。",
+          "まで": "「まで」标终点，「熱があるまで」不是这里的请假理由。",
+          "と": "「熱があるとつらい」可以说一般规律，这里是说明今天请假的理由。"
+        }
+      }
+    ],
+    "target_jp": "熱があるので今日は休みたいな。"
+  },
+  {
+    "id": "n4_forgot_umbrella_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_forgot_umbrella_casual",
+    "scenario": "出门忘带伞",
+    "dialogue_prompt": {
+      "jp": "傘は持ってきましたか。",
+      "zh": "带伞来了吗？",
+      "parts": [
+        {
+          "text": "傘は持ってきましたか。",
+          "ruby": "かさはもってきましたか。"
+        }
+      ]
+    },
+    "target_zh": "明明知道会下雨，却把伞忘了。",
+    "grammar_tags": [
+      "syntax_contrast",
+      "connection_noni_contrast"
+    ],
+    "blocks": [
+      {
+        "text": "雨が降ると",
+        "role": "modifier",
+        "modifies": 1,
+        "ruby": "あめがふると"
+      },
+      {
+        "text": "知っていたのに",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "しっていたのに",
+        "particle": "のに",
+        "hard": true
+      },
+      {
+        "text": "傘を",
+        "role": "object",
+        "modifies": 3,
+        "ruby": "かさを"
+      },
+      {
+        "text": "忘れました。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "わすれました。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "のに",
+        "tag": "connection_noni_contrast",
+        "distractors": [
+          "ので",
+          "から",
+          "なら"
+        ],
+        "wrong_feedback": {
+          "ので": "「知っていたので持ってきた」是因为知道而带了伞。这里的结果与预期相反。",
+          "から": "「から」会把已知下雨说成忘伞的原因，题意是明知却忘了。",
+          "なら": "「知っていたなら」是假设知道，题意是确实知道。"
+        }
+      }
+    ],
+    "target_jp": "雨が降ると知っていたのに傘を忘れました。"
+  },
+  {
+    "id": "n4_forgot_umbrella_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_forgot_umbrella_formal",
+    "scenario": "出门忘带伞",
+    "dialogue_prompt": {
+      "jp": "傘、持ってきた？",
+      "zh": "你带伞了吗？",
+      "parts": [
+        {
+          "text": "傘、持ってきた？",
+          "ruby": "かさ、もってきた？"
+        }
+      ]
+    },
+    "target_zh": "明明知道会下雨，却把伞忘了。",
+    "grammar_tags": [
+      "syntax_contrast",
+      "connection_noni_contrast"
+    ],
+    "blocks": [
+      {
+        "text": "雨が降ると",
+        "role": "modifier",
+        "modifies": 1,
+        "ruby": "あめがふると"
+      },
+      {
+        "text": "知っていたのに",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "しっていたのに",
+        "particle": "のに",
+        "hard": true
+      },
+      {
+        "text": "傘を",
+        "role": "object",
+        "modifies": 3,
+        "ruby": "かさを"
+      },
+      {
+        "text": "忘れちゃった。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "わすれちゃった。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "のに",
+        "tag": "connection_noni_contrast",
+        "distractors": [
+          "ので",
+          "から",
+          "なら"
+        ],
+        "wrong_feedback": {
+          "ので": "「知っていたので持ってきた」是因为知道而带了伞。这里的结果与预期相反。",
+          "から": "「から」会把已知下雨说成忘伞的原因，题意是明知却忘了。",
+          "なら": "「知っていたなら」是假设知道，题意是确实知道。"
+        }
+      }
+    ],
+    "target_jp": "雨が降ると知っていたのに傘を忘れちゃった。"
+  },
+  {
+    "id": "n4_hotel_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_hotel_casual",
+    "scenario": "一起挑住宿",
+    "dialogue_prompt": {
+      "jp": "どのホテルにしますか。",
+      "zh": "选哪家旅馆？",
+      "parts": [
+        {
+          "text": "どのホテルにしますか。",
+          "ruby": "どのほてるにしますか。"
+        }
+      ]
+    },
+    "target_zh": "又离车站近又便宜，我想选这家旅馆。",
+    "grammar_tags": [
+      "syntax_reason",
+      "connection_shi_listing"
+    ],
+    "blocks": [
+      {
+        "text": "駅に",
+        "role": "place",
+        "modifies": 1,
+        "ruby": "えきに"
+      },
+      {
+        "text": "近いし",
+        "role": "modifier",
+        "modifies": 4,
+        "ruby": "ちかいし"
+      },
+      {
+        "text": "安いし",
+        "role": "modifier",
+        "modifies": 4,
+        "ruby": "やすいし",
+        "particle": "し"
+      },
+      {
+        "text": "ここに",
+        "role": "object",
+        "modifies": 4
+      },
+      {
+        "text": "しようと思います。",
+        "role": "predicate",
+        "modifies": null,
+        "parts": [
+          {
+            "text": "しよう",
+            "ruby": "しよう",
+            "hard": false
+          },
+          {
+            "text": "と思います。",
+            "ruby": "とおもいます。"
+          }
+        ]
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "し",
+        "tag": "connection_shi_listing",
+        "distractors": [
+          "のに",
+          "まで",
+          "なら"
+        ],
+        "wrong_feedback": {
+          "のに": "「安いのに選ばない」是便宜却不选。这里便宜是选它的理由。",
+          "まで": "「まで」标范围或终点，不能在这里并列两个优点。",
+          "なら": "「安いなら」把低价当假设，题意把近和便宜列作两个事实。"
+        }
+      }
+    ],
+    "target_jp": "駅に近いし安いしここにしようと思います。",
+    "verb_slot": {
+      "block_index": 4,
+      "base_id": "v_suru",
+      "target_form": "volitional",
+      "answer": "しよう",
+      "reading": "しよう",
+      "display_hint": "表达自己的打算，用意向形接「と思います」。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "と思います。"
+    }
+  },
+  {
+    "id": "n4_hotel_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_hotel_formal",
+    "scenario": "一起挑住宿",
+    "dialogue_prompt": {
+      "jp": "どのホテルにする？",
+      "zh": "住哪家？",
+      "parts": [
+        {
+          "text": "どのホテルにする？",
+          "ruby": "どのほてるにする？"
+        }
+      ]
+    },
+    "target_zh": "又离车站近又便宜，我想选这家旅馆。",
+    "grammar_tags": [
+      "syntax_reason",
+      "connection_shi_listing"
+    ],
+    "blocks": [
+      {
+        "text": "駅に",
+        "role": "place",
+        "modifies": 1,
+        "ruby": "えきに"
+      },
+      {
+        "text": "近いし",
+        "role": "modifier",
+        "modifies": 4,
+        "ruby": "ちかいし"
+      },
+      {
+        "text": "安いし",
+        "role": "modifier",
+        "modifies": 4,
+        "ruby": "やすいし",
+        "particle": "し"
+      },
+      {
+        "text": "ここに",
+        "role": "object",
+        "modifies": 4
+      },
+      {
+        "text": "しようと思う。",
+        "role": "predicate",
+        "modifies": null,
+        "parts": [
+          {
+            "text": "しよう",
+            "ruby": "しよう",
+            "hard": false
+          },
+          {
+            "text": "と思う。",
+            "ruby": "とおもう。"
+          }
+        ]
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "し",
+        "tag": "connection_shi_listing",
+        "distractors": [
+          "のに",
+          "まで",
+          "なら"
+        ],
+        "wrong_feedback": {
+          "のに": "「安いのに選ばない」是便宜却不选。这里便宜是选它的理由。",
+          "まで": "「まで」标范围或终点，不能在这里并列两个优点。",
+          "なら": "「安いなら」把低价当假设，题意把近和便宜列作两个事实。"
+        }
+      }
+    ],
+    "target_jp": "駅に近いし安いしここにしようと思う。",
+    "verb_slot": {
+      "block_index": 4,
+      "base_id": "v_suru",
+      "target_form": "volitional",
+      "answer": "しよう",
+      "reading": "しよう",
+      "display_hint": "表达自己的打算，用意向形接「と思う」。",
+      "distractor_forms": [
+        "dict",
+        "nai",
+        "ta"
+      ],
+      "suffix": "と思う。"
+    }
+  },
+  {
+    "id": "n4_event_rain_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_event_rain_casual",
+    "scenario": "确认下雨是否出席",
+    "dialogue_prompt": {
+      "jp": "雨の場合も参加しますか。",
+      "zh": "下雨也参加吗？",
+      "parts": [
+        {
+          "text": "雨の場合も参加しますか。",
+          "ruby": "あめのばあいもさんかしますか。"
+        }
+      ]
+    },
+    "target_zh": "即使下雨，我也会去参加活动。",
+    "grammar_tags": [
+      "syntax_concession",
+      "connection_temo_concession"
+    ],
+    "blocks": [
+      {
+        "text": "雨が",
+        "role": "subject",
+        "modifies": 1,
+        "ruby": "あめが"
+      },
+      {
+        "text": "降っても",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "ふっても",
+        "particle": "ても"
+      },
+      {
+        "text": "イベントに",
+        "role": "object",
+        "modifies": 3
+      },
+      {
+        "text": "参加します。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "さんかします。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ても",
+        "tag": "connection_temo_concession",
+        "distractors": [
+          "てから",
+          "てまで",
+          "ては"
+        ],
+        "wrong_feedback": {
+          "てから": "「降ってから」说下了雨之后才参加，题意是雨不改变决定。",
+          "てまで": "「してまで」强调不惜付出某种代价，雨不是说话人为参会去做的事。",
+          "ては": "「降っては困る」多说下雨造成不便。这里明确下雨也会去。"
+        }
+      }
+    ],
+    "target_jp": "雨が降ってもイベントに参加します。"
+  },
+  {
+    "id": "n4_event_rain_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_event_rain_formal",
+    "scenario": "确认下雨是否出席",
+    "dialogue_prompt": {
+      "jp": "雨だったらどうする？",
+      "zh": "下雨了你怎么办？",
+      "parts": [
+        {
+          "text": "雨だったらどうする？",
+          "ruby": "あめだったらどうする？"
+        }
+      ]
+    },
+    "target_zh": "即使下雨，我也会去参加活动。",
+    "grammar_tags": [
+      "syntax_concession",
+      "connection_temo_concession"
+    ],
+    "blocks": [
+      {
+        "text": "雨が",
+        "role": "subject",
+        "modifies": 1,
+        "ruby": "あめが"
+      },
+      {
+        "text": "降っても",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "ふっても",
+        "particle": "ても"
+      },
+      {
+        "text": "イベントに",
+        "role": "object",
+        "modifies": 3
+      },
+      {
+        "text": "参加するよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "さんかするよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ても",
+        "tag": "connection_temo_concession",
+        "distractors": [
+          "てから",
+          "てまで",
+          "ては"
+        ],
+        "wrong_feedback": {
+          "てから": "「降ってから」说下了雨之后才参加，题意是雨不改变决定。",
+          "てまで": "「してまで」强调不惜付出某种代价，雨不是说话人为参会去做的事。",
+          "ては": "「降っては困る」多说下雨造成不便。这里明确下雨也会去。"
+        }
+      }
+    ],
+    "target_jp": "雨が降ってもイベントに参加するよ。"
+  },
+  {
+    "id": "n4_medicine_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_medicine_casual",
+    "scenario": "确认服药顺序",
+    "dialogue_prompt": {
+      "jp": "この薬はいつ飲みますか。",
+      "zh": "什么时候吃这药？",
+      "parts": [
+        {
+          "text": "この薬はいつ飲みますか。",
+          "ruby": "このくすりはいつのみますか。"
+        }
+      ]
+    },
+    "target_zh": "吃了饭再吃这个药。",
+    "grammar_tags": [
+      "syntax_sequence",
+      "connection_te_kara_sequence"
+    ],
+    "blocks": [
+      {
+        "text": "ご飯を",
+        "role": "object",
+        "modifies": 1,
+        "ruby": "ごはんを"
+      },
+      {
+        "text": "食べてから",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "たべてから",
+        "particle": "てから"
+      },
+      {
+        "text": "この薬を",
+        "role": "object",
+        "modifies": 3,
+        "ruby": "このくすりを"
+      },
+      {
+        "text": "飲みます。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "のみます。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "てから",
+        "tag": "connection_te_kara_sequence",
+        "distractors": [
+          "ても",
+          "てまで",
+          "ては"
+        ],
+        "wrong_feedback": {
+          "ても": "「食べても」是即使吃饭也……。题意明确先吃饭后吃药。",
+          "てまで": "「食べてまで」强调不惜吃饭也要做某事，题意只交代顺序。",
+          "ては": "「食べてはいけない」才是不能吃。这里明确先吃饭。"
+        }
+      }
+    ],
+    "target_jp": "ご飯を食べてからこの薬を飲みます。"
+  },
+  {
+    "id": "n4_medicine_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_medicine_formal",
+    "scenario": "确认服药顺序",
+    "dialogue_prompt": {
+      "jp": "この薬、いつ飲むの？",
+      "zh": "这药什么时候吃？",
+      "parts": [
+        {
+          "text": "この薬、いつ飲むの？",
+          "ruby": "このくすり、いつのむの？"
+        }
+      ]
+    },
+    "target_zh": "吃了饭再吃这个药。",
+    "grammar_tags": [
+      "syntax_sequence",
+      "connection_te_kara_sequence"
+    ],
+    "blocks": [
+      {
+        "text": "ご飯を",
+        "role": "object",
+        "modifies": 1,
+        "ruby": "ごはんを"
+      },
+      {
+        "text": "食べてから",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "たべてから",
+        "particle": "てから"
+      },
+      {
+        "text": "この薬を",
+        "role": "object",
+        "modifies": 3,
+        "ruby": "このくすりを"
+      },
+      {
+        "text": "飲むよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "のむよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "てから",
+        "tag": "connection_te_kara_sequence",
+        "distractors": [
+          "ても",
+          "てまで",
+          "ては"
+        ],
+        "wrong_feedback": {
+          "ても": "「食べても」是即使吃饭也……。题意明确先吃饭后吃药。",
+          "てまで": "「食べてまで」强调不惜吃饭也要做某事，题意只交代顺序。",
+          "ては": "「食べてはいけない」才是不能吃。这里明确先吃饭。"
+        }
+      }
+    ],
+    "target_jp": "ご飯を食べてからこの薬を飲むよ。"
+  },
+  {
+    "id": "n4_message_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_message_casual",
+    "scenario": "托人转告晚到",
+    "dialogue_prompt": {
+      "jp": "先に会場へ行きますね。",
+      "zh": "我先去会场了。",
+      "parts": [
+        {
+          "text": "先に会場へ行きますね。",
+          "ruby": "さきにかいじょうへいきますね。"
+        }
+      ]
+    },
+    "target_zh": "能帮我转告一声我会晚到十分钟吗？",
+    "grammar_tags": [
+      "syntax_reported_speech",
+      "particle_to_quotation"
+    ],
+    "blocks": [
+      {
+        "text": "十分",
+        "role": "time",
+        "modifies": 1,
+        "ruby": "じゅっぷん"
+      },
+      {
+        "text": "遅れると",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "おくれると",
+        "particle": "と",
+        "hard": true
+      },
+      {
+        "text": "伝えていただけますか。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "つたえていただけますか。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "particle_to_quotation",
+        "distractors": [
+          "まで",
+          "のに",
+          "なら"
+        ],
+        "wrong_feedback": {
+          "まで": "「遅れるまで」说直到晚到为止。这里只是引述要传达的内容。",
+          "のに": "「遅れるのに」会变成‘明明会迟到却……’，没有引述作用。",
+          "なら": "「遅れるなら」把迟到当条件。题意是转达会迟到这句话。"
+        }
+      }
+    ],
+    "target_jp": "十分遅れると伝えていただけますか。"
+  },
+  {
+    "id": "n4_message_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_message_formal",
+    "scenario": "托人转告晚到",
+    "dialogue_prompt": {
+      "jp": "先に会場に行くね。",
+      "zh": "我先去会场。",
+      "parts": [
+        {
+          "text": "先に会場に行くね。",
+          "ruby": "さきにかいじょうにいくね。"
+        }
+      ]
+    },
+    "target_zh": "能帮我转告一声我会晚到十分钟吗？",
+    "grammar_tags": [
+      "syntax_reported_speech",
+      "particle_to_quotation"
+    ],
+    "blocks": [
+      {
+        "text": "十分",
+        "role": "time",
+        "modifies": 1,
+        "ruby": "じゅっぷん"
+      },
+      {
+        "text": "遅れると",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "おくれると",
+        "particle": "と",
+        "hard": true
+      },
+      {
+        "text": "伝えてくれる？",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "つたえてくれる？"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "と",
+        "tag": "particle_to_quotation",
+        "distractors": [
+          "まで",
+          "のに",
+          "なら"
+        ],
+        "wrong_feedback": {
+          "まで": "「遅れるまで」说直到晚到为止。这里只是引述要传达的内容。",
+          "のに": "「遅れるのに」会变成‘明明会迟到却……’，没有引述作用。",
+          "なら": "「遅れるなら」把迟到当条件。题意是转达会迟到这句话。"
+        }
+      }
+    ],
+    "target_jp": "十分遅れると伝えてくれる？"
+  }
+]

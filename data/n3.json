@@ -1,0 +1,2994 @@
+[
+  {
+    "id": "seed_n3_ticket_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "seed_n3_ticket_casual",
+    "scenario": "出发前准备",
+    "dialogue_prompt": {
+      "jp": "きっぷはどうしますか。",
+      "zh": "车票怎么安排？"
+    },
+    "target_zh": "出发前我会先在车站把车票买好。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_te_oku"
+    ],
+    "blocks": [
+      {
+        "text": "出発の前に、",
+        "role": "time",
+        "modifies": 3,
+        "parts": [
+          {
+            "text": "出発",
+            "ruby": "しゅっぱつ",
+            "hard": true
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "前",
+            "ruby": "まえ"
+          },
+          {
+            "text": "に、"
+          }
+        ]
+      },
+      {
+        "text": "駅で",
+        "ruby": "えきで",
+        "role": "place",
+        "particle": "で",
+        "modifies": 3
+      },
+      {
+        "text": "切符を",
+        "ruby": "きっぷを",
+        "role": "object",
+        "particle": "を",
+        "hard": true,
+        "modifies": 3
+      },
+      {
+        "text": "買っておくつもりです。",
+        "ruby": "かっておくつもりです。",
+        "role": "predicate",
+        "modifies": null
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        1,
+        0,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅にいます」说人在哪里。这里说在哪儿买票，用「で」。",
+          "へ": "「駅へ行きます」交代去的方向。买票的地点用「で」。",
+          "を": "「切符を買います」说买什么。要标在哪里进行买票，用「で」。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "distractors": [
+          "で",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "で": "「駅で買います」说在哪里购买。「切符を買います」说买的是票。",
+          "へ": "「駅へ行きます」说往哪里去。这里说买什么，用「を」。",
+          "に": "「３時に買います」说几点买。这里说买什么，用「を」。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kau",
+      "block_index": 3,
+      "suffix": "つもりです。",
+      "target_form": "te_oku",
+      "display_hint": "提前买好，接「つもりです」",
+      "distractor_forms": [
+        "dict",
+        "te_miru",
+        "te_shimau"
+      ],
+      "answer": "買っておく",
+      "reading": "かっておく"
+    },
+    "target_jp": "出発の前に、駅で切符を買っておくつもりです。"
+  },
+  {
+    "id": "seed_n3_ticket_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "seed_n3_ticket_formal",
+    "scenario": "出发前准备",
+    "dialogue_prompt": {
+      "jp": "きっぷはどうする？",
+      "zh": "车票怎么办？"
+    },
+    "target_zh": "出发前我会先在车站把车票买好。",
+    "grammar_tags": [
+      "particle_de_place",
+      "particle_wo_object",
+      "verb_te_oku"
+    ],
+    "blocks": [
+      {
+        "text": "出発の前に、",
+        "role": "time",
+        "modifies": 3,
+        "parts": [
+          {
+            "text": "出発",
+            "ruby": "しゅっぱつ",
+            "hard": true
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "前",
+            "ruby": "まえ"
+          },
+          {
+            "text": "に、"
+          }
+        ]
+      },
+      {
+        "text": "駅で",
+        "ruby": "えきで",
+        "role": "place",
+        "particle": "で",
+        "modifies": 3
+      },
+      {
+        "text": "切符を",
+        "ruby": "きっぷを",
+        "role": "object",
+        "particle": "を",
+        "hard": true,
+        "modifies": 3
+      },
+      {
+        "text": "買っておくよ。",
+        "ruby": "かっておくよ。",
+        "role": "predicate",
+        "modifies": null
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        1,
+        0,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "で",
+        "distractors": [
+          "に",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "に": "「駅にいる」说人在哪里。这里说在车站买票，用「で」。",
+          "へ": "「駅へ行く」是往车站去。这里说买票的地点，用「で」。",
+          "を": "「切符を買う」用「を」标买的东西。车站是动作发生的地点。"
+        }
+      },
+      {
+        "block_index": 2,
+        "answer": "を",
+        "distractors": [
+          "で",
+          "へ",
+          "に"
+        ],
+        "wrong_feedback": {
+          "で": "「駅で買う」说在哪里买。买的是票，用「切符を買う」。",
+          "へ": "「駅へ行く」里的「へ」指去的方向。这里说买什么，用「を」。",
+          "に": "「３時に買う」说几点买。这里说明买的东西，用「を」。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kau",
+      "block_index": 3,
+      "suffix": "よ。",
+      "target_form": "te_oku",
+      "display_hint": "跟朋友说会提前买好",
+      "distractor_forms": [
+        "dict",
+        "te_miru",
+        "te_shimau"
+      ],
+      "answer": "買っておく",
+      "reading": "かっておく"
+    },
+    "target_jp": "出発の前に、駅で切符を買っておくよ。"
+  },
+  {
+    "id": "n3_availability_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_availability_casual",
+    "scenario": "跨地区安排配送",
+    "dialogue_prompt": {
+      "jp": "どの地域も同じ日に届きますか。",
+      "zh": "每个地区都是同一天送到吗？",
+      "parts": [
+        {
+          "text": "どの地域も同じ日に届きますか。",
+          "ruby": "どのちいきもおなじひにとどきますか。"
+        }
+      ]
+    },
+    "target_zh": "送达日期因地区而异。",
+    "grammar_tags": [
+      "syntax_basis",
+      "connection_ni_yotte_basis"
+    ],
+    "blocks": [
+      {
+        "text": "地域によって",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ちいきによって",
+        "particle": "によって"
+      },
+      {
+        "text": "到着日が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "とうちゃくびが",
+        "hard": true
+      },
+      {
+        "text": "異なります。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ことなります。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "によって",
+        "tag": "connection_ni_yotte_basis",
+        "distractors": [
+          "について",
+          "に対して",
+          "として"
+        ],
+        "wrong_feedback": {
+          "について": "「地域について話す」说的是谈论地区。这里说日期视地区而变。",
+          "に対して": "「地域に対して支援する」标面向的对象。这里地区是决定日期的因素。",
+          "として": "「地域として参加する」以某个地区的身份参与。日期这里按地区而异。"
+        }
+      }
+    ],
+    "target_jp": "地域によって到着日が異なります。"
+  },
+  {
+    "id": "n3_availability_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_availability_formal",
+    "scenario": "跨地区安排配送",
+    "dialogue_prompt": {
+      "jp": "どこでも同じ日に届く？",
+      "zh": "哪儿都同一天到吗？",
+      "parts": [
+        {
+          "text": "どこでも同じ日に届く？",
+          "ruby": "どこでもおなじひにとどく？"
+        }
+      ]
+    },
+    "target_zh": "送达日期因地区而异。",
+    "grammar_tags": [
+      "syntax_basis",
+      "connection_ni_yotte_basis"
+    ],
+    "blocks": [
+      {
+        "text": "地域によって",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ちいきによって",
+        "particle": "によって"
+      },
+      {
+        "text": "到着日が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "とうちゃくびが",
+        "hard": true
+      },
+      {
+        "text": "違うよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ちがうよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "によって",
+        "tag": "connection_ni_yotte_basis",
+        "distractors": [
+          "について",
+          "に対して",
+          "として"
+        ],
+        "wrong_feedback": {
+          "について": "「地域について話す」说的是谈论地区。这里说日期视地区而变。",
+          "に対して": "「地域に対して支援する」标面向的对象。这里地区是决定日期的因素。",
+          "として": "「地域として参加する」以某个地区的身份参与。日期这里按地区而异。"
+        }
+      }
+    ],
+    "target_jp": "地域によって到着日が違うよ。"
+  },
+  {
+    "id": "n3_estimate_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_estimate_casual",
+    "scenario": "讨论报价明细",
+    "dialogue_prompt": {
+      "jp": "お見積もりはご覧になりましたか。",
+      "zh": "您看过报价了吗？",
+      "parts": [
+        {
+          "text": "お見積もりはご覧になりましたか。",
+          "ruby": "おみつもりはごらんになりましたか。"
+        }
+      ]
+    },
+    "target_zh": "我想就报价单的内容向您确认一下。",
+    "grammar_tags": [
+      "syntax_topic",
+      "connection_ni_tsuite_topic"
+    ],
+    "blocks": [
+      {
+        "text": "見積書の内容について",
+        "role": "modifier",
+        "modifies": 1,
+        "ruby": "みつもりしょのないようについて",
+        "particle": "について",
+        "hard": true
+      },
+      {
+        "text": "確認させてください。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かくにんさせてください。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "について",
+        "tag": "connection_ni_tsuite_topic",
+        "distractors": [
+          "によって",
+          "にとって",
+          "として"
+        ],
+        "wrong_feedback": {
+          "によって": "「内容によって決める」是根据内容决定。这里指出要确认的话题。",
+          "にとって": "「お客さんにとって」从客户立场看。内容是被谈及的事。",
+          "として": "「資料として使う」说把某物当作资料，题意是就内容询问。"
+        }
+      }
+    ],
+    "target_jp": "見積書の内容について確認させてください。"
+  },
+  {
+    "id": "n3_estimate_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_estimate_formal",
+    "scenario": "讨论报价明细",
+    "dialogue_prompt": {
+      "jp": "見積もり、見た？",
+      "zh": "看报价了吗？",
+      "parts": [
+        {
+          "text": "見積もり、見た？",
+          "ruby": "みつもり、みた？"
+        }
+      ]
+    },
+    "target_zh": "我想就报价单的内容向您确认一下。",
+    "grammar_tags": [
+      "syntax_topic",
+      "connection_ni_tsuite_topic"
+    ],
+    "blocks": [
+      {
+        "text": "見積書の内容について",
+        "role": "modifier",
+        "modifies": 1,
+        "ruby": "みつもりしょのないようについて",
+        "particle": "について",
+        "hard": true
+      },
+      {
+        "text": "確認したいんだけど。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かくにんしたいんだけど。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "について",
+        "tag": "connection_ni_tsuite_topic",
+        "distractors": [
+          "によって",
+          "にとって",
+          "として"
+        ],
+        "wrong_feedback": {
+          "によって": "「内容によって決める」是根据内容决定。这里指出要确认的话题。",
+          "にとって": "「お客さんにとって」从客户立场看。内容是被谈及的事。",
+          "として": "「資料として使う」说把某物当作资料，题意是就内容询问。"
+        }
+      }
+    ],
+    "target_jp": "見積書の内容について確認したいんだけど。"
+  },
+  {
+    "id": "n3_reply_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_reply_casual",
+    "scenario": "处理顾客投诉",
+    "dialogue_prompt": {
+      "jp": "苦情への対応はどうしますか。",
+      "zh": "投诉准备怎么处理？",
+      "parts": [
+        {
+          "text": "苦情への対応はどうしますか。",
+          "ruby": "くじょうへのたいおうはどうしますか。"
+        }
+      ]
+    },
+    "target_zh": "我会针对投诉逐条回复。",
+    "grammar_tags": [
+      "syntax_response",
+      "connection_ni_taishite_response"
+    ],
+    "blocks": [
+      {
+        "text": "いただいた苦情に対して",
+        "role": "object",
+        "modifies": 2,
+        "particle": "に対して",
+        "parts": [
+          {
+            "text": "いただいた苦情",
+            "ruby": "いただいたくじょう",
+            "hard": true
+          },
+          {
+            "text": "に対して",
+            "ruby": "にたいして",
+            "hard": true
+          }
+        ]
+      },
+      {
+        "text": "一件ずつ",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "いっけんずつ"
+      },
+      {
+        "text": "回答します。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かいとうします。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に対して",
+        "tag": "connection_ni_taishite_response",
+        "distractors": [
+          "にとって",
+          "によって",
+          "として"
+        ],
+        "wrong_feedback": {
+          "にとって": "「お客さんにとって」是从顾客立场看。这里投诉是回复针对的对象。",
+          "によって": "「苦情によって対応が違う」是处理办法随投诉而变。题意是逐条回复。",
+          "として": "「参考として」是作为参考。投诉是回复的对象。"
+        }
+      }
+    ],
+    "target_jp": "いただいた苦情に対して一件ずつ回答します。"
+  },
+  {
+    "id": "n3_reply_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_reply_formal",
+    "scenario": "处理顾客投诉",
+    "dialogue_prompt": {
+      "jp": "苦情、どう対応する？",
+      "zh": "投诉怎么处理？",
+      "parts": [
+        {
+          "text": "苦情、どう対応する？",
+          "ruby": "くじょう、どうたいおうする？"
+        }
+      ]
+    },
+    "target_zh": "我会针对投诉逐条回复。",
+    "grammar_tags": [
+      "syntax_response",
+      "connection_ni_taishite_response"
+    ],
+    "blocks": [
+      {
+        "text": "いただいた苦情に対して",
+        "role": "object",
+        "modifies": 2,
+        "particle": "に対して",
+        "parts": [
+          {
+            "text": "いただいた苦情",
+            "ruby": "いただいたくじょう",
+            "hard": true
+          },
+          {
+            "text": "に対して",
+            "ruby": "にたいして",
+            "hard": true
+          }
+        ]
+      },
+      {
+        "text": "一件ずつ",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "いっけんずつ"
+      },
+      {
+        "text": "回答するよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かいとうするよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に対して",
+        "tag": "connection_ni_taishite_response",
+        "distractors": [
+          "にとって",
+          "によって",
+          "として"
+        ],
+        "wrong_feedback": {
+          "にとって": "「お客さんにとって」是从顾客立场看。这里投诉是回复针对的对象。",
+          "によって": "「苦情によって対応が違う」是处理办法随投诉而变。题意是逐条回复。",
+          "として": "「参考として」是作为参考。投诉是回复的对象。"
+        }
+      }
+    ],
+    "target_jp": "いただいた苦情に対して一件ずつ回答するよ。"
+  },
+  {
+    "id": "n3_new_staff_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_new_staff_casual",
+    "scenario": "改善新人指引",
+    "dialogue_prompt": {
+      "jp": "この説明で大丈夫ですか。",
+      "zh": "这么说明可以吗？",
+      "parts": [
+        {
+          "text": "この説明で大丈夫ですか。",
+          "ruby": "このせつめいでだいじょうぶですか。"
+        }
+      ]
+    },
+    "target_zh": "对新人来说，这个说明有点难懂。",
+    "grammar_tags": [
+      "syntax_perspective",
+      "connection_ni_totte_perspective"
+    ],
+    "blocks": [
+      {
+        "text": "新人にとって",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "しんじんにとって",
+        "particle": "にとって",
+        "hard": true
+      },
+      {
+        "text": "この説明は",
+        "role": "topic",
+        "modifies": 2,
+        "ruby": "このせつめいは"
+      },
+      {
+        "text": "少し分かりにくいです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "すこしわかりにくいです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "にとって",
+        "tag": "connection_ni_totte_perspective",
+        "distractors": [
+          "について",
+          "として",
+          "のせいで"
+        ],
+        "wrong_feedback": {
+          "について": "「新人について話す」是谈论新人。这里站在新人角度评价说明。",
+          "として": "「新人として出席する」是以新人身份出席。这里判断说明好不好懂。",
+          "のせいで": "「新人のせいで」把问题归咎于新人，题意只谈新人读说明时的感受。"
+        }
+      }
+    ],
+    "target_jp": "新人にとってこの説明は少し分かりにくいです。"
+  },
+  {
+    "id": "n3_new_staff_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_new_staff_formal",
+    "scenario": "改善新人指引",
+    "dialogue_prompt": {
+      "jp": "この説明で伝わるかな？",
+      "zh": "这个说明能讲明白吗？",
+      "parts": [
+        {
+          "text": "この説明で伝わるかな？",
+          "ruby": "このせつめいでつたわるかな？"
+        }
+      ]
+    },
+    "target_zh": "对新人来说，这个说明有点难懂。",
+    "grammar_tags": [
+      "syntax_perspective",
+      "connection_ni_totte_perspective"
+    ],
+    "blocks": [
+      {
+        "text": "新人にとって",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "しんじんにとって",
+        "particle": "にとって",
+        "hard": true
+      },
+      {
+        "text": "この説明は",
+        "role": "topic",
+        "modifies": 2,
+        "ruby": "このせつめいは"
+      },
+      {
+        "text": "ちょっと分かりにくいよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ちょっとわかりにくいよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "にとって",
+        "tag": "connection_ni_totte_perspective",
+        "distractors": [
+          "について",
+          "として",
+          "のせいで"
+        ],
+        "wrong_feedback": {
+          "について": "「新人について話す」是谈论新人。这里站在新人角度评价说明。",
+          "として": "「新人として出席する」是以新人身份出席。这里判断说明好不好懂。",
+          "のせいで": "「新人のせいで」把问题归咎于新人，题意只谈新人读说明时的感受。"
+        }
+      }
+    ],
+    "target_jp": "新人にとってこの説明はちょっと分かりにくいよ。"
+  },
+  {
+    "id": "n3_interpreter_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_interpreter_casual",
+    "scenario": "会议分工",
+    "dialogue_prompt": {
+      "jp": "明日の会議では何を担当しますか。",
+      "zh": "明天的会议你负责什么？",
+      "parts": [
+        {
+          "text": "明日の会議では何を担当しますか。",
+          "ruby": "あしたのかいぎではなにをたんとうしますか。"
+        }
+      ]
+    },
+    "target_zh": "我会以口译员的身份参加明天的会议。",
+    "grammar_tags": [
+      "syntax_capacity",
+      "connection_toshite_role"
+    ],
+    "blocks": [
+      {
+        "text": "明日の会議には",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "あしたのかいぎには"
+      },
+      {
+        "text": "通訳として",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "つうやくとして",
+        "particle": "として",
+        "hard": true
+      },
+      {
+        "text": "参加します。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "さんかします。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "として",
+        "tag": "connection_toshite_role",
+        "distractors": [
+          "について",
+          "によって",
+          "にとって"
+        ],
+        "wrong_feedback": {
+          "について": "「通訳について話す」是聊口译。这里说明出席时担任的角色。",
+          "によって": "「通訳によって訳が違う」说译法因译员而不同。题意是表明身份。",
+          "にとって": "「通訳にとって難しい」是从译员角度评价难度。这里说以译员身份参加。"
+        }
+      }
+    ],
+    "target_jp": "明日の会議には通訳として参加します。"
+  },
+  {
+    "id": "n3_interpreter_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_interpreter_formal",
+    "scenario": "会议分工",
+    "dialogue_prompt": {
+      "jp": "明日の会議、何を担当する？",
+      "zh": "明天开会你负责什么？",
+      "parts": [
+        {
+          "text": "明日の会議、何を担当する？",
+          "ruby": "あしたのかいぎ、なにをたんとうする？"
+        }
+      ]
+    },
+    "target_zh": "我会以口译员的身份参加明天的会议。",
+    "grammar_tags": [
+      "syntax_capacity",
+      "connection_toshite_role"
+    ],
+    "blocks": [
+      {
+        "text": "明日の会議には",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "あしたのかいぎには"
+      },
+      {
+        "text": "通訳として",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "つうやくとして",
+        "particle": "として",
+        "hard": true
+      },
+      {
+        "text": "参加するよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "さんかするよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "として",
+        "tag": "connection_toshite_role",
+        "distractors": [
+          "について",
+          "によって",
+          "にとって"
+        ],
+        "wrong_feedback": {
+          "について": "「通訳について話す」是聊口译。这里说明出席时担任的角色。",
+          "によって": "「通訳によって訳が違う」说译法因译员而不同。题意是表明身份。",
+          "にとって": "「通訳にとって難しい」是从译员角度评价难度。这里说以译员身份参加。"
+        }
+      }
+    ],
+    "target_jp": "明日の会議には通訳として参加するよ。"
+  },
+  {
+    "id": "n3_signal_loss_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_signal_loss_casual",
+    "scenario": "视频会议断线",
+    "dialogue_prompt": {
+      "jp": "最後の一言は聞こえましたか。",
+      "zh": "最后一句听到了吗？",
+      "parts": [
+        {
+          "text": "最後の一言は聞こえましたか。",
+          "ruby": "さいごのひとことはきこえましたか。"
+        }
+      ]
+    },
+    "target_zh": "因为信号不好，我没听清最后一句。",
+    "grammar_tags": [
+      "syntax_cause",
+      "connection_seide_cause"
+    ],
+    "blocks": [
+      {
+        "text": "通信の不調のせいで",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "つうしんのふちょうのせいで",
+        "particle": "のせいで",
+        "hard": true
+      },
+      {
+        "text": "最後の一言が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "さいごのひとことが"
+      },
+      {
+        "text": "聞き取れませんでした。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ききとれませんでした。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "のせいで",
+        "tag": "connection_seide_cause",
+        "distractors": [
+          "のおかげで",
+          "のために",
+          "について"
+        ],
+        "wrong_feedback": {
+          "のおかげで": "「おかげで」用来感谢带来好结果的原因。这里信号故障导致没听清。",
+          "のために": "「通信を直すために」表示为修通信而做某事。这里强调故障造成的困扰，「せいで」符合语气。",
+          "について": "「通信の不調について」提出讨论话题。这里是交代没听清的原因。"
+        }
+      }
+    ],
+    "target_jp": "通信の不調のせいで最後の一言が聞き取れませんでした。"
+  },
+  {
+    "id": "n3_signal_loss_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_signal_loss_formal",
+    "scenario": "视频会议断线",
+    "dialogue_prompt": {
+      "jp": "最後、聞こえた？",
+      "zh": "最后那句听见了吗？",
+      "parts": [
+        {
+          "text": "最後、聞こえた？",
+          "ruby": "さいご、きこえた？"
+        }
+      ]
+    },
+    "target_zh": "因为信号不好，我没听清最后一句。",
+    "grammar_tags": [
+      "syntax_cause",
+      "connection_seide_cause"
+    ],
+    "blocks": [
+      {
+        "text": "通信の不調のせいで",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "つうしんのふちょうのせいで",
+        "particle": "のせいで",
+        "hard": true
+      },
+      {
+        "text": "最後の一言が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "さいごのひとことが"
+      },
+      {
+        "text": "聞き取れなかったんだ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ききとれなかったんだ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "のせいで",
+        "tag": "connection_seide_cause",
+        "distractors": [
+          "のおかげで",
+          "のために",
+          "について"
+        ],
+        "wrong_feedback": {
+          "のおかげで": "「おかげで」用来感谢带来好结果的原因。这里信号故障导致没听清。",
+          "のために": "「通信を直すために」表示为修通信而做某事。这里强调故障造成的困扰，「せいで」符合语气。",
+          "について": "「通信の不調について」提出讨论话题。这里是交代没听清的原因。"
+        }
+      }
+    ],
+    "target_jp": "通信の不調のせいで最後の一言が聞き取れなかったんだ。"
+  },
+  {
+    "id": "n3_on_time_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_on_time_casual",
+    "scenario": "完工后感谢同事",
+    "dialogue_prompt": {
+      "jp": "作業は予定どおりでしたか。",
+      "zh": "工作按计划完成了吗？",
+      "parts": [
+        {
+          "text": "作業は予定どおりでしたか。",
+          "ruby": "さぎょうはよていどおりでしたか。"
+        }
+      ]
+    },
+    "target_zh": "多亏大家帮忙，工作按时结束了。",
+    "grammar_tags": [
+      "syntax_cause",
+      "connection_okagede_cause"
+    ],
+    "blocks": [
+      {
+        "text": "皆さんの協力のおかげで",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "みなさんのきょうりょくのおかげで",
+        "particle": "のおかげで",
+        "hard": true
+      },
+      {
+        "text": "時間どおりに",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "じかんどおりに"
+      },
+      {
+        "text": "終わりました。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "おわりました。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "のおかげで",
+        "tag": "connection_okagede_cause",
+        "distractors": [
+          "のせいで",
+          "の代わりに",
+          "について"
+        ],
+        "wrong_feedback": {
+          "のせいで": "「せいで」会把坏结果归因于某事。这里感谢大家带来好结果。",
+          "の代わりに": "「協力の代わりに」是用别的东西代替协助，题意是得到了协助。",
+          "について": "「協力について」是就协助一事来谈，题意说明按时完工的原因。"
+        }
+      }
+    ],
+    "target_jp": "皆さんの協力のおかげで時間どおりに終わりました。"
+  },
+  {
+    "id": "n3_on_time_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_on_time_formal",
+    "scenario": "完工后感谢同事",
+    "dialogue_prompt": {
+      "jp": "作業、時間どおり終わった？",
+      "zh": "活儿按时做完了吗？",
+      "parts": [
+        {
+          "text": "作業、時間どおり終わった？",
+          "ruby": "さぎょう、じかんどおりおわった？"
+        }
+      ]
+    },
+    "target_zh": "多亏大家帮忙，工作按时结束了。",
+    "grammar_tags": [
+      "syntax_cause",
+      "connection_okagede_cause"
+    ],
+    "blocks": [
+      {
+        "text": "皆さんの協力のおかげで",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "みなさんのきょうりょくのおかげで",
+        "particle": "のおかげで",
+        "hard": true
+      },
+      {
+        "text": "時間どおりに",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "じかんどおりに"
+      },
+      {
+        "text": "終わったよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "おわったよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "のおかげで",
+        "tag": "connection_okagede_cause",
+        "distractors": [
+          "のせいで",
+          "の代わりに",
+          "について"
+        ],
+        "wrong_feedback": {
+          "のせいで": "「せいで」会把坏结果归因于某事。这里感谢大家带来好结果。",
+          "の代わりに": "「協力の代わりに」是用别的东西代替协助，题意是得到了协助。",
+          "について": "「協力について」是就协助一事来谈，题意说明按时完工的原因。"
+        }
+      }
+    ],
+    "target_jp": "皆さんの協力のおかげで時間どおりに終わったよ。"
+  },
+  {
+    "id": "n3_testing_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_testing_casual",
+    "scenario": "产品上线前检查",
+    "dialogue_prompt": {
+      "jp": "作業前に何をしますか。",
+      "zh": "工作开始前做什么？",
+      "parts": [
+        {
+          "text": "作業前に何をしますか。",
+          "ruby": "さぎょうまえになにをしますか。"
+        }
+      ]
+    },
+    "target_zh": "为了防止操作失误，我们会先确认步骤。",
+    "grammar_tags": [
+      "syntax_purpose",
+      "connection_tameni_purpose"
+    ],
+    "blocks": [
+      {
+        "text": "操作ミスを",
+        "role": "object",
+        "modifies": 1,
+        "ruby": "そうさみすを"
+      },
+      {
+        "text": "防ぐために",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "ふせぐために",
+        "particle": "ために"
+      },
+      {
+        "text": "先に手順を",
+        "role": "object",
+        "modifies": 3,
+        "ruby": "さきにてじゅんを",
+        "hard": true
+      },
+      {
+        "text": "確認します。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かくにんします。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ために",
+        "tag": "connection_tameni_purpose",
+        "distractors": [
+          "のに",
+          "まで",
+          "と"
+        ],
+        "wrong_feedback": {
+          "のに": "「防ぐのに役立つ」是有助于防止。这里表达先确认步骤的目的。",
+          "まで": "「防ぐまで」说直到防住为止。题意说事先采取措施。",
+          "と": "「防ぐと」引出发生后产生的结果。这里说为什么先确认。"
+        }
+      }
+    ],
+    "target_jp": "操作ミスを防ぐために先に手順を確認します。"
+  },
+  {
+    "id": "n3_testing_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_testing_formal",
+    "scenario": "产品上线前检查",
+    "dialogue_prompt": {
+      "jp": "作業の前に何する？",
+      "zh": "开始干之前做什么？",
+      "parts": [
+        {
+          "text": "作業の前に何する？",
+          "ruby": "さぎょうのまえになにする？"
+        }
+      ]
+    },
+    "target_zh": "为了防止操作失误，我们会先确认步骤。",
+    "grammar_tags": [
+      "syntax_purpose",
+      "connection_tameni_purpose"
+    ],
+    "blocks": [
+      {
+        "text": "操作ミスを",
+        "role": "object",
+        "modifies": 1,
+        "ruby": "そうさみすを"
+      },
+      {
+        "text": "防ぐために",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "ふせぐために",
+        "particle": "ために"
+      },
+      {
+        "text": "先に手順を",
+        "role": "object",
+        "modifies": 3,
+        "ruby": "さきにてじゅんを",
+        "hard": true
+      },
+      {
+        "text": "確認するよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "かくにんするよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ために",
+        "tag": "connection_tameni_purpose",
+        "distractors": [
+          "のに",
+          "まで",
+          "と"
+        ],
+        "wrong_feedback": {
+          "のに": "「防ぐのに役立つ」是有助于防止。这里表达先确认步骤的目的。",
+          "まで": "「防ぐまで」说直到防住为止。题意说事先采取措施。",
+          "と": "「防ぐと」引出发生后产生的结果。这里说为什么先确认。"
+        }
+      }
+    ],
+    "target_jp": "操作ミスを防ぐために先に手順を確認するよ。"
+  },
+  {
+    "id": "n3_alarm_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_alarm_casual",
+    "scenario": "约早班车",
+    "dialogue_prompt": {
+      "jp": "明日は朝早いですよね。",
+      "zh": "明天要早起吧？",
+      "parts": [
+        {
+          "text": "明日は朝早いですよね。",
+          "ruby": "あしたはあさはやいですよね。"
+        }
+      ]
+    },
+    "target_zh": "为了不睡过头，我设个闹钟。",
+    "grammar_tags": [
+      "syntax_purpose",
+      "connection_youni_purpose"
+    ],
+    "blocks": [
+      {
+        "text": "寝坊しないように",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ねぼうしないように",
+        "particle": "ように",
+        "hard": true
+      },
+      {
+        "text": "目覚ましを",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "めざましを",
+        "hard": true
+      },
+      {
+        "text": "セットします。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "せっとします。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "ように",
+        "tag": "connection_youni_purpose",
+        "distractors": [
+          "のに",
+          "と",
+          "まで"
+        ],
+        "wrong_feedback": {
+          "のに": "「寝坊しないのに」可能引出意外反差。这里设置闹钟是想避免睡过头。",
+          "と": "「寝坊しないと」容易被听成必须睡过头或不睡过头时会有什么后果。题意说设闹钟的目的。",
+          "まで": "「寝坊しないまで」不能表达避免睡过头这个目标。"
+        }
+      }
+    ],
+    "target_jp": "寝坊しないように目覚ましをセットします。",
+    "verb_slot": {
+      "block_index": 0,
+      "base_id": "v_nebou",
+      "target_form": "nai",
+      "answer": "寝坊しない",
+      "reading": "ねぼうしない",
+      "display_hint": "目标是避免睡过头，用否定形接「ように」。",
+      "distractor_forms": [
+        "dict",
+        "te",
+        "ta"
+      ],
+      "suffix": "ように"
+    }
+  },
+  {
+    "id": "n3_alarm_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_alarm_formal",
+    "scenario": "约早班车",
+    "dialogue_prompt": {
+      "jp": "明日、朝早いよね。",
+      "zh": "明天得早起吧？",
+      "parts": [
+        {
+          "text": "明日、朝早いよね。",
+          "ruby": "あした、あさはやいよね。"
+        }
+      ]
+    },
+    "target_zh": "为了不睡过头，我设个闹钟。",
+    "grammar_tags": [
+      "syntax_purpose",
+      "connection_youni_purpose"
+    ],
+    "blocks": [
+      {
+        "text": "寝坊しないように",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ねぼうしないように",
+        "particle": "ように",
+        "hard": true
+      },
+      {
+        "text": "目覚ましを",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "めざましを",
+        "hard": true
+      },
+      {
+        "text": "セットするね。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "せっとするね。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "ように",
+        "tag": "connection_youni_purpose",
+        "distractors": [
+          "のに",
+          "と",
+          "まで"
+        ],
+        "wrong_feedback": {
+          "のに": "「寝坊しないのに」可能引出意外反差。这里设置闹钟是想避免睡过头。",
+          "と": "「寝坊しないと」容易被听成必须睡过头或不睡过头时会有什么后果。题意说设闹钟的目的。",
+          "まで": "「寝坊しないまで」不能表达避免睡过头这个目标。"
+        }
+      }
+    ],
+    "target_jp": "寝坊しないように目覚ましをセットするね。",
+    "verb_slot": {
+      "block_index": 0,
+      "base_id": "v_nebou",
+      "target_form": "nai",
+      "answer": "寝坊しない",
+      "reading": "ねぼうしない",
+      "display_hint": "目标是避免睡过头，用否定形接「ように」。",
+      "distractor_forms": [
+        "dict",
+        "te",
+        "ta"
+      ],
+      "suffix": "ように"
+    }
+  },
+  {
+    "id": "n3_save_copy_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_save_copy_casual",
+    "scenario": "提交文件前备份",
+    "dialogue_prompt": {
+      "jp": "元のファイルはどうしますか。",
+      "zh": "原始文件怎么处理？",
+      "parts": [
+        {
+          "text": "元のファイルはどうしますか。",
+          "ruby": "もとのふぁいるはどうしますか。"
+        }
+      ]
+    },
+    "target_zh": "以防万一，我会先存一份文件副本。",
+    "grammar_tags": [
+      "syntax_preparation",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "念のため",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ねんのため"
+      },
+      {
+        "text": "ファイルのコピーを",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "ふぁいるのこぴーを",
+        "particle": "を"
+      },
+      {
+        "text": "保存しておくつもりです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ほぞんしておくつもりです。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "に": "「フォルダに保存する」说存到哪里。文件副本是保存的内容。",
+          "で": "「別の名前で保存する」表示用另一个名字保存。这里说存的东西。",
+          "から": "「メールから保存する」可以交代下载来源，题意只说保存副本。"
+        }
+      }
+    ],
+    "target_jp": "念のためファイルのコピーを保存しておくつもりです。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_hozon",
+      "target_form": "te_oku",
+      "answer": "保存しておく",
+      "reading": "ほぞんしておく",
+      "display_hint": "事先存好副本以备万一。",
+      "distractor_forms": [
+        "dict",
+        "te_miru",
+        "te_shimau"
+      ],
+      "suffix": "つもりです。"
+    }
+  },
+  {
+    "id": "n3_save_copy_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_save_copy_formal",
+    "scenario": "提交文件前备份",
+    "dialogue_prompt": {
+      "jp": "元のファイル、どうする？",
+      "zh": "原文件怎么办？",
+      "parts": [
+        {
+          "text": "元のファイル、どうする？",
+          "ruby": "もとのふぁいる、どうする？"
+        }
+      ]
+    },
+    "target_zh": "以防万一，我会先存一份文件副本。",
+    "grammar_tags": [
+      "syntax_preparation",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "念のため",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "ねんのため"
+      },
+      {
+        "text": "ファイルのコピーを",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "ふぁいるのこぴーを",
+        "particle": "を"
+      },
+      {
+        "text": "保存しておくよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ほぞんしておくよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "に": "「フォルダに保存する」说存到哪里。文件副本是保存的内容。",
+          "で": "「別の名前で保存する」表示用另一个名字保存。这里说存的东西。",
+          "から": "「メールから保存する」可以交代下载来源，题意只说保存副本。"
+        }
+      }
+    ],
+    "target_jp": "念のためファイルのコピーを保存しておくよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_hozon",
+      "target_form": "te_oku",
+      "answer": "保存しておく",
+      "reading": "ほぞんしておく",
+      "display_hint": "事先存好副本以备万一。",
+      "distractor_forms": [
+        "dict",
+        "te_miru",
+        "te_shimau"
+      ],
+      "suffix": "よ。"
+    }
+  },
+  {
+    "id": "n3_deadline_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_deadline_casual",
+    "scenario": "决定提前交稿",
+    "dialogue_prompt": {
+      "jp": "原稿は明日送りますか。",
+      "zh": "原稿明天发吗？",
+      "parts": [
+        {
+          "text": "原稿は明日送りますか。",
+          "ruby": "げんこうはあしたおくりますか。"
+        }
+      ]
+    },
+    "target_zh": "我想今天之内就把原稿发掉。",
+    "grammar_tags": [
+      "syntax_completion",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "今日中に",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "きょうじゅうに"
+      },
+      {
+        "text": "原稿を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "げんこうを",
+        "particle": "を",
+        "hard": true
+      },
+      {
+        "text": "送ってしまうつもりです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "おくってしまうつもりです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "に": "「編集者に送る」标收件人。原稿是发送的东西。",
+          "で": "「メールで送る」是通过邮件发送。这里说发什么。",
+          "から": "「家から送る」是从家发送。这里说发什么。"
+        }
+      }
+    ],
+    "target_jp": "今日中に原稿を送ってしまうつもりです。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_okuru",
+      "target_form": "te_shimau",
+      "answer": "送ってしまう",
+      "reading": "おくってしまう",
+      "display_hint": "强调今天就把发送这件事做完。",
+      "distractor_forms": [
+        "dict",
+        "te_oku",
+        "te_miru"
+      ],
+      "suffix": "つもりです。"
+    }
+  },
+  {
+    "id": "n3_deadline_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_deadline_formal",
+    "scenario": "决定提前交稿",
+    "dialogue_prompt": {
+      "jp": "原稿、明日送る？",
+      "zh": "稿子明天发？",
+      "parts": [
+        {
+          "text": "原稿、明日送る？",
+          "ruby": "げんこう、あしたおくる？"
+        }
+      ]
+    },
+    "target_zh": "我想今天之内就把原稿发掉。",
+    "grammar_tags": [
+      "syntax_completion",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "今日中に",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "きょうじゅうに"
+      },
+      {
+        "text": "原稿を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "げんこうを",
+        "particle": "を",
+        "hard": true
+      },
+      {
+        "text": "送ってしまうつもりだよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "おくってしまうつもりだよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "に": "「編集者に送る」标收件人。原稿是发送的东西。",
+          "で": "「メールで送る」是通过邮件发送。这里说发什么。",
+          "から": "「家から送る」是从家发送。这里说发什么。"
+        }
+      }
+    ],
+    "target_jp": "今日中に原稿を送ってしまうつもりだよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_okuru",
+      "target_form": "te_shimau",
+      "answer": "送ってしまう",
+      "reading": "おくってしまう",
+      "display_hint": "强调今天就把发送这件事做完。",
+      "distractor_forms": [
+        "dict",
+        "te_oku",
+        "te_miru"
+      ],
+      "suffix": "つもりだよ。"
+    }
+  },
+  {
+    "id": "n3_trial_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_trial_casual",
+    "scenario": "试用新的报表软件",
+    "dialogue_prompt": {
+      "jp": "新しいツールを導入しますか。",
+      "zh": "会引进新工具吗？",
+      "parts": [
+        {
+          "text": "新しいツールを導入しますか。",
+          "ruby": "あたらしいつーるをどうにゅうしますか。"
+        }
+      ]
+    },
+    "target_zh": "我打算先试用一下这个工具。",
+    "grammar_tags": [
+      "syntax_trial",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "まず",
+        "role": "modifier",
+        "modifies": 2
+      },
+      {
+        "text": "このツールを",
+        "role": "object",
+        "modifies": 2,
+        "particle": "を"
+      },
+      {
+        "text": "使ってみるつもりです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "つかってみるつもりです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「このツールに慣れる」是习惯这个工具。「使う」用「を」标用什么。",
+          "で": "「このツールで集計する」标汇总的方法。这句直接说试用该工具。",
+          "と": "「同僚と使う」标一起使用的人。这里标试用对象。"
+        }
+      }
+    ],
+    "target_jp": "まずこのツールを使ってみるつもりです。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_tsukau",
+      "target_form": "te_miru",
+      "answer": "使ってみる",
+      "reading": "つかってみる",
+      "display_hint": "先试试看效果。",
+      "distractor_forms": [
+        "dict",
+        "te_oku",
+        "te_shimau"
+      ],
+      "suffix": "つもりです。"
+    }
+  },
+  {
+    "id": "n3_trial_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_trial_formal",
+    "scenario": "试用新的报表软件",
+    "dialogue_prompt": {
+      "jp": "新しいツール、入れる？",
+      "zh": "要上新工具吗？",
+      "parts": [
+        {
+          "text": "新しいツール、入れる？",
+          "ruby": "あたらしいつーる、いれる？"
+        }
+      ]
+    },
+    "target_zh": "我打算先试用一下这个工具。",
+    "grammar_tags": [
+      "syntax_trial",
+      "particle_wo_object"
+    ],
+    "blocks": [
+      {
+        "text": "まず",
+        "role": "modifier",
+        "modifies": 2
+      },
+      {
+        "text": "このツールを",
+        "role": "object",
+        "modifies": 2,
+        "particle": "を"
+      },
+      {
+        "text": "使ってみるよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "つかってみるよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「このツールに慣れる」是习惯这个工具。「使う」用「を」标用什么。",
+          "で": "「このツールで集計する」标汇总的方法。这句直接说试用该工具。",
+          "と": "「同僚と使う」标一起使用的人。这里标试用对象。"
+        }
+      }
+    ],
+    "target_jp": "まずこのツールを使ってみるよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_tsukau",
+      "target_form": "te_miru",
+      "answer": "使ってみる",
+      "reading": "つかってみる",
+      "display_hint": "先试试看效果。",
+      "distractor_forms": [
+        "dict",
+        "te_oku",
+        "te_shimau"
+      ],
+      "suffix": "よ。"
+    }
+  },
+  {
+    "id": "n3_rain_start_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_rain_start_casual",
+    "scenario": "时间安排遇到下雨",
+    "dialogue_prompt": {
+      "jp": "午後まで外で作業できますか。",
+      "zh": "能在外面工作到下午吗？",
+      "parts": [
+        {
+          "text": "午後まで外で作業できますか。",
+          "ruby": "ごごまでそとでさぎょうできますか。"
+        }
+      ]
+    },
+    "target_zh": "预报说中午过后雨就会开始下。",
+    "grammar_tags": [
+      "syntax_onset",
+      "particle_ga_subject"
+    ],
+    "blocks": [
+      {
+        "text": "予報では",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "よほうでは",
+        "hard": true
+      },
+      {
+        "text": "昼過ぎに",
+        "role": "time",
+        "modifies": 3,
+        "ruby": "ひるすぎに"
+      },
+      {
+        "text": "雨が",
+        "role": "subject",
+        "modifies": 3,
+        "ruby": "あめが",
+        "particle": "が"
+      },
+      {
+        "text": "降り始めるそうです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ふりはじめるそうです。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "が",
+        "tag": "particle_ga_subject",
+        "distractors": [
+          "を",
+          "に",
+          "で"
+        ],
+        "wrong_feedback": {
+          "を": "「傘を差す」的「を」标动作对象。雨是开始下的主体。",
+          "に": "「午後に降る」标下雨时间。雨是发生的现象。",
+          "で": "「外で作業する」说动作地点。这里标开始下的是什么。"
+        }
+      }
+    ],
+    "target_jp": "予報では昼過ぎに雨が降り始めるそうです。",
+    "verb_slot": {
+      "block_index": 3,
+      "base_id": "v_furu",
+      "target_form": "hajimeru",
+      "answer": "降り始める",
+      "reading": "ふりはじめる",
+      "display_hint": "预测雨从中午过后开始下。",
+      "distractor_forms": [
+        "dict",
+        "te_oku",
+        "owaru"
+      ],
+      "suffix": "そうです。"
+    }
+  },
+  {
+    "id": "n3_rain_start_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_rain_start_formal",
+    "scenario": "时间安排遇到下雨",
+    "dialogue_prompt": {
+      "jp": "午後まで外で作業できそう？",
+      "zh": "能在外面干到下午吗？",
+      "parts": [
+        {
+          "text": "午後まで外で作業できそう？",
+          "ruby": "ごごまでそとでさぎょうできそう？"
+        }
+      ]
+    },
+    "target_zh": "预报说中午过后雨就会开始下。",
+    "grammar_tags": [
+      "syntax_onset",
+      "particle_ga_subject"
+    ],
+    "blocks": [
+      {
+        "text": "予報では",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "よほうでは",
+        "hard": true
+      },
+      {
+        "text": "昼過ぎに",
+        "role": "time",
+        "modifies": 3,
+        "ruby": "ひるすぎに"
+      },
+      {
+        "text": "雨が",
+        "role": "subject",
+        "modifies": 3,
+        "ruby": "あめが",
+        "particle": "が"
+      },
+      {
+        "text": "降り始めるそうだよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "ふりはじめるそうだよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "が",
+        "tag": "particle_ga_subject",
+        "distractors": [
+          "を",
+          "に",
+          "で"
+        ],
+        "wrong_feedback": {
+          "を": "「傘を差す」的「を」标动作对象。雨是开始下的主体。",
+          "に": "「午後に降る」标下雨时间。雨是发生的现象。",
+          "で": "「外で作業する」说动作地点。这里标开始下的是什么。"
+        }
+      }
+    ],
+    "target_jp": "予報では昼過ぎに雨が降り始めるそうだよ。",
+    "verb_slot": {
+      "block_index": 3,
+      "base_id": "v_furu",
+      "target_form": "hajimeru",
+      "answer": "降り始める",
+      "reading": "ふりはじめる",
+      "display_hint": "预测雨从中午过后开始下。",
+      "distractor_forms": [
+        "dict",
+        "te_oku",
+        "owaru"
+      ],
+      "suffix": "そうだよ。"
+    }
+  },
+  {
+    "id": "n3_continue_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_continue_casual",
+    "scenario": "会议上确认后续调研",
+    "dialogue_prompt": {
+      "jp": "調査は今月で終わりますか。",
+      "zh": "调查这个月就结束吗？",
+      "parts": [
+        {
+          "text": "調査は今月で終わりますか。",
+          "ruby": "ちょうさはこんげつでおわりますか。"
+        }
+      ]
+    },
+    "target_zh": "下个月也打算继续收集用户意见。",
+    "grammar_tags": [
+      "syntax_continuation",
+      "particle_mo_addition"
+    ],
+    "blocks": [
+      {
+        "text": "来月も",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "らいげつも",
+        "particle": "も"
+      },
+      {
+        "text": "利用者の意見を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "りようしゃのいけんを",
+        "hard": true
+      },
+      {
+        "text": "集め続ける予定です。",
+        "role": "predicate",
+        "modifies": null,
+        "parts": [
+          {
+            "text": "集め続ける",
+            "ruby": "あつめつづける",
+            "hard": true
+          },
+          {
+            "text": "予定です。",
+            "ruby": "よていです。"
+          }
+        ]
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "も",
+        "tag": "particle_mo_addition",
+        "distractors": [
+          "しか",
+          "まで",
+          "から"
+        ],
+        "wrong_feedback": {
+          "しか": "「来月しか集めない」是只有下个月才收集。题意强调下个月也做。",
+          "まで": "「来月まで」指定结束时间。这里没有说下个月后结束。",
+          "から": "「来月から」把下个月当起点。这里说继续做现在就在做的事。"
+        }
+      }
+    ],
+    "target_jp": "来月も利用者の意見を集め続ける予定です。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_atsumeru",
+      "target_form": "tsuzukeru",
+      "answer": "集め続ける",
+      "reading": "あつめつづける",
+      "display_hint": "强调已有的收集工作下个月还会继续。",
+      "distractor_forms": [
+        "dict",
+        "hajimeru",
+        "owaru"
+      ],
+      "suffix": "予定です。"
+    }
+  },
+  {
+    "id": "n3_continue_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_continue_formal",
+    "scenario": "会议上确认后续调研",
+    "dialogue_prompt": {
+      "jp": "調査、今月で終わり？",
+      "zh": "调查这个月就完了？",
+      "parts": [
+        {
+          "text": "調査、今月で終わり？",
+          "ruby": "ちょうさ、こんげつでおわり？"
+        }
+      ]
+    },
+    "target_zh": "下个月也打算继续收集用户意见。",
+    "grammar_tags": [
+      "syntax_continuation",
+      "particle_mo_addition"
+    ],
+    "blocks": [
+      {
+        "text": "来月も",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "らいげつも",
+        "particle": "も"
+      },
+      {
+        "text": "利用者の意見を",
+        "role": "object",
+        "modifies": 2,
+        "ruby": "りようしゃのいけんを",
+        "hard": true
+      },
+      {
+        "text": "集め続ける予定だよ。",
+        "role": "predicate",
+        "modifies": null,
+        "parts": [
+          {
+            "text": "集め続ける",
+            "ruby": "あつめつづける",
+            "hard": true
+          },
+          {
+            "text": "予定だよ。",
+            "ruby": "よていだよ。"
+          }
+        ]
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "も",
+        "tag": "particle_mo_addition",
+        "distractors": [
+          "しか",
+          "まで",
+          "から"
+        ],
+        "wrong_feedback": {
+          "しか": "「来月しか集めない」是只有下个月才收集。题意强调下个月也做。",
+          "まで": "「来月まで」指定结束时间。这里没有说下个月后结束。",
+          "から": "「来月から」把下个月当起点。这里说继续做现在就在做的事。"
+        }
+      }
+    ],
+    "target_jp": "来月も利用者の意見を集め続ける予定だよ。",
+    "verb_slot": {
+      "block_index": 2,
+      "base_id": "v_atsumeru",
+      "target_form": "tsuzukeru",
+      "answer": "集め続ける",
+      "reading": "あつめつづける",
+      "display_hint": "强调已有的收集工作下个月还会继续。",
+      "distractor_forms": [
+        "dict",
+        "hajimeru",
+        "owaru"
+      ],
+      "suffix": "予定だよ。"
+    }
+  },
+  {
+    "id": "n3_calendar_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_calendar_casual",
+    "scenario": "核对会议室预订",
+    "dialogue_prompt": {
+      "jp": "十時に小会議室を使えますか。",
+      "zh": "十点能用小会议室吗？",
+      "parts": [
+        {
+          "text": "十時に小会議室を使えますか。",
+          "ruby": "じゅうじにしょうかいぎしつをつかえますか。"
+        }
+      ]
+    },
+    "target_zh": "按理说小会议室十点应该是空着的。",
+    "grammar_tags": [
+      "syntax_expectation",
+      "particle_ni_time"
+    ],
+    "blocks": [
+      {
+        "text": "予定表を見る限り",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "よていひょうをみるかぎり",
+        "hard": true
+      },
+      {
+        "text": "小会議室は",
+        "role": "topic",
+        "modifies": 3,
+        "ruby": "しょうかいぎしつは"
+      },
+      {
+        "text": "十時には",
+        "role": "time",
+        "modifies": 3,
+        "ruby": "じゅうじには",
+        "particle": "には"
+      },
+      {
+        "text": "空いているはずです。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "あいているはずです。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "には",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "からしか",
+          "までは",
+          "ごとに"
+        ],
+        "wrong_feedback": {
+          "からしか": "「十時からしか使えない」是十点起才可用。题意只判断十点当时。",
+          "までは": "「十時までは」是到十点为止，题意判断十点这个时点。",
+          "ごとに": "「十時ごとに」不是标准的时间间隔表达。题意指十点钟。"
+        }
+      }
+    ],
+    "target_jp": "予定表を見る限り小会議室は十時には空いているはずです。"
+  },
+  {
+    "id": "n3_calendar_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_calendar_formal",
+    "scenario": "核对会议室预订",
+    "dialogue_prompt": {
+      "jp": "十時、小会議室使える？",
+      "zh": "十点小会议室能用吗？",
+      "parts": [
+        {
+          "text": "十時、小会議室使える？",
+          "ruby": "じゅうじ、しょうかいぎしつつかえる？"
+        }
+      ]
+    },
+    "target_zh": "按理说小会议室十点应该是空着的。",
+    "grammar_tags": [
+      "syntax_expectation",
+      "particle_ni_time"
+    ],
+    "blocks": [
+      {
+        "text": "予定表を見る限り",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "よていひょうをみるかぎり",
+        "hard": true
+      },
+      {
+        "text": "小会議室は",
+        "role": "topic",
+        "modifies": 3,
+        "ruby": "しょうかいぎしつは"
+      },
+      {
+        "text": "十時には",
+        "role": "time",
+        "modifies": 3,
+        "ruby": "じゅうじには",
+        "particle": "には"
+      },
+      {
+        "text": "空いているはずだよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "あいているはずだよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 2,
+        "answer": "には",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "からしか",
+          "までは",
+          "ごとに"
+        ],
+        "wrong_feedback": {
+          "からしか": "「十時からしか使えない」是十点起才可用。题意只判断十点当时。",
+          "までは": "「十時までは」是到十点为止，题意判断十点这个时点。",
+          "ごとに": "「十時ごとに」不是标准的时间间隔表达。题意指十点钟。"
+        }
+      }
+    ],
+    "target_jp": "予定表を見る限り小会議室は十時には空いているはずだよ。"
+  },
+  {
+    "id": "n3_partial_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_partial_casual",
+    "scenario": "解释供货范围",
+    "dialogue_prompt": {
+      "jp": "商品はどれも当日に発送できますか。",
+      "zh": "所有商品当天都能发货吗？",
+      "parts": [
+        {
+          "text": "商品はどれも当日に発送できますか。",
+          "ruby": "しょうひんはどれもとうじつにはっそうできますか。"
+        }
+      ]
+    },
+    "target_zh": "并不是所有商品都能当天发货。",
+    "grammar_tags": [
+      "syntax_partial_negation",
+      "particle_ni_time"
+    ],
+    "blocks": [
+      {
+        "text": "すべての商品が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "すべてのしょうひんが"
+      },
+      {
+        "text": "当日に",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "とうじつに",
+        "particle": "に"
+      },
+      {
+        "text": "発送できるわけではありません。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "はっそうできるわけではありません。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "まで",
+          "へ",
+          "で"
+        ],
+        "wrong_feedback": {
+          "まで": "「当日まで」说截至当天。这里是能不能当天安排发出。",
+          "へ": "「倉庫へ発送する」可以指发往仓库。「当日」是时间。",
+          "で": "「当日で終わる」可以表示截至当天结束。这里「当日に発送する」标发货时间。"
+        }
+      }
+    ],
+    "target_jp": "すべての商品が当日に発送できるわけではありません。"
+  },
+  {
+    "id": "n3_partial_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_partial_formal",
+    "scenario": "解释供货范围",
+    "dialogue_prompt": {
+      "jp": "商品って全部その日に送れるの？",
+      "zh": "商品全部能当天发吗？",
+      "parts": [
+        {
+          "text": "商品って全部その日に送れるの？",
+          "ruby": "しょうひんってぜんぶそのひにおくれるの？"
+        }
+      ]
+    },
+    "target_zh": "并不是所有商品都能当天发货。",
+    "grammar_tags": [
+      "syntax_partial_negation",
+      "particle_ni_time"
+    ],
+    "blocks": [
+      {
+        "text": "すべての商品が",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "すべてのしょうひんが"
+      },
+      {
+        "text": "当日に",
+        "role": "time",
+        "modifies": 2,
+        "ruby": "とうじつに",
+        "particle": "に"
+      },
+      {
+        "text": "発送できるわけじゃないよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "はっそうできるわけじゃないよ。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_time",
+        "distractors": [
+          "まで",
+          "へ",
+          "で"
+        ],
+        "wrong_feedback": {
+          "まで": "「当日まで」说截至当天。这里是能不能当天安排发出。",
+          "へ": "「倉庫へ発送する」可以指发往仓库。「当日」是时间。",
+          "で": "「当日で終わる」可以表示截至当天结束。这里「当日に発送する」标发货时间。"
+        }
+      }
+    ],
+    "target_jp": "すべての商品が当日に発送できるわけじゃないよ。"
+  },
+  {
+    "id": "n3_may_delay_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_may_delay_casual",
+    "scenario": "通知可能晚到",
+    "dialogue_prompt": {
+      "jp": "時間までに着けそうですか。",
+      "zh": "能准时到吗？",
+      "parts": [
+        {
+          "text": "時間までに着けそうですか。",
+          "ruby": "じかんまでにつけそうですか。"
+        }
+      ]
+    },
+    "target_zh": "路有点堵，我可能会迟到。",
+    "grammar_tags": [
+      "syntax_possibility",
+      "connection_node_reason"
+    ],
+    "blocks": [
+      {
+        "text": "道が",
+        "role": "subject",
+        "modifies": 1,
+        "ruby": "みちが"
+      },
+      {
+        "text": "混んでいるので",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "こんでいるので",
+        "particle": "ので"
+      },
+      {
+        "text": "遅れるかもしれません。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "おくれるかもしれません。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ので",
+        "tag": "connection_node_reason",
+        "distractors": [
+          "のに",
+          "まで",
+          "と"
+        ],
+        "wrong_feedback": {
+          "のに": "「混んでいるのに間に合った」是堵车却赶上了。堵车这里是可能迟到的原因。",
+          "まで": "「混むまで」是直到路开始拥堵。题意说眼下已经在堵。",
+          "と": "「混んでいると遅れる」像在描述规律或条件。这里在用当前路况解释可能迟到。"
+        }
+      }
+    ],
+    "target_jp": "道が混んでいるので遅れるかもしれません。"
+  },
+  {
+    "id": "n3_may_delay_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_may_delay_formal",
+    "scenario": "通知可能晚到",
+    "dialogue_prompt": {
+      "jp": "時間に間に合いそう？",
+      "zh": "来得及吗？",
+      "parts": [
+        {
+          "text": "時間に間に合いそう？",
+          "ruby": "じかんにまにあいそう？"
+        }
+      ]
+    },
+    "target_zh": "路有点堵，我可能会迟到。",
+    "grammar_tags": [
+      "syntax_possibility",
+      "connection_node_reason"
+    ],
+    "blocks": [
+      {
+        "text": "道が",
+        "role": "subject",
+        "modifies": 1,
+        "ruby": "みちが"
+      },
+      {
+        "text": "混んでいるので",
+        "role": "modifier",
+        "modifies": 2,
+        "ruby": "こんでいるので",
+        "particle": "ので"
+      },
+      {
+        "text": "遅れるかもしれない。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "おくれるかもしれない。",
+        "hard": true
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "ので",
+        "tag": "connection_node_reason",
+        "distractors": [
+          "のに",
+          "まで",
+          "と"
+        ],
+        "wrong_feedback": {
+          "のに": "「混んでいるのに間に合った」是堵车却赶上了。堵车这里是可能迟到的原因。",
+          "まで": "「混むまで」是直到路开始拥堵。题意说眼下已经在堵。",
+          "と": "「混んでいると遅れる」像在描述规律或条件。这里在用当前路况解释可能迟到。"
+        }
+      }
+    ],
+    "target_jp": "道が混んでいるので遅れるかもしれない。"
+  },
+  {
+    "id": "n3_deduce_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_deduce_casual",
+    "scenario": "根据线索找文件",
+    "dialogue_prompt": {
+      "jp": "さっき彼はここに来ましたか。",
+      "zh": "他刚才来过这里吗？",
+      "parts": [
+        {
+          "text": "さっき彼はここに来ましたか。",
+          "ruby": "さっきかれはここにきましたか。"
+        }
+      ]
+    },
+    "target_zh": "桌上有他的笔记本，所以他刚才一定来过。",
+    "grammar_tags": [
+      "syntax_inference",
+      "particle_ni_location"
+    ],
+    "blocks": [
+      {
+        "text": "机の上に",
+        "role": "place",
+        "modifies": 2,
+        "ruby": "つくえのうえに",
+        "particle": "に"
+      },
+      {
+        "text": "彼のノートが",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "かれののーとが"
+      },
+      {
+        "text": "あるので",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "あるので"
+      },
+      {
+        "text": "さっき来たに違いありません。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "さっききたにちがいありません。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_location",
+        "distractors": [
+          "で",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "で": "「机の上で書く」是写字的地点。这里用「ある」说物品存在的位置。",
+          "へ": "「机の上へ置く」可指放去的位置。原句说明笔记本已经在那里。",
+          "を": "「机の上を片づける」是收拾桌面。这里说笔记本在哪里有。"
+        }
+      }
+    ],
+    "target_jp": "机の上に彼のノートがあるのでさっき来たに違いありません。"
+  },
+  {
+    "id": "n3_deduce_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_deduce_formal",
+    "scenario": "根据线索找文件",
+    "dialogue_prompt": {
+      "jp": "さっき彼、ここに来たのかな？",
+      "zh": "他刚才来过这儿吗？",
+      "parts": [
+        {
+          "text": "さっき彼、ここに来たのかな？",
+          "ruby": "さっきかれ、ここにきたのかな？"
+        }
+      ]
+    },
+    "target_zh": "桌上有他的笔记本，所以他刚才一定来过。",
+    "grammar_tags": [
+      "syntax_inference",
+      "particle_ni_location"
+    ],
+    "blocks": [
+      {
+        "text": "机の上に",
+        "role": "place",
+        "modifies": 2,
+        "ruby": "つくえのうえに",
+        "particle": "に"
+      },
+      {
+        "text": "彼のノートが",
+        "role": "subject",
+        "modifies": 2,
+        "ruby": "かれののーとが"
+      },
+      {
+        "text": "あるので",
+        "role": "modifier",
+        "modifies": 3,
+        "ruby": "あるので"
+      },
+      {
+        "text": "さっき来たに違いないよ。",
+        "role": "predicate",
+        "modifies": null,
+        "ruby": "さっききたにちがいないよ。"
+      }
+    ],
+    "valid_orders": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に",
+        "tag": "particle_ni_location",
+        "distractors": [
+          "で",
+          "へ",
+          "を"
+        ],
+        "wrong_feedback": {
+          "で": "「机の上で書く」是写字的地点。这里用「ある」说物品存在的位置。",
+          "へ": "「机の上へ置く」可指放去的位置。原句说明笔记本已经在那里。",
+          "を": "「机の上を片づける」是收拾桌面。这里说笔记本在哪里有。"
+        }
+      }
+    ],
+    "target_jp": "机の上に彼のノートがあるのでさっき来たに違いないよ。"
+  }
+]

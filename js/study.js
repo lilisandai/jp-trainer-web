@@ -1,0 +1,300 @@
+import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
+
+const LEVELS = ["N5", "N4", "N3"];
+const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
+const BACKUP_LIMIT = 10 * 1024 * 1024;
+const VERB_LABELS = {
+  dict: "原形", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
+  masu_past_negative: "ます过去否定", te: "て形", ta: "た形", nai: "ない形",
+  nakatta: "なかった形", potential: "可能形", passive: "被动形", causative: "使役形",
+  causative_passive: "使役被动形", conditional_ba: "ば形", volitional: "意向形",
+  te_oku: "〜ておく", te_shimau: "〜てしまう", te_miru: "〜てみる",
+  hajimeru: "〜始める", tsuzukeru: "〜続ける", desu: "です形", plain: "普通体",
+};
+const PARTICLE_CONTEXT = {
+  time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
+  location: "存在地点", exists: "存在主体", subject: "主语", topic: "主题",
+  object: "对象", means: "手段", start: "起点", end: "终点", list: "列举",
+  companion: "同行者", relation: "修饰关系", quotation: "引用", route: "经过的路线",
+  giver: "施惠者", recipient: "接收者", causee: "受使役者", helper: "帮忙的人",
+  affected: "受影响的部位", response: "回应对象", addition: "也", seat: "落座位置",
+  reason: "原因", contrast: "逆接", sequence: "先后顺序", listing: "罗列理由",
+  concession: "让步", purpose: "目的", result: "自然结果", basis: "依情况而异",
+  perspective: "立场", role: "身份", context: "承接条件", cause: "因果",
+};
+
+function weaknessLabel(row, entry) {
+  if (row.category === "conjugation") {
+    const slot = entry.item.verb_slot;
+    return VERB_LABELS[slot.target_form] || slot.display_hint;
+  }
+  const context = PARTICLE_CONTEXT[row.tag.split("_").at(-1)] || entry.item.scenario;
+  return `${entry.slot.answer} · ${context}`;
+}
+
+export function setupStudy({ storage, el, button, catalog, startFocus, startCustom, onCustom, onRestore }) {
+  const $ = (id) => document.getElementById(id);
+  const dialog = $("study-dialog");
+  const customForm = $("custom-form");
+  const fileField = $("study-backup-file");
+  const formStatus = $("custom-status");
+  const backupStatus = $("backup-status");
+  const focus = $("study-focus");
+  let loading = false;
+  let busy = false;
+  let backup;
+  let pendingCustom;
+  let focusKeys = [];
+
+  function setBusy(value) {
+    busy = value;
+    for (const id of ["study-close", "custom-save", "study-export", "study-import", "backup-restore", "backup-cancel"]) {
+      $(id).disabled = value;
+    }
+    for (const control of $("custom-list").querySelectorAll("button")) control.disabled = value;
+    focus.disabled = value || focusKeys.length === 0;
+  }
+
+  function renderStats(stats) {
+    $("study-streak").textContent = `连续练习 ${stats.streak_days} 天 · 累计作答 ${stats.total_reviews} 次`;
+    const progress = LEVELS.map((level) => {
+      const { mastered = 0, total = 0 } = stats.by_level[level] || {};
+      const line = el("div", "study-progress-row");
+      const reading = total ? `${mastered} / ${total} 已掌握` : "尚未练习";
+      const meter = el("meter");
+      meter.max = total || 1;
+      meter.value = mastered;
+      meter.setAttribute("aria-label", `${level} 已练考点的掌握进度`);
+      line.append(el("strong", "", level), meter, el("span", "", reading));
+      return line;
+    });
+    $("study-progress").replaceChildren(...progress);
+
+    const activity = new Map(stats.active_days.map(({ day, cnt }) => [day, cnt]));
+    const day = new Date(`${stats.today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - 13);
+    const days = [];
+    for (let i = 0; i < 14; i += 1) {
+      const date = day.toISOString().slice(0, 10);
+      const count = activity.get(date) || 0;
+      const tile = el("li", "", date.slice(5));
+      tile.dataset.active = String(count > 0);
+      tile.title = `${date}，作答 ${count} 次`;
+      tile.setAttribute("aria-label", tile.title);
+      days.push(tile);
+      day.setUTCDate(day.getUTCDate() + 1);
+    }
+    $("study-activity").replaceChildren(...days);
+
+    const entries = [...catalog().values()].map(([entry]) => entry);
+    const groups = [];
+    for (const [category, id] of [["particle", "study-particles"], ["conjugation", "study-verbs"]]) {
+      const rows = stats.weak_by_category[category];
+      const list = el("ol", "study-weak-list");
+      const keys = [];
+      for (const row of rows.slice(0, 5)) {
+        const matches = entries.filter((entry) => entry.tag === row.tag && entry.category === category);
+        const label = matches.length ? weaknessLabel(row, matches[0]) : "旧记录中的考点";
+        const line = el("li");
+        line.append(el("span", "", label), el("span", "", `错 ${row.misses} / ${row.attempts}`));
+        list.append(line);
+        keys.push(matches.map(({ key }) => key));
+      }
+      $(id).replaceChildren(rows.length ? list : el("p", "", "暂无错题。"));
+      groups.push(keys);
+    }
+    const ranked = [];
+    for (let i = 0; i < 5; i += 1) {
+      for (const keys of groups) ranked.push(...(keys[i] || []));
+    }
+    focusKeys = [...new Set(ranked)].slice(0, 8);
+    focus.disabled = busy || !focusKeys.length;
+  }
+
+  function renderItems(rows) {
+    const items = playableCustomItems(rows);
+    onCustom(items);
+    const list = el("ul", "study-custom-list");
+    for (const item of items) {
+      const line = el("li");
+      const summary = el("div");
+      const sentence = el("strong", "jp-text", item.target_jp);
+      sentence.lang = "ja";
+      summary.append(el("small", "", `${item.level} · ${item.register === "formal" ? "正式" : "日常"}`),
+        sentence, el("span", "", item.target_zh));
+      const actions = el("div", "custom-actions");
+      const practice = button("练这句");
+      practice.dataset.action = "practice";
+      practice.disabled = busy;
+      practice.addEventListener("click", () => {
+        if (startCustom(item)) dialog.close();
+      });
+      const del = button("删除", "btn btn-danger-ghost");
+      del.dataset.action = "delete";
+      del.disabled = busy;
+      del.addEventListener("click", async () => {
+        if (busy) return;
+        if (del.dataset.confirm !== "1") {
+          del.dataset.confirm = "1";
+          del.textContent = "确认删除";
+          return;
+        }
+        setBusy(true);
+        try {
+          await storage.deleteCustomItem(item.id);
+          formStatus.textContent = "已删除该自建句。";
+          await refresh();
+        } catch {
+          formStatus.textContent = "删除失败，请重试。";
+        } finally {
+          setBusy(false);
+        }
+      });
+      actions.append(practice, del);
+      line.append(summary, actions);
+      list.append(line);
+    }
+    const content = items.length ? list : el("p", "", "还没有自建句子。");
+    $("custom-list").replaceChildren(content);
+  }
+
+  async function refresh() {
+    if (loading) return;
+    loading = true;
+    focus.disabled = true;
+    $("study-status").textContent = "正在读取学习记录…";
+    const [stats, items] = await Promise.allSettled([storage.getStats(), storage.listCustomItems()]);
+    if (items.status === "fulfilled") renderItems(items.value);
+    if (stats.status === "fulfilled") renderStats(stats.value);
+    $("study-status").textContent = stats.status === "fulfilled" && items.status === "fulfilled"
+      ? "" : "部分学习记录未能载入。关闭后重新打开可重试。";
+    loading = false;
+  }
+
+  $("study-open").addEventListener("click", () => {
+    if (busy) return;
+    dialog.showModal();
+    void refresh();
+  });
+  dialog.addEventListener("cancel", (event) => {
+    if (busy) event.preventDefault();
+  });
+
+  focus.addEventListener("click", async () => {
+    setBusy(true);
+    const started = await startFocus(focusKeys);
+    setBusy(false);
+    if (started) dialog.close();
+    else $("study-status").textContent = "暂时无法开始专项练习，请重试。";
+  });
+
+  $("custom-segment").addEventListener("click", () => {
+    const field = $("custom-jp");
+    const sentence = field.value.trim();
+    if (!sentence || /[|｜]/.test(sentence)) return;
+    try {
+      field.value = suggestBlocks(sentence);
+      formStatus.textContent = "请检查分块，需要时可手动移动分隔线。";
+    } catch (error) {
+      formStatus.textContent = error.message;
+    }
+  });
+  customForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy || loading) return;
+    const fields = new FormData(customForm);
+    const values = JSON.stringify([...fields]);
+    try {
+      if (pendingCustom?.values !== values) pendingCustom = { item: customItemFromForm(fields), values };
+    } catch (error) {
+      formStatus.textContent = error.message;
+      return;
+    }
+    setBusy(true);
+    try {
+      await storage.saveCustomItem(pendingCustom.item);
+      pendingCustom = undefined;
+      customForm.reset();
+      formStatus.textContent = "已加入句库和今日复习。";
+      await refresh();
+    } catch {
+      formStatus.textContent = "保存失败，请重试。";
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  function clearBackup() {
+    backup = undefined;
+    fileField.value = "";
+    $("backup-confirmation").hidden = true;
+  }
+
+  dialog.addEventListener("close", () => {
+    clearBackup();
+    backupStatus.textContent = "";
+    if (!$("leave-review").hidden) $("leave-review").focus({ preventScroll: true });
+  });
+  $("study-export").addEventListener("click", async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const data = await storage.exportBackup();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const download = el("a");
+      download.href = url;
+      download.download = "句块工房进度备份.json";
+      download.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      backupStatus.textContent = "已发起备份下载。";
+    } catch {
+      backupStatus.textContent = "备份导出失败，请重试。";
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  $("study-import").addEventListener("click", () => fileField.click());
+  fileField.addEventListener("change", async () => {
+    const file = fileField.files[0];
+    if (!file || busy) return;
+    clearBackup();
+    setBusy(true);
+    try {
+      if (file.size > BACKUP_LIMIT) throw new Error("备份超过 10 MB，无法导入。");
+      const candidate = JSON.parse(await file.text());
+      if (candidate?.schema_version !== 1 || !BACKUP_TABLES.every((name) => Array.isArray(candidate[name]))) {
+        throw new Error("请选择句块工房导出的完整 JSON 备份。");
+      }
+      backup = candidate;
+      backupStatus.textContent = "备份包含 " + candidate.review_logs.length + " 条作答、"
+        + candidate.srs_cards.length + " 个复习考点、" + candidate.custom_items.length
+        + " 条自建句。确认后将替换本机的学习进度，建议先导出当前进度。";
+      $("backup-confirmation").hidden = false;
+    } catch (error) {
+      backupStatus.textContent = error instanceof SyntaxError ? "文件不是有效的 JSON。" : error.message;
+    } finally {
+      setBusy(false);
+    }
+  });
+  $("backup-cancel").addEventListener("click", () => {
+    clearBackup();
+    backupStatus.textContent = "已取消导入。";
+  });
+  $("backup-restore").addEventListener("click", async () => {
+    if (!backup || busy || loading) return;
+    setBusy(true);
+    try {
+      const { imported } = await storage.importBackup(backup);
+      clearBackup();
+      onRestore(imported.review_logs);
+      await refresh();
+      backupStatus.textContent = "恢复完成。已导入 " + imported.review_logs + " 条作答和 "
+        + imported.custom_items + " 条自建句。";
+    } catch {
+      backupStatus.textContent = "无法恢复此备份，请检查文件。";
+    } finally {
+      setBusy(false);
+    }
+  });
+}

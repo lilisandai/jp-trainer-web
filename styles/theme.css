@@ -1,0 +1,189 @@
+/* ==========================================================================
+   句块工房 · 设计系统变量与基础样式底座 (日式手账暖白极简风)
+   规则：所有页面与模式样式必须引用此文件变量，禁止在业务 CSS 中随意硬编码色值或渐变。
+   ========================================================================== */
+
+:root {
+  /* 表面与中性色（和纸暖白基调） */
+  --bg-page: #f7f5f0;
+  --bg-subtle: #efece4;
+  --bg-card: #ffffff;
+  --bg-slot: #faf8f4;
+
+  /* 文字层级 */
+  --ink: #1e293b;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+
+  /* 边框与分割线 */
+  --border: #e5e1d8;
+  --border-strong: #cfc9bc;
+
+  /* 主题色（蓝染靛蓝，克制无渐变） */
+  --accent: #2b59c3;
+  --accent-hover: #2147a0;
+  --accent-soft: #eaf0ff;
+  --accent-border: #c5d6fb;
+
+  /* 反馈语义色（低饱和自然色） */
+  --ok: #1f7a4c;
+  --ok-soft: #e7f6ee;
+  --ok-border: #b6e2ca;
+
+  --err: #c2413b;
+  --err-soft: #fdeceb;
+  --err-border: #f5c2bf;
+
+  --warn: #a16207;
+  --warn-soft: #fef5e1;
+  --warn-border: #f3d79b;
+
+  /* 语分积木角色色（低饱和粉彩底 + 深色文字） */
+  --role-subject-bg: #eaf2ff;
+  --role-subject-ink: #1d4ed8;
+  --role-subject-border: #bfdbfe;
+
+  --role-time-bg: #e7f6f2;
+  --role-time-ink: #0f766e;
+  --role-time-border: #b2e2d7;
+
+  --role-place-bg: #ecf7ea;
+  --role-place-ink: #2f6f3e;
+  --role-place-border: #c2e3be;
+
+  --role-object-bg: #fff3e6;
+  --role-object-ink: #b45309;
+  --role-object-border: #f8d4ac;
+
+  --role-mod-bg: #f1f5f9;
+  --role-mod-ink: #334155;
+  --role-mod-border: #cbd5e1;
+
+  --role-pred-bg: #f3eefc;
+  --role-pred-ink: #6d28d9;
+  --role-pred-border: #d8c8f8;
+
+  /* 助词卡扣强调色 */
+  --particle-bg: #fff0ed;
+  --particle-ink: #b9382c;
+  --particle-border: #f3c1b8;
+
+  /* 语体标签色（正式 vs 日常） */
+  --reg-formal-bg: #eef2ff;
+  --reg-formal-ink: #3730a3;
+  --reg-casual-bg: #fef3c7;
+  --reg-casual-ink: #92400e;
+
+  /* 字体 */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-jp: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* 圆角与阴影 */
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 2px 10px rgba(30, 41, 59, 0.045);
+  --shadow-float: 0 6px 20px rgba(30, 41, 59, 0.08);
+
+  /* 间距与触屏底线 */
+  --space-1: 6px;
+  --space-2: 10px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --touch-min: 44px;
+  --ease: 160ms ease;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 日语主句与振假名统一排版 */
+.jp-text {
+  font-family: var(--font-jp);
+  line-height: 2.2;
+  letter-spacing: 0.03em;
+}
+
+.jp-text ruby {
+  ruby-position: over;
+}
+
+.jp-text rt {
+  font-size: 0.55em;
+  color: var(--ink-muted);
+  font-weight: 400;
+  user-select: none;
+}
+
+.furigana-off rt {
+  visibility: hidden;
+}
+
+.furigana-hard rt:not([data-hard="1"]) {
+  visibility: hidden;
+}
+
+/* 基础按钮与触屏交互 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  padding: 0 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background var(--ease), border-color var(--ease), transform var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-slot);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.card-surface {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
