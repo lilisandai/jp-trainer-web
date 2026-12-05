@@ -846,6 +846,7 @@ async function loadPack() {
   const request = ++packRequest;
   $("load-message").textContent = "正在载入练习…";
   $("retry-load").hidden = true;
+  let resumeReadFailed = false;
   try {
     const signal = timeoutSignal(8000);
     const customSignal = timeoutSignal(1500);
@@ -854,7 +855,10 @@ async function loadPack() {
       storage.getDataPack("verbs_adjectives.json", { signal }),
       storage.getDataPack("dialogues.json", { signal }),
       storage.listCustomItems("", { signal: customSignal }).then(playableCustomItems).catch(() => customItems),
-      readPracticeResume(customSignal).catch(() => null),
+      readPracticeResume(signal).catch((error) => {
+        resumeReadFailed = true;
+        throw error;
+      }),
       storage.getMeta("practice_order", { signal: customSignal }).catch(() => null),
       ...levels.map((level) => storage.getDataPack(`${level.toLowerCase()}.json`, { signal })),
     ]);
@@ -874,7 +878,9 @@ async function loadPack() {
     refreshDueSummary();
   } catch {
     if (request !== packRequest) return;
-    $("load-message").textContent = "练习未能载入，请检查网络或本地服务后重试。";
+    $("load-message").textContent = resumeReadFailed
+      ? "暂时读不到上次做题的位置，请点重试。"
+      : "练习未能载入，请检查网络或本地服务后重试。";
     $("retry-load").hidden = false;
   }
 }

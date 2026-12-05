@@ -52,9 +52,17 @@ async function setupOffline() {
   const backend = await detectStorage();
   const workers = navigator.serviceWorker;
   if (!(backend instanceof IndexedDbStorageClient) || !workers) return;
-  const registration = await workers.register(new URL("sw.js", ROOT));
+  const registration = await workers.register(new URL("sw.js", ROOT), { updateViaCache: "none" });
+  const check = $("sw-check");
+  const status = $("sw-check-status");
   const update = $("sw-update");
   let pendingReload = false;
+
+  function showUpdate(ready) {
+    update.hidden = !ready;
+    check.hidden = ready;
+    if (ready) status.textContent = "";
+  }
 
   function reloadRequested() {
     if (!pendingReload) return;
@@ -66,7 +74,10 @@ async function setupOffline() {
     const installing = registration.installing;
     if (!installing) return;
     const showWhenReady = () => {
-      if (!pendingReload && installing.state === "installed" && workers.controller) update.hidden = false;
+      if (!pendingReload && installing.state === "installed" && workers.controller) showUpdate(true);
+      if (installing.state === "redundant" && status.textContent === "正在下载新版…") {
+        status.textContent = "新版下载失败，请联网后重试。";
+      }
     };
     installing.addEventListener("statechange", showWhenReady);
     showWhenReady();
@@ -74,16 +85,29 @@ async function setupOffline() {
 
   registration.addEventListener("updatefound", watchInstall);
   watchInstall();
-  if (registration.waiting && workers.controller) update.hidden = false;
+  showUpdate(Boolean(registration.waiting && workers.controller));
 
   workers.addEventListener("controllerchange", () => {
     if (pendingReload) reloadRequested();
-    else update.hidden = !registration.waiting;
+    else showUpdate(Boolean(registration.waiting));
   });
   const checkForUpdate = () => void registration.update().catch(() => {});
   window.addEventListener("online", checkForUpdate);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkForUpdate();
+  });
+  check.addEventListener("click", async () => {
+    check.disabled = true;
+    status.textContent = "正在检查更新…";
+    try {
+      await registration.update();
+      if (registration.waiting && workers.controller) showUpdate(true);
+      else status.textContent = registration.installing ? "正在下载新版…" : "当前已是最新版。";
+    } catch {
+      status.textContent = "检查更新失败，请联网后重试。";
+    } finally {
+      check.disabled = false;
+    }
   });
   update.addEventListener("click", () => {
     if (pendingReload) return;
