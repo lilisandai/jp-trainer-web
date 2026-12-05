@@ -31,7 +31,7 @@ export function cloudSettings(input) {
 }
 
 export class GitHubProgress {
-  constructor(settings, fetcher = fetch) {
+  constructor(settings, fetcher = globalThis.fetch.bind(globalThis)) {
     this.settings = cloudSettings(settings);
     this.root = "/repos/" + this.settings.repo.split("/").map(encodeURIComponent).join("/");
     this.fetcher = fetcher;
