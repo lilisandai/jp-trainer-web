@@ -238,8 +238,8 @@
 }
 
 .block-line {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 82px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 72px;
   align-items: stretch;
@@ -277,7 +277,11 @@
   overflow-wrap: anywhere;
   user-select: none;
 }
-.block-line > .block-control { min-width: 0; padding-inline: 7px; }
+.block-line > .block-control {
+  flex-grow: 1;
+  min-width: min(100%, 82px);
+  padding-inline: 7px;
+}
 .block-control[data-tile]:not(:disabled) { cursor: grab; touch-action: none; }
 .block-control.slot-filled:hover:not(:disabled) {
   box-shadow: var(--shadow-card);
