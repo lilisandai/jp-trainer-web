@@ -7,7 +7,7 @@ import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import { advanceReview, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
-import { setupStudy } from "./study.js";
+import { setupLibrary, setupStudy } from "./study.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 
 const $ = (id) => document.getElementById(id);
@@ -86,6 +86,7 @@ function updateNavigation() {
   const busy = startingReview || Boolean(pendingSave);
   $("start-review").disabled = !pack || busy;
   $("study-open").disabled = !pack || busy;
+  $("library-open").disabled = !pack || busy || Boolean(session);
   $("leave-review").disabled = busy;
   for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
   for (const control of $("submodes").querySelectorAll("button")) control.disabled = busy;
@@ -397,7 +398,7 @@ function renderFeedback(answer) {
   feedback.hidden = false;
 
   if (answer.correct && speech.isAutoSpeak()) {
-    speech.speak(answerText, 1);
+    speech.speak(answerText, 1, { interactive: false });
   }
 }
 
@@ -877,6 +878,16 @@ async function loadPack() {
     $("retry-load").hidden = false;
   }
 }
+
+setupLibrary({
+  el, button, items: () => [...pack.items, ...pack.dialogues],
+  startPractice(item) {
+    if (session || pendingSave) return false;
+    practiceTouched = true;
+    const catalog = makeCatalog(item.rounds ? [] : [item], item.rounds ? [item] : [], new Set([item.level]));
+    return focusedReview(catalog, [...catalog.keys()].slice(0, 1), "题库练习");
+  },
+});
 
 setupStudy({
   storage, el, button, catalog: fullCatalog,

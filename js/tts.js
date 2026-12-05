@@ -1,15 +1,24 @@
 const PREFERRED_VOICE_RE = /nanami|keita|natural|neural|google|kyoko|o-ren|haruka|ayumi|ichiro/i;
+const VOICE_ERRORS = new Set(["network", "synthesis-unavailable", "synthesis-failed", "voice-unavailable", "language-unavailable"]);
 
-function pickJapaneseVoice() {
+function pickJapaneseVoice({ localOnly = !navigator.onLine } = {}) {
   const voices = window.speechSynthesis?.getVoices() || [];
   const japanese = voices.filter((voice) => /^ja(?:-|_|$)/i.test(voice.lang));
-  if (!japanese.length) return null;
-  const offline = navigator.onLine === false;
   const local = japanese.filter((voice) => voice.localService);
-  const pool = offline && local.length ? local : japanese;
+  const pool = localOnly ? local : japanese;
   return pool.find((voice) => PREFERRED_VOICE_RE.test(voice.name || ""))
-    || local[0]
-    || pool[0];
+    || local[0] || pool[0] || null;
+}
+
+function missingVoiceMessage() {
+  const message = navigator.onLine ? "暂未检测到日语声音。" : "暂未检测到可离线用的日语声音。";
+  if (/Android/i.test(navigator.userAgent)) {
+    return message + "请在手机设置中搜索「文字转语音」，安装日语声音，再回到这里试音。";
+  }
+  if (/Windows/i.test(navigator.userAgent)) {
+    return message + "请在 Windows「设置 → 时间和语言 → 语音」中添加日语声音，再回到这里试音。";
+  }
+  return message + "请在设备的朗读设置中添加日语声音。";
 }
 
 export function setupSpeech({ dialog, open, status, normal, slow, test, autoToggle, getText, onAutoChange }) {
@@ -39,27 +48,41 @@ export function setupSpeech({ dialog, open, status, normal, slow, test, autoTogg
         : `已就绪：${source}日语语音${name}，可先试音。`;
     } else {
       status.textContent = supported
-        ? "暂未检测到日语语音。Windows 可在「设置 → 时间和语言 → 语音」添加日语，或联网使用 Edge/Chrome 日语语音。"
+        ? missingVoiceMessage()
         : "当前浏览器无法朗读，练习仍可正常进行。";
     }
     return voice;
   }
 
-  function speak(text, rate = 1) {
+  function speak(text, rate = 1, { interactive = true } = {}) {
     const voice = refresh();
     if (!voice || !text) return false;
     synth.cancel();
-    const current = new SpeechSynthesisUtterance(text);
-    current.lang = "ja-JP";
-    current.voice = voice;
-    current.rate = rate;
-    current.addEventListener("error", (event) => {
-      if (utterance === current && event.error !== "canceled" && event.error !== "interrupted") {
-        status.textContent = "这次未能朗读，请先点「试音」检查日语语音。";
-      }
-    });
-    utterance = current;
-    synth.speak(current);
+
+    function play(selected) {
+      const current = new SpeechSynthesisUtterance(text);
+      current.lang = "ja-JP";
+      current.voice = selected;
+      current.rate = rate;
+      current.addEventListener("error", (event) => {
+        if (utterance !== current || event.error === "canceled" || event.error === "interrupted") return;
+        const local = !selected.localService && VOICE_ERRORS.has(event.error)
+          ? pickJapaneseVoice({ localOnly: true }) : null;
+        if (local) {
+          status.textContent = "正在改用本机日语声音。";
+          play(local);
+          return;
+        }
+        status.textContent = !selected.localService && VOICE_ERRORS.has(event.error)
+          ? "在线朗读失败。" + missingVoiceMessage()
+          : "这次未能朗读。请检查媒体音量，然后点「试音」重试。";
+        if (interactive && !dialog.open) dialog.showModal();
+      });
+      utterance = current;
+      synth.speak(current);
+    }
+
+    play(voice);
     return true;
   }
 

@@ -32,6 +32,85 @@ function weaknessLabel(row, entry) {
   return `${entry.slot.answer} · ${context}`;
 }
 
+export function setupLibrary({ items, startPractice, el, button }) {
+  const $ = (id) => document.getElementById(id);
+  const dialog = $("library-dialog");
+  const search = $("library-search");
+  const level = $("library-level");
+  const type = $("library-type");
+  const textbook = $("library-textbook");
+  const prev = $("library-prev");
+  const next = $("library-next");
+  const pageSize = 12;
+  let entries = [];
+  let page = 0;
+
+  function normalize(text) {
+    return text.normalize("NFKC").toLowerCase();
+  }
+
+  function render() {
+    const query = normalize(search.value.trim());
+    const matches = entries.filter(({ item, kind, terms }) =>
+      (!level.value || item.level === level.value) && (!type.value || kind === type.value)
+      && (!textbook.value || item.textbook_tags?.includes(textbook.value))
+      && (!query || terms.includes(query)));
+    const pages = Math.ceil(matches.length / pageSize);
+    page = Math.max(0, Math.min(page, pages - 1));
+    const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
+    $("library-results").textContent = matches.length ? `符合条件 ${matches.length} 项` : "当前筛选没有匹配的题目。";
+    $("library-pages").hidden = pages <= 1;
+    $("library-page").textContent = `第 ${page + 1} / ${pages} 页`;
+    prev.disabled = page === 0;
+    next.disabled = page + 1 >= pages;
+
+    const rows = visible.map(({ item, kind }) => {
+      const summary = el("div");
+      const register = item.register === "formal" ? "正式" : "日常";
+      const label = kind === "dialogue" ? "情景对话" : "情景题";
+      const meta = [item.level, register, label, ...(item.textbook_tags || [])];
+      summary.append(el("small", "", meta.join(" · ")), el("strong", "", item.scenario),
+        el("span", "", item.target_zh || item.rounds[0].target_zh));
+      const open = button("练这题");
+      open.setAttribute("aria-label", `练这题：${item.level} ${item.scenario}（${register}）`);
+      open.addEventListener("click", () => {
+        if (startPractice(item)) {
+          dialog.close();
+          $("leave-review").focus({ preventScroll: true });
+        }
+      });
+      const row = el("li");
+      row.append(summary, open);
+      return row;
+    });
+    $("library-list").replaceChildren(...rows);
+  }
+
+  $("library-open").addEventListener("click", () => {
+    entries = items().map((item) => ({
+      item, kind: item.rounds ? "dialogue" : "sentence",
+      terms: normalize([item.scenario, item.target_zh, item.target_jp, ...(item.textbook_tags || []),
+        ...(item.rounds || []).map((round) => round.target_zh)].filter(Boolean).join(" ")),
+    }));
+    const sentenceCount = entries.filter(({ kind }) => kind === "sentence").length;
+    $("library-total").textContent = `${sentenceCount} 道情景题 · ${entries.length - sentenceCount} 套情景对话`;
+    const selectedTextbook = textbook.value;
+    const tags = [...new Set(entries.flatMap(({ item }) => item.textbook_tags || []))];
+    textbook.replaceChildren(new Option("全部教材", ""), ...tags.map((tag) => new Option(tag, tag)));
+    if (tags.includes(selectedTextbook)) textbook.value = selectedTextbook;
+    render();
+    dialog.showModal();
+  });
+  for (const control of [search, level, type, textbook]) {
+    control.addEventListener(control === search ? "input" : "change", () => {
+      page = 0;
+      render();
+    });
+  }
+  prev.addEventListener("click", () => { page -= 1; render(); });
+  next.addEventListener("click", () => { page += 1; render(); });
+}
+
 export function setupStudy({ storage, el, button, catalog, startFocus, startCustom, onCustom, onRestore }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");

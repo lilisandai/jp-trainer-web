@@ -37,6 +37,7 @@
       <button class="btn btn-primary" id="start-review" type="button" disabled>今日复习</button>
       <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
       <button class="btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
+      <button class="btn" id="library-open" type="button" aria-haspopup="dialog" disabled>内置题库</button>
       <button class="btn" id="install-app" type="button" hidden>安装到桌面</button>
       <button class="btn" id="cloud-indicator" type="button" hidden>本机已存</button>
       <p id="review-status" role="status"></p>
@@ -161,6 +162,30 @@
       <button class="btn dialog-close" type="button" data-close aria-label="关闭答案详解">关闭</button>
     </div>
     <div id="details-content"></div>
+  </dialog>
+
+  <dialog class="dialog-surface study-dialog" id="library-dialog" aria-labelledby="library-title">
+    <div class="dialog-header">
+      <h2 id="library-title">内置题库</h2>
+      <button class="btn dialog-close" type="button" data-close>关闭</button>
+    </div>
+    <p id="library-total"></p>
+    <div class="study-form">
+      <label for="library-search">搜索场景、题目或日语词句</label>
+      <input id="library-search" type="search" autofocus>
+      <div class="study-columns">
+        <label>级别 <select id="library-level"><option value="">全部级别</option><option>N5</option><option>N4</option><option>N3</option></select></label>
+        <label>内容 <select id="library-type"><option value="">全部内容</option><option value="sentence">情景题</option><option value="dialogue">情景对话</option></select></label>
+      </div>
+      <label>教材 <select id="library-textbook"><option value="">全部教材</option></select></label>
+    </div>
+    <p id="library-results" role="status"></p>
+    <ul class="study-custom-list" id="library-list"></ul>
+    <div class="study-line" id="library-pages" hidden>
+      <button class="btn" type="button" id="library-prev">上一页</button>
+      <span id="library-page"></span>
+      <button class="btn" type="button" id="library-next">下一页</button>
+    </div>
   </dialog>
 
   <dialog class="dialog-surface study-dialog" id="study-dialog" aria-labelledby="study-title">
