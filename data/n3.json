@@ -2990,5 +2990,285 @@
       }
     ],
     "target_jp": "机の上に彼のノートがあるのでさっき来たに違いないよ。"
+  },
+  {
+    "id": "n3_extra_weekday_phone_booking_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_extra_weekday_phone_booking_casual",
+    "scenario": "说明电话预约时间",
+    "dialogue_prompt": {"jp":"電話で予約する場合、いつなら大丈夫ですか。","ruby":"でんわでよやくするばあい、いつならだいじょうぶですか。","zh":"打电话预约的话，什么时候可以？"},
+    "target_zh": "只有工作日才受理电话预约。",
+    "grammar_tags": ["particle_ni_kagiri","syntax_capacity"],
+    "textbook_tags": ["新标日第二版·中级上"],
+    "blocks": [
+      {"text":"平日に限り","parts":[{"text":"平日","ruby":"へいじつ"},{"text":"に限り","ruby":"にかぎり"}],"role":"time","modifies":2,"particle":"に限り"},
+      {"text":"電話予約を","ruby":"でんわよやくを","role":"object","modifies":2},
+      {"text":"受け付けます。","ruby":"うけつけます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に限り",
+        "tag": "particle_ni_kagiri",
+        "distractors": [
+          "に対して",
+          "に沿って",
+          "にとって"
+        ],
+        "wrong_feedback": {
+          "に対して": "「利用者に対して説明する」指出面对的对象。这里要限定只在工作日办理。",
+          "に沿って": "「手順に沿って」是按步骤做。工作日是受理的时间限制。",
+          "にとって": "「利用者にとって」表示从使用者的角度看。这里说的是哪几天受理。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_uketsukeru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "用礼貌说法说明受理规则。",
+      "answer": "受け付けます",
+      "reading": "うけつけます",
+      "distractor_forms": [
+        "masu_past",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    },
+    "target_jp": "平日に限り電話予約を受け付けます。"
+  },
+  {
+    "id": "n3_extra_weekday_phone_booking_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_extra_weekday_phone_booking_formal",
+    "scenario": "说明电话预约时间",
+    "dialogue_prompt": {"jp":"電話予約っていつならできる？","ruby":"でんわよやくっていつならできる？","zh":"打电话预约的话，什么时候可以？"},
+    "target_zh": "只有工作日才受理电话预约。",
+    "grammar_tags": ["particle_ni_kagiri","syntax_capacity"],
+    "textbook_tags": ["新标日第二版·中级上"],
+    "blocks": [
+      {"text":"平日に限り","parts":[{"text":"平日","ruby":"へいじつ"},{"text":"に限り","ruby":"にかぎり"}],"role":"time","modifies":2,"particle":"に限り"},
+      {"text":"電話予約を","ruby":"でんわよやくを","role":"object","modifies":2},
+      {"text":"受け付けるよ。","ruby":"うけつけるよ。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "に限り",
+        "tag": "particle_ni_kagiri",
+        "distractors": [
+          "に対して",
+          "に沿って",
+          "にとって"
+        ],
+        "wrong_feedback": {
+          "に対して": "「利用者に対して説明する」指出面对的对象。这里要限定只在工作日办理。",
+          "に沿って": "「手順に沿って」是按步骤做。工作日是受理的时间限制。",
+          "にとって": "「利用者にとって」表示从使用者的角度看。这里说的是哪几天受理。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_uketsukeru",
+      "block_index": 2,
+      "suffix": "よ。",
+      "target_form": "dict",
+      "display_hint": "把受理规则告诉熟人。",
+      "answer": "受け付ける",
+      "reading": "うけつける",
+      "distractor_forms": [
+        "ta",
+        "nai",
+        "nakatta"
+      ]
+    },
+    "target_jp": "平日に限り電話予約を受け付けるよ。"
+  },
+  {
+    "id": "n3_extra_application_delayed_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_extra_application_delayed_casual",
+    "scenario": "说明申请耽搁的原因",
+    "dialogue_prompt": {"jp":"手続きは予定どおりに進みましたか。","ruby":"てつづきはよていどおりにすすみましたか。","zh":"手续按原计划进行了吗？"},
+    "target_zh": "因为材料有缺漏，申请被耽搁了。",
+    "grammar_tags": ["connection_seide_cause","syntax_cause"],
+    "textbook_tags": ["新标日第二版·中级上"],
+    "blocks": [
+      {"text":"書類に不備があったせいで","parts":[{"text":"書類に","ruby":"しょるいに"},{"text":"不備があった","ruby":"ふびがあった"},{"text":"せいで"}],"role":"modifier","modifies":2,"particle":"せいで"},
+      {"text":"申請が","ruby":"しんせいが","role":"subject","modifies":2},
+      {"text":"遅れてしまいました。","ruby":"おくれてしまいました。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "せいで",
+        "tag": "connection_seide_cause",
+        "distractors": [
+          "おかげで",
+          "にもかかわらず",
+          "とともに"
+        ],
+        "wrong_feedback": {
+          "おかげで": "「手伝ってくれたおかげで」常用来感谢好结果。这里是在说明造成耽搁的坏原因，用「せいで」。",
+          "にもかかわらず": "它表示「尽管……却……」。这里材料缺漏直接造成耽搁。",
+          "とともに": "它可表示两件事同时发生。这里要强调材料缺漏是耽搁的原因。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_okureru",
+      "block_index": 2,
+      "suffix": "しまいました。",
+      "target_form": "te",
+      "display_hint": "礼貌地说事情已经耽搁，带有遗憾。",
+      "answer": "遅れて",
+      "reading": "おくれて",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nai"
+      ]
+    },
+    "target_jp": "書類に不備があったせいで申請が遅れてしまいました。"
+  },
+  {
+    "id": "n3_extra_application_delayed_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_extra_application_delayed_formal",
+    "scenario": "说明申请耽搁的原因",
+    "dialogue_prompt": {"jp":"手続き、予定どおりに進んだ？","ruby":"てつづき、よていどおりにすすんだ？","zh":"手续按计划办了吗？"},
+    "target_zh": "因为材料有缺漏，申请被耽搁了。",
+    "grammar_tags": ["connection_seide_cause","syntax_cause"],
+    "textbook_tags": ["新标日第二版·中级上"],
+    "blocks": [
+      {"text":"書類に不備があったせいで","parts":[{"text":"書類に","ruby":"しょるいに"},{"text":"不備があった","ruby":"ふびがあった"},{"text":"せいで"}],"role":"modifier","modifies":2,"particle":"せいで"},
+      {"text":"申請が","ruby":"しんせいが","role":"subject","modifies":2},
+      {"text":"遅れてしまった。","ruby":"おくれてしまった。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "せいで",
+        "tag": "connection_seide_cause",
+        "distractors": [
+          "おかげで",
+          "にもかかわらず",
+          "とともに"
+        ],
+        "wrong_feedback": {
+          "おかげで": "「手伝ってくれたおかげで」常用来感谢好结果。这里是在说明造成耽搁的坏原因，用「せいで」。",
+          "にもかかわらず": "它表示「尽管……却……」。这里材料缺漏直接造成耽搁。",
+          "とともに": "它可表示两件事同时发生。这里要强调材料缺漏是耽搁的原因。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_okureru",
+      "block_index": 2,
+      "suffix": "しまった。",
+      "target_form": "te",
+      "display_hint": "向熟人说明已经耽搁，带有遗憾。",
+      "answer": "遅れて",
+      "reading": "おくれて",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nai"
+      ]
+    },
+    "target_jp": "書類に不備があったせいで申請が遅れてしまった。"
+  },
+  {
+    "id": "n3_extra_decline_workshop_formal",
+    "level": "N3",
+    "register": "formal",
+    "pair_id": "n3_extra_decline_workshop_casual",
+    "scenario": "委婉谢绝研讨会邀请",
+    "dialogue_prompt": {"jp":"来週の勉強会には参加されますか。","ruby":"らいしゅうのべんきょうかいにはさんかされますか。","zh":"您参加下周的学习会吗？"},
+    "target_zh": "因为时间安排不开，这次就不参加了。",
+    "grammar_tags": ["syntax_polite_decline","syntax_cause"],
+    "textbook_tags": ["新标日第二版·中级上"],
+    "blocks": [
+      {"text":"都合がつかないので","ruby":"つごうがつかないので","role":"modifier","modifies":2},
+      {"text":"今回の参加は","ruby":"こんかいのさんかは","role":"topic","modifies":2},
+      {"text":"見送ります。","ruby":"みおくります。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [],
+    "verb_slot": {
+      "base_id": "v_miokuru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说明这次不参加。",
+      "answer": "見送ります",
+      "reading": "みおくります",
+      "distractor_forms": [
+        "masu_past",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    },
+    "target_jp": "都合がつかないので今回の参加は見送ります。"
+  },
+  {
+    "id": "n3_extra_decline_workshop_casual",
+    "level": "N3",
+    "register": "casual",
+    "pair_id": "n3_extra_decline_workshop_formal",
+    "scenario": "委婉谢绝研讨会邀请",
+    "dialogue_prompt": {"jp":"来週の勉強会、どうする？","ruby":"らいしゅうのべんきょうかい、どうする？","zh":"下周的学习会你去吗？"},
+    "target_zh": "因为时间安排不开，这次就不参加了。",
+    "grammar_tags": ["syntax_polite_decline","syntax_cause"],
+    "textbook_tags": ["新标日第二版·中级上"],
+    "blocks": [
+      {"text":"都合がつかないので","ruby":"つごうがつかないので","role":"modifier","modifies":2},
+      {"text":"今回の参加は","ruby":"こんかいのさんかは","role":"topic","modifies":2},
+      {"text":"見送るよ。","ruby":"みおくるよ。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [],
+    "verb_slot": {
+      "base_id": "v_miokuru",
+      "block_index": 2,
+      "suffix": "よ。",
+      "target_form": "dict",
+      "display_hint": "跟熟人说明这次不参加。",
+      "answer": "見送る",
+      "reading": "みおくる",
+      "distractor_forms": [
+        "ta",
+        "nai",
+        "nakatta"
+      ]
+    },
+    "target_jp": "都合がつかないので今回の参加は見送るよ。"
   }
 ]

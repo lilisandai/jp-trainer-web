@@ -3216,5 +3216,317 @@
       }
     ],
     "target_jp": "十分遅れると伝えてくれる？"
+  },
+  {
+    "id": "n4_extra_move_booking_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_extra_move_booking_casual",
+    "scenario": "把预约改到明天",
+    "dialogue_prompt": {"jp":"今日はご都合が悪いですか。","ruby":"きょうはごつごうがわるいですか。","zh":"您今天不方便吗？"},
+    "target_zh": "能把预约改到明天下午吗？",
+    "grammar_tags": ["particle_wo_object","syntax_potential"],
+    "textbook_tags": ["新标日第二版·初级下"],
+    "blocks": [
+      {"text":"予約を","ruby":"よやくを","role":"object","modifies":2,"particle":"を"},
+      {"text":"明日の午後に","ruby":"あしたのごごに","role":"time","modifies":2},
+      {"text":"変更できるでしょうか。","ruby":"へんこうできるでしょうか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "と",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "と": "「友だちと相談する」里的「と」表示和谁商量。这里「予約」是要改的东西。",
+          "で": "「電話で変更する」是用电话来改。这里说要改什么，用「予約を」。",
+          "から": "「午後から」表示从下午开始。这里不说起点，只说明要改的是预约。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_henkou",
+      "block_index": 2,
+      "suffix": "でしょうか。",
+      "target_form": "potential",
+      "display_hint": "礼貌地确认是否可以改约。",
+      "answer": "変更できる",
+      "reading": "へんこうできる",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "te"
+      ]
+    },
+    "target_jp": "予約を明日の午後に変更できるでしょうか。"
+  },
+  {
+    "id": "n4_extra_move_booking_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_extra_move_booking_formal",
+    "scenario": "把预约改到明天",
+    "dialogue_prompt": {"jp":"今日は都合が悪いの？","ruby":"きょうはつごうがわるいの？","zh":"你今天不方便吗？"},
+    "target_zh": "能把预约改到明天下午吗？",
+    "grammar_tags": ["particle_wo_object","syntax_potential"],
+    "textbook_tags": ["新标日第二版·初级下"],
+    "blocks": [
+      {"text":"予約を","ruby":"よやくを","role":"object","modifies":2,"particle":"を"},
+      {"text":"明日の午後に","ruby":"あしたのごごに","role":"time","modifies":2},
+      {"text":"変更できる？","ruby":"へんこうできる？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 0,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "と",
+          "で",
+          "から"
+        ],
+        "wrong_feedback": {
+          "と": "「友だちと相談する」里的「と」表示和谁商量。这里「予約」是要改的东西。",
+          "で": "「電話で変更する」是用电话来改。这里说要改什么，用「予約を」。",
+          "から": "「午後から」表示从下午开始。这里不说起点，只说明要改的是预约。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_henkou",
+      "block_index": 2,
+      "suffix": "？",
+      "target_form": "potential",
+      "display_hint": "口语里询问能不能改约。",
+      "answer": "変更できる",
+      "reading": "へんこうできる",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "te"
+      ]
+    },
+    "target_jp": "予約を明日の午後に変更できる？"
+  },
+  {
+    "id": "n4_extra_return_shoes_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_extra_return_shoes_casual",
+    "scenario": "尺码不合适来退货",
+    "dialogue_prompt": {"jp":"どうなさいましたか。","ruby":"どうなさいましたか。","zh":"请问您遇到什么问题？"},
+    "target_zh": "因为尺码不合适，可以退掉这双鞋吗？",
+    "grammar_tags": ["particle_wo_object","syntax_reason"],
+    "textbook_tags": ["新标日第二版·初级下"],
+    "blocks": [
+      {"text":"サイズが合わないので","ruby":"サイズがあわないので","role":"modifier","modifies":2},
+      {"text":"この靴を","ruby":"このくつを","role":"object","modifies":2,"particle":"を"},
+      {"text":"返品してもいいですか。","ruby":"へんぴんしてもいいですか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "が",
+          "で",
+          "に"
+        ],
+        "wrong_feedback": {
+          "が": "「この靴が私に合わない」说鞋不适合我。这里把鞋作为退货的对象，用「を」。",
+          "で": "「店で返品する」中的「で」表示去哪里退。鞋是要退的商品。",
+          "に": "「店に持っていく」用「に」表示拿去哪里。「この靴」是要退的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_henpin",
+      "block_index": 2,
+      "suffix": "もいいですか。",
+      "target_form": "te",
+      "display_hint": "礼貌地询问对方允不允许退货。",
+      "answer": "返品して",
+      "reading": "へんぴんして",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nai"
+      ]
+    },
+    "target_jp": "サイズが合わないのでこの靴を返品してもいいですか。"
+  },
+  {
+    "id": "n4_extra_return_shoes_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_extra_return_shoes_formal",
+    "scenario": "尺码不合适来退货",
+    "dialogue_prompt": {"jp":"どうしたの？","ruby":"どうしたの？","zh":"怎么了？"},
+    "target_zh": "因为尺码不合适，可以退掉这双鞋吗？",
+    "grammar_tags": ["particle_wo_object","syntax_reason"],
+    "textbook_tags": ["新标日第二版·初级下"],
+    "blocks": [
+      {"text":"サイズが合わないので","ruby":"サイズがあわないので","role":"modifier","modifies":2},
+      {"text":"この靴を","ruby":"このくつを","role":"object","modifies":2,"particle":"を"},
+      {"text":"返品してもいい？","ruby":"へんぴんしてもいい？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "が",
+          "で",
+          "に"
+        ],
+        "wrong_feedback": {
+          "が": "「この靴が私に合わない」说鞋不适合我。这里把鞋作为退货的对象，用「を」。",
+          "で": "「店で返品する」中的「で」表示去哪里退。鞋是要退的商品。",
+          "に": "「店に持っていく」用「に」表示拿去哪里。「この靴」是要退的东西。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_henpin",
+      "block_index": 2,
+      "suffix": "もいい？",
+      "target_form": "te",
+      "display_hint": "用日常说法询问是否可以退货。",
+      "answer": "返品して",
+      "reading": "へんぴんして",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nai"
+      ]
+    },
+    "target_jp": "サイズが合わないのでこの靴を返品してもいい？"
+  },
+  {
+    "id": "n4_extra_ask_for_solution_formal",
+    "level": "N4",
+    "register": "formal",
+    "pair_id": "n4_extra_ask_for_solution_casual",
+    "scenario": "下课后请人讲题",
+    "dialogue_prompt": {"jp":"何か分からないところがありますか。","ruby":"なにかわからないところがありますか。","zh":"有什么地方不懂吗？"},
+    "target_zh": "下课后能给我讲讲这道题怎么解吗？",
+    "grammar_tags": ["particle_wo_object","syntax_benefactive"],
+    "textbook_tags": ["新标日第二版·初级下"],
+    "blocks": [
+      {"text":"授業のあとで","ruby":"じゅぎょうのあとで","role":"time","modifies":2},
+      {"text":"この問題の解き方を","ruby":"このもんだいのときかたを","role":"object","modifies":2,"particle":"を"},
+      {"text":"教えてもらえますか。","ruby":"おしえてもらえますか。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「私に教える」里的「に」指出教给谁。解题方法是对方要讲的内容。",
+          "で": "「教室で教える」用「で」指出在哪里讲。讲解的内容用「を」。",
+          "と": "「分からないと伝える」中的「と」引述原话。这里是请对方讲一种方法。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_oshieru",
+      "block_index": 2,
+      "suffix": "もらえますか。",
+      "target_form": "te",
+      "display_hint": "礼貌地请对方给自己讲解。",
+      "answer": "教えて",
+      "reading": "おしえて",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nai"
+      ]
+    },
+    "target_jp": "授業のあとでこの問題の解き方を教えてもらえますか。"
+  },
+  {
+    "id": "n4_extra_ask_for_solution_casual",
+    "level": "N4",
+    "register": "casual",
+    "pair_id": "n4_extra_ask_for_solution_formal",
+    "scenario": "下课后请人讲题",
+    "dialogue_prompt": {"jp":"どこか分からないところがある？","ruby":"どこかわからないところがある？","zh":"哪儿没看懂吗？"},
+    "target_zh": "下课后能给我讲讲这道题怎么解吗？",
+    "grammar_tags": ["particle_wo_object","syntax_benefactive"],
+    "textbook_tags": ["新标日第二版·初级下"],
+    "blocks": [
+      {"text":"授業のあとで","ruby":"じゅぎょうのあとで","role":"time","modifies":2},
+      {"text":"この問題の解き方を","ruby":"このもんだいのときかたを","role":"object","modifies":2,"particle":"を"},
+      {"text":"教えてもらえる？","ruby":"おしえてもらえる？","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "に",
+          "で",
+          "と"
+        ],
+        "wrong_feedback": {
+          "に": "「私に教える」里的「に」指出教给谁。解题方法是对方要讲的内容。",
+          "で": "「教室で教える」用「で」指出在哪里讲。讲解的内容用「を」。",
+          "と": "「分からないと伝える」中的「と」引述原话。这里是请对方讲一种方法。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_oshieru",
+      "block_index": 2,
+      "suffix": "もらえる？",
+      "target_form": "te",
+      "display_hint": "跟熟人商量能否给自己讲解。",
+      "answer": "教えて",
+      "reading": "おしえて",
+      "distractor_forms": [
+        "dict",
+        "ta",
+        "nai"
+      ]
+    },
+    "target_jp": "授業のあとでこの問題の解き方を教えてもらえる？"
   }
 ]

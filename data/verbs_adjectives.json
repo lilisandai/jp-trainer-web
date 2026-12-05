@@ -399,5 +399,37 @@
     "reading": "みなおす",
     "pos": "godan",
     "meaning": "重新审视"
+  },
+  {
+    "id": "v_henkou",
+    "level": "N4",
+    "dict_form": "変更する",
+    "reading": "へんこうする",
+    "pos": "suru",
+    "meaning": "更改"
+  },
+  {
+    "id": "v_henpin",
+    "level": "N4",
+    "dict_form": "返品する",
+    "reading": "へんぴんする",
+    "pos": "suru",
+    "meaning": "退货"
+  },
+  {
+    "id": "v_uketsukeru",
+    "level": "N3",
+    "dict_form": "受け付ける",
+    "reading": "うけつける",
+    "pos": "ichidan",
+    "meaning": "受理、接受（申请）"
+  },
+  {
+    "id": "v_okureru",
+    "level": "N4",
+    "dict_form": "遅れる",
+    "reading": "おくれる",
+    "pos": "ichidan",
+    "meaning": "迟到、延误"
   }
 ]

@@ -3352,5 +3352,317 @@
         "ta"
       ]
     }
+  },
+  {
+    "id": "n5_extra_library_return_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_extra_library_return_casual",
+    "scenario": "图书馆还书",
+    "dialogue_prompt": {"jp":"借りた本はどうしますか。","ruby":"かりたほんはどうしますか。","zh":"借来的书怎么处理？"},
+    "target_zh": "我把这本书还给图书馆。",
+    "grammar_tags": ["particle_wo_object","syntax_block_order"],
+    "textbook_tags": ["新标日第二版·初级上"],
+    "blocks": [
+      {"text":"図書館に","ruby":"としょかんに","role":"place","modifies":2},
+      {"text":"この本を","ruby":"このほんを","role":"object","modifies":2,"particle":"を"},
+      {"text":"返します。","ruby":"かえします。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "が"
+        ],
+        "wrong_feedback": {
+          "で": "「図書館で返す」里的「で」说在哪里还书。「この本」是要归还的东西。",
+          "に": "「図書館に返す」里的「に」表示还给哪里。这本书本身用「を」。",
+          "が": "「この本がある」可以用「が」说明有这本书。这里是把这本书还回去。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kaesu",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说接下来会还书。",
+      "answer": "返します",
+      "reading": "かえします",
+      "distractor_forms": [
+        "masu_past",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    },
+    "target_jp": "図書館にこの本を返します。"
+  },
+  {
+    "id": "n5_extra_library_return_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_extra_library_return_formal",
+    "scenario": "图书馆还书",
+    "dialogue_prompt": {"jp":"借りた本、どうする？","ruby":"かりたほん、どうする？","zh":"借来的书怎么办？"},
+    "target_zh": "我把这本书还给图书馆。",
+    "grammar_tags": ["particle_wo_object","syntax_block_order"],
+    "textbook_tags": ["新标日第二版·初级上"],
+    "blocks": [
+      {"text":"図書館に","ruby":"としょかんに","role":"place","modifies":2},
+      {"text":"この本を","ruby":"このほんを","role":"object","modifies":2,"particle":"を"},
+      {"text":"返す。","ruby":"かえす。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "で",
+          "に",
+          "が"
+        ],
+        "wrong_feedback": {
+          "で": "「図書館で返す」里的「で」说在哪里还书。「この本」是要归还的东西。",
+          "に": "「図書館に返す」里的「に」表示还给哪里。这本书本身用「を」。",
+          "が": "「この本がある」可以用「が」说明有这本书。这里是把这本书还回去。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_kaesu",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说接下来会还书。",
+      "answer": "返す",
+      "reading": "かえす",
+      "distractor_forms": [
+        "ta",
+        "nai",
+        "nakatta"
+      ]
+    },
+    "target_jp": "図書館にこの本を返す。"
+  },
+  {
+    "id": "n5_extra_bus_boarding_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_extra_bus_boarding_casual",
+    "scenario": "车站前坐公交",
+    "dialogue_prompt": {"jp":"市役所まではどうやって行きますか。","ruby":"しやくしょまではどうやっていきますか。","zh":"您怎么去市政府？"},
+    "target_zh": "我在车站前坐公交车。",
+    "grammar_tags": ["particle_ni_boarding","syntax_block_order"],
+    "textbook_tags": ["新标日第二版·初级上"],
+    "blocks": [
+      {"text":"駅の前で","ruby":"えきのまえで","role":"place","modifies":2},
+      {"text":"バスに","role":"object","modifies":2,"particle":"に"},
+      {"text":"乗ります。","ruby":"のります。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_boarding",
+        "distractors": [
+          "で",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "で": "「バスで行く」说用公交车去。「乗る」前说登上哪种车，用「に」。",
+          "を": "「バスを降りる」是下公交车。这里是上车，用「バスに乗る」。",
+          "と": "「友だちと乗る」表示和谁一起坐。公交车是你登上的车。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_noru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说明怎么搭车。",
+      "answer": "乗ります",
+      "reading": "のります",
+      "distractor_forms": [
+        "masu_past",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    },
+    "target_jp": "駅の前でバスに乗ります。"
+  },
+  {
+    "id": "n5_extra_bus_boarding_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_extra_bus_boarding_formal",
+    "scenario": "车站前坐公交",
+    "dialogue_prompt": {"jp":"市役所までどうやって行く？","ruby":"しやくしょまでどうやっていく？","zh":"你怎么去市政府？"},
+    "target_zh": "我在车站前坐公交车。",
+    "grammar_tags": ["particle_ni_boarding","syntax_block_order"],
+    "textbook_tags": ["新标日第二版·初级上"],
+    "blocks": [
+      {"text":"駅の前で","ruby":"えきのまえで","role":"place","modifies":2},
+      {"text":"バスに","role":"object","modifies":2,"particle":"に"},
+      {"text":"乗る。","ruby":"のる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "に",
+        "tag": "particle_ni_boarding",
+        "distractors": [
+          "で",
+          "を",
+          "と"
+        ],
+        "wrong_feedback": {
+          "で": "「バスで行く」说用公交车去。「乗る」前说登上哪种车，用「に」。",
+          "を": "「バスを降りる」是下公交车。这里是上车，用「バスに乗る」。",
+          "と": "「友だちと乗る」表示和谁一起坐。公交车是你登上的车。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_noru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟朋友说明怎么搭车。",
+      "answer": "乗る",
+      "reading": "のる",
+      "distractor_forms": [
+        "ta",
+        "nai",
+        "nakatta"
+      ]
+    },
+    "target_jp": "駅の前でバスに乗る。"
+  },
+  {
+    "id": "n5_extra_bedtime_window_formal",
+    "level": "N5",
+    "register": "formal",
+    "pair_id": "n5_extra_bedtime_window_casual",
+    "scenario": "睡前关窗",
+    "dialogue_prompt": {"jp":"もう寝る時間ですね。","ruby":"もうねるじかんですね。","zh":"差不多到睡觉时间了。"},
+    "target_zh": "我在睡觉前把窗户关上。",
+    "grammar_tags": ["particle_wo_object","syntax_temporal_order"],
+    "textbook_tags": ["新标日第二版·初级上"],
+    "blocks": [
+      {"text":"寝る前に","ruby":"ねるまえに","role":"time","modifies":2},
+      {"text":"窓を","ruby":"まどを","role":"object","modifies":2,"particle":"を"},
+      {"text":"閉めます。","ruby":"しめます。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "が",
+          "で",
+          "に"
+        ],
+        "wrong_feedback": {
+          "が": "「窓が閉まる」是窗户关上了。这里有人动手把窗户关上，用「窓を閉める」。",
+          "で": "「部屋で」能指出动作发生在哪里。窗户是被关上的东西。",
+          "に": "「窓に」可以指动作的落点，如「窓に紙を貼る」。这里要关的就是窗户。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_shimeru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "masu",
+      "display_hint": "礼貌地说睡前会做什么。",
+      "answer": "閉めます",
+      "reading": "しめます",
+      "distractor_forms": [
+        "masu_past",
+        "masu_negative",
+        "masu_past_negative"
+      ]
+    },
+    "target_jp": "寝る前に窓を閉めます。"
+  },
+  {
+    "id": "n5_extra_bedtime_window_casual",
+    "level": "N5",
+    "register": "casual",
+    "pair_id": "n5_extra_bedtime_window_formal",
+    "scenario": "睡前关窗",
+    "dialogue_prompt": {"jp":"そろそろ寝る時間だね。","ruby":"そろそろねるじかんだね。","zh":"差不多该睡了。"},
+    "target_zh": "我在睡觉前把窗户关上。",
+    "grammar_tags": ["particle_wo_object","syntax_temporal_order"],
+    "textbook_tags": ["新标日第二版·初级上"],
+    "blocks": [
+      {"text":"寝る前に","ruby":"ねるまえに","role":"time","modifies":2},
+      {"text":"窓を","ruby":"まどを","role":"object","modifies":2,"particle":"を"},
+      {"text":"閉める。","ruby":"しめる。","role":"predicate","modifies":null}
+    ],
+    "valid_orders": [
+      [0,1,2],
+      [1,0,2]
+    ],
+    "particle_slots": [
+      {
+        "block_index": 1,
+        "answer": "を",
+        "tag": "particle_wo_object",
+        "distractors": [
+          "が",
+          "で",
+          "に"
+        ],
+        "wrong_feedback": {
+          "が": "「窓が閉まる」是窗户关上了。这里有人动手把窗户关上，用「窓を閉める」。",
+          "で": "「部屋で」能指出动作发生在哪里。窗户是被关上的东西。",
+          "に": "「窓に」可以指动作的落点，如「窓に紙を貼る」。这里要关的就是窗户。"
+        }
+      }
+    ],
+    "verb_slot": {
+      "base_id": "v_shimeru",
+      "block_index": 2,
+      "suffix": "。",
+      "target_form": "dict",
+      "display_hint": "跟家里人说睡前会做什么。",
+      "answer": "閉める",
+      "reading": "しめる",
+      "distractor_forms": [
+        "ta",
+        "nai",
+        "nakatta"
+      ]
+    },
+    "target_jp": "寝る前に窓を閉める。"
   }
 ]
