@@ -265,9 +265,10 @@ export class CloudSync extends EventTarget {
     for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
       const { archive: current, revision } = await this.storage.exportSync();
       const result = replace ? remote : mergeArchives(current, remote, { reuseRemoteSchedule: true });
+      const before = normalizeArchive(current);
       const target = this.github.settings.repo;
       const ack = current[ACKNOWLEDGED];
-      if (replace || canonical(result) !== canonical(normalizeArchive(current))
+      if (replace || canonical(result) !== canonical(before)
           || canonical(ack?.ids) !== canonical(ids) || ack?.target !== target) {
         const recovery = replace ? normalizeArchive(current) : current.recovery;
         try {
@@ -276,7 +277,12 @@ export class CloudSync extends EventTarget {
           if (error.status === 409 && attempt < RETRIES) continue;
           throw error;
         }
-        this.dispatchEvent(new Event("applied"));
+        const previousResume = before.meta.find(({ key }) => key === "practice_resume");
+        const nextResume = result.meta.find(({ key }) => key === "practice_resume");
+        const practiceResume = !replace && nextResume?.value?.item_id
+          && canonical(nextResume.value) !== canonical(previousResume?.value)
+          ? nextResume.value : undefined;
+        this.dispatchEvent(new CustomEvent("applied", { detail: { practiceResume } }));
       }
       const outstanding = canonical(result) !== canonical(remote);
       this.report({ phase: outstanding ? "pending" : "synced", recovery: replace || Boolean(current.recovery), pending: pending({

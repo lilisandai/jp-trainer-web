@@ -52,11 +52,15 @@ async function setupOffline() {
   const backend = await detectStorage();
   const workers = navigator.serviceWorker;
   if (!(backend instanceof IndexedDbStorageClient) || !workers) return;
-  const registration = await workers.register(new URL("sw.js", ROOT), { updateViaCache: "none" });
   const check = $("sw-check");
   const status = $("sw-check-status");
   const update = $("sw-update");
+  const offlineFailure = "离线缓存暂未就绪，联网后可点检查更新重试";
+  const watched = new WeakSet();
+  let registration;
+  let checking = false;
   let pendingReload = false;
+  check.hidden = false;
 
   function showUpdate(ready) {
     update.hidden = !ready;
@@ -71,44 +75,68 @@ async function setupOffline() {
   }
 
   function watchInstall() {
-    const installing = registration.installing;
-    if (!installing) return;
-    const showWhenReady = () => {
-      if (!pendingReload && installing.state === "installed" && workers.controller) showUpdate(true);
-      if (installing.state === "redundant" && status.textContent === "正在下载新版…") {
-        status.textContent = "新版下载失败，请联网后重试。";
+    const worker = registration.installing || registration.active;
+    if (!worker || watched.has(worker)) return;
+    watched.add(worker);
+    function showWhenReady() {
+      if (!pendingReload && worker.state === "installed" && workers.controller) showUpdate(true);
+      if (worker.state === "activated") {
+        $("offline-ready").hidden = false;
+        if (status.textContent === offlineFailure || status.textContent === "正在准备离线缓存…") {
+          status.textContent = "";
+        }
       }
-    };
-    installing.addEventListener("statechange", showWhenReady);
+      if (worker.state === "redundant") {
+        if (!workers.controller) status.textContent = offlineFailure;
+        else if (status.textContent === "正在下载新版…") status.textContent = "新版下载失败，请联网后重试。";
+      }
+    }
+    worker.addEventListener("statechange", showWhenReady);
     showWhenReady();
   }
 
-  registration.addEventListener("updatefound", watchInstall);
-  watchInstall();
-  showUpdate(Boolean(registration.waiting && workers.controller));
-
   workers.addEventListener("controllerchange", () => {
     if (pendingReload) reloadRequested();
-    else showUpdate(Boolean(registration.waiting));
+    else showUpdate(Boolean(registration?.waiting));
   });
-  const checkForUpdate = () => void registration.update().catch(() => {});
-  window.addEventListener("online", checkForUpdate);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkForUpdate();
-  });
-  check.addEventListener("click", async () => {
+
+  async function checkForUpdate(manual = false) {
+    if (checking) return;
+    checking = true;
     check.disabled = true;
-    status.textContent = "正在检查更新…";
+    if (manual) status.textContent = "正在检查更新…";
     try {
-      await registration.update();
+      if (registration?.active) {
+        await registration.update();
+      } else {
+        const next = await workers.register(new URL("sw.js", ROOT), { updateViaCache: "none" });
+        registration?.removeEventListener("updatefound", watchInstall);
+        registration = next;
+        registration.addEventListener("updatefound", watchInstall);
+      }
+      watchInstall();
       if (registration.waiting && workers.controller) showUpdate(true);
-      else status.textContent = registration.installing ? "正在下载新版…" : "当前已是最新版。";
+      else if (manual && workers.controller) {
+        status.textContent = registration.installing ? "正在下载新版…" : "当前已是最新版。";
+      } else if (manual) {
+        status.textContent = registration.installing || registration.active
+          ? "正在准备离线缓存…" : offlineFailure;
+      } else if (!registration.installing && !registration.active) {
+        status.textContent = offlineFailure;
+      }
     } catch {
-      status.textContent = "检查更新失败，请联网后重试。";
+      if (!workers.controller) status.textContent = offlineFailure;
+      else if (manual) status.textContent = "检查更新失败，请联网后重试。";
     } finally {
       check.disabled = false;
+      checking = false;
     }
+  }
+  window.addEventListener("online", () => void checkForUpdate());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void checkForUpdate();
   });
+  check.addEventListener("click", () => void checkForUpdate(true));
   update.addEventListener("click", () => {
     if (pendingReload) return;
     pendingReload = true;
@@ -118,8 +146,7 @@ async function setupOffline() {
     else reloadRequested();
   });
 
-  await workers.ready;
-  if (registration.active) $("offline-ready").hidden = false;
+  void checkForUpdate();
   window.addEventListener("pointerdown", () => {
     void navigator.storage?.persist?.().catch(() => {});
   }, { once: true });
@@ -188,7 +215,7 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
   }
 
   sync.addEventListener("status", syncState);
-  sync.addEventListener("applied", () => onApplied?.());
+  sync.addEventListener("applied", ({ detail }) => onApplied?.(detail));
   $("cloud-config").addEventListener("submit", (event) => {
     event.preventDefault();
     void operate(async () => {
@@ -313,5 +340,7 @@ export function setupCloudPanel({ onApplied, onRestore } = {}) {
   });
   sync.start(storageChanges);
 
-  void setupOffline().catch(() => {});
+  void setupOffline().catch(() => {
+    $("sw-check-status").textContent = "离线缓存暂未就绪，联网后可点检查更新重试";
+  });
 }

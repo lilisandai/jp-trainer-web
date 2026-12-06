@@ -39,12 +39,14 @@ export function makeCatalog(items, dialogues, levels, register = "all") {
 }
 
 export function selectVariant(variants, previousId) {
-  const previous = variants.find(({ item }) => item.id === previousId)?.item;
-  if (!previous) return variants[0];
-  return variants.find(({ item }) => item.scenario !== previous.scenario && item.register !== previous.register)
-    || variants.find(({ item }) => item.scenario !== previous.scenario)
-    || variants.find(({ item }) => item.id === previous.pair_id)
-    || variants.find(({ item }) => item.id !== previousId)
+  const prevIndex = variants.findIndex(({ item }) => item.id === previousId);
+  if (prevIndex < 0) return variants[0];
+  const { item: previous } = variants[prevIndex];
+  const rotated = [...variants.slice(prevIndex + 1), ...variants.slice(0, prevIndex)];
+  return rotated.find(({ item }) => item.scenario !== previous.scenario && item.register !== previous.register)
+    || rotated.find(({ item }) => item.scenario !== previous.scenario)
+    || rotated.find(({ item }) => item.id === previous.pair_id)
+    || rotated[0]
     || variants[0];
 }
 

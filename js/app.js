@@ -9,6 +9,7 @@ import { advanceReview, buildReviewQueue, cardKey, makeCatalog, practiceTag, sch
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
 import { setupCloudPanel } from "./cloud-panel.js";
+import { canonical } from "./sync-merge.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("practice");
@@ -54,6 +55,7 @@ let session;
 let pendingSave;
 let packRequest = 0;
 let practiceTouched = false;
+let syncedResume;
 let saving = false;
 let startingReview = false;
 let cards = new Map();
@@ -85,6 +87,7 @@ function currentMode() {
 function updateNavigation() {
   const busy = startingReview || Boolean(pendingSave);
   $("start-review").disabled = !pack || busy;
+  $("jump-to-resume").disabled = busy;
   $("study-open").disabled = !pack || busy;
   $("library-open").disabled = !pack || busy || Boolean(session);
   $("leave-review").disabled = busy;
@@ -232,6 +235,7 @@ function showQuestion() {
 
   mounted = null;
   result = null;
+  $("jump-to-resume").hidden = !syncedResume || Boolean(session || pendingSave);
   $("feedback").hidden = true;
   $("save-status").textContent = "";
   $("next-question").hidden = true;
@@ -440,6 +444,7 @@ function refreshDueSummary() {
 async function saveReview() {
   if (!pendingSave || saving) return;
   const { review, submissionId, practice } = pendingSave;
+  const offeredResume = syncedResume;
   saving = true;
   $("save-status").textContent = "正在保存…";
   $("retry-save").hidden = true;
@@ -456,6 +461,7 @@ async function saveReview() {
         card = error.data.card;
       }
     }
+    if (practice && syncedResume === offeredResume) syncedResume = undefined;
     pendingSave = undefined;
     $("save-status").textContent = "已保存";
     $("next-question").hidden = false;
@@ -480,6 +486,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (result || startingReview || !mounted?.ready()) return;
   result = mounted.check();
+  $("jump-to-resume").hidden = true;
   renderFeedback(result);
   const entry = reviewEntry();
   const category = modes[currentMode()].category;
@@ -635,6 +642,7 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && event.target.closest("button") && !exercise.contains(event.target)) return;
   }
   mounted.keyboard(event);
+  if (event.defaultPrevented) practiceTouched = true;
 });
 
 for (const control of document.querySelectorAll("[data-close]")) {
@@ -842,13 +850,24 @@ function restorePractice(position, preferredOrder) {
   index = last === -1 ? 0 : (last + 1) % available.length;
 }
 
+function jumpToSyncedResume() {
+  if (!syncedResume || !pack || result || session || pendingSave || startingReview) return;
+  const position = syncedResume;
+  syncedResume = undefined;
+  restorePractice(position);
+  showQuestion();
+  refreshDueSummary();
+}
+
+$("jump-to-resume").addEventListener("click", jumpToSyncedResume);
+
 async function loadPack() {
   const request = ++packRequest;
   $("load-message").textContent = "正在载入练习…";
   $("retry-load").hidden = true;
   let resumeReadFailed = false;
   try {
-    const signal = timeoutSignal(8000);
+    const signal = timeoutSignal(20000);
     const customSignal = timeoutSignal(1500);
     const levels = levelInputs.map(({ value }) => value);
     const [lexemes, dialogues, custom, position, preferredOrder, ...packs] = await Promise.all([
@@ -873,8 +892,10 @@ async function loadPack() {
       dialogues: allDialogues,
       byId: new Map([...allBuiltInItems, ...allDialogues].map((item) => [item.id, item])),
     };
+    if (syncedResume && canonical(syncedResume) === canonical(position)) syncedResume = undefined;
     restorePractice(position, preferredOrder);
     showQuestion();
+    if (!practiceTouched) jumpToSyncedResume();
     refreshDueSummary();
   } catch {
     if (request !== packRequest) return;
@@ -921,6 +942,7 @@ function reloadRestoredProgress(count) {
   savedCount = 0;
   showCount(count);
   session = undefined;
+  syncedResume = undefined;
   cards.clear();
   index = 0;
   poolKey = "";
@@ -941,11 +963,15 @@ void loadPhoneLink();
 refreshCount();
 loadPreferences();
 setupCloudPanel({
-  onApplied() {
-    if (!practiceTouched && !session && !pendingSave) {
-      void loadPack();
-      loadPreferences();
+  onApplied({ practiceResume }) {
+    if (practiceResume) {
+      syncedResume = practiceResume;
+      if (pack && !result && !session && !pendingSave) {
+        if (!practiceTouched && !startingReview) jumpToSyncedResume();
+        else $("jump-to-resume").hidden = false;
+      }
     }
+    if (!practiceTouched) loadPreferences();
     void storage.listCustomItems().then((rows) => {
       customItems = playableCustomItems(rows);
       refreshDueSummary();
