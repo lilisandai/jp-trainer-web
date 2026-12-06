@@ -425,8 +425,9 @@ function renderFeedback(answer) {
     });
     actions.append(toggle);
   }
+  const category = modes[currentMode()].category;
   const grammarItem = pack.byId.get(current.id) || current;
-  for (const card of relatedGrammar(pack.grammarLinks, grammarItem, modes[currentMode()].category)) {
+  for (const card of relatedGrammar(pack.grammarLinks, grammarItem, category)) {
     const open = button(`语法卡：${card.title}`);
     open.dataset.action = "grammar";
     open.dataset.grammarId = card.id;
@@ -997,6 +998,7 @@ async function loadPack() {
     pack.grammarLinks = linkGrammar(pack.grammar, pack.items, pack.lexemes);
     const rapidItems = buildRapidItems(pack.lexemes);
     pack.rapidItems = byLevel(rapidItems);
+    for (const item of rapidItems) pack.byId.set(item.id, item);
     if (!globalResume && practiceTrackKey(position)) rememberResume(PRACTICE_RESUME, position);
     restorePracticeScope(position, preferredOrder);
     await switchTrack(practiceTrackKey(position) ? undefined : position);
@@ -1023,25 +1025,55 @@ setupLibrary({
   },
 });
 
-const canStartGrammar = () => !session && !pendingSave && !startingReview && !loadingTrack && !failedTrack;
+const canStartFocusedReview = () => !session && !pendingSave && !startingReview && !loadingTrack && !failedTrack;
 const grammar = setupGrammar({
   el, button, japanese, speakButton: makeSpeakButton,
   links: () => pack?.grammarLinks || [],
   getProgress: async () => new Map((await storage.getSrsCards()).map((card) => [card.card_key, card])),
-  canStart: canStartGrammar,
+  canStart: canStartFocusedReview,
   startPractice({ catalog }, progress) {
-    if (!canStartGrammar()) return false;
+    if (!canStartFocusedReview()) return false;
     if (progress) cards = progress;
     const queue = grammarQueue(catalog, cards);
     if (!queue.length) return false;
     if (result) index += 1;
     practiceTouched = true;
-    return focusedReview(catalog, [], "语法专项", queue);
+    const started = focusedReview(catalog, [], "语法专项", queue);
+    if (started && $("study-dialog").open) $("study-dialog").close();
+    return started;
   },
 });
 
+function resolveMistake(review) {
+  const item = pack.byId.get(review.item_id) || customItems.find(({ id }) => id === review.item_id);
+  if (!item) return {};
+  const catalog = makeCatalog(item.rounds || item.rapid ? [] : [item], item.rounds ? [item] : [],
+    new Set([item.level]), "all", { lexemes: pack.lexemes, rapidItems: item.rapid ? [item] : [] });
+  const entry = catalog.get(review.card_key)?.find(({ category }) => category === review.category)
+    || [...catalog.values()].flat().find(({ category, legacy }) => category === review.category && !legacy);
+  const [card] = relatedGrammar(pack.grammarLinks, item, review.category);
+
+  let prompt = item.target_zh || item.target_jp;
+  if (item.rounds) {
+    const choices = review.chosen.split(" / ");
+    const round = item.rounds.find(({ answer }, i) => choices[i] !== answer.text) || item.rounds[0];
+    prompt = round.target_zh;
+  } else if (item.rapid) {
+    const word = pack.lexemes.get(item.verb_slot.base_id);
+    prompt = `${word.dict_form}（${word.meaning}）· ${item.verb_slot.display_hint}`;
+  }
+  return { item, prompt, card, entry, catalog };
+}
+
 setupStudy({
   storage, el, button, catalog: fullCatalog,
+  resolveMistake, canStartMistake: canStartFocusedReview, openGrammar: grammar.open,
+  startMistake({ entry, catalog }) {
+    if (!entry || !canStartFocusedReview()) return false;
+    if (result) index += 1;
+    practiceTouched = true;
+    return focusedReview(catalog, [], "错题重练", [entry]);
+  },
   onCustom(items) {
     customItems = items;
     refreshDueSummary();

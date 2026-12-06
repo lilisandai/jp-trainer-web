@@ -37,6 +37,12 @@ export function linkGrammar(cards, items, lexemes) {
 }
 
 export function relatedGrammar(links, item, category) {
+  if (category === "dialogue") {
+    return links.map(({ card }) => card)
+      .filter((card) => card.level === item.level
+        && card.dialogue_tags?.some((tag) => item.grammar_tags.includes(tag)))
+      .slice(0, 2);
+  }
   const actual = itemTags(item);
   const slotTags = (item.particle_slots || []).map((slot, index) => particleTag(item, slot, index));
   const form = item.verb_slot && `verb_${item.verb_slot.target_form}`;

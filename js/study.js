@@ -5,6 +5,7 @@ const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
 const BACKUP_LIMIT = 10 * 1024 * 1024;
 const VERB_BUCKET_LABELS = { godan: "五段音变", ichidan: "一段", irregular: "特例/カサ变", adj: "形容词" };
+const MISTAKE_CATEGORIES = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
 const PARTICLE_CONTEXT = {
   time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
   location: "存在地点", exists: "存在主体", subject: "主语", topic: "主题",
@@ -107,7 +108,10 @@ export function setupLibrary({ items, startPractice, el, button }) {
   next.addEventListener("click", () => { page += 1; render(); });
 }
 
-export function setupStudy({ storage, el, button, catalog, startFocus, startCustom, onCustom, onRestore }) {
+export function setupStudy({
+  storage, el, button, catalog, startFocus, startCustom, onCustom, onRestore,
+  resolveMistake, startMistake, canStartMistake, openGrammar,
+}) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
   const customForm = $("custom-form");
@@ -115,6 +119,8 @@ export function setupStudy({ storage, el, button, catalog, startFocus, startCust
   const formStatus = $("custom-status");
   const backupStatus = $("backup-status");
   const focus = $("study-focus");
+  const mistakeSummary = $("mistakes-summary");
+  const mistakeList = $("mistakes-list");
   let loading = false;
   let busy = false;
   let backup;
@@ -127,6 +133,9 @@ export function setupStudy({ storage, el, button, catalog, startFocus, startCust
       $(id).disabled = value;
     }
     for (const control of $("custom-list").querySelectorAll("button")) control.disabled = value;
+    for (const control of mistakeList.querySelectorAll('[data-action="retry-mistake"]')) {
+      control.disabled = value || !canStartMistake();
+    }
     focus.disabled = value || focusKeys.length === 0;
   }
 
@@ -235,14 +244,67 @@ export function setupStudy({ storage, el, button, catalog, startFocus, startCust
     $("custom-list").replaceChildren(content);
   }
 
+  function renderMistakes(reviews) {
+    const seen = new Set();
+    const rows = [];
+    // Both storage clients return the most recent reviews first.
+    for (const review of reviews) {
+      const key = JSON.stringify([review.item_id, review.category]);
+      if (review.is_correct || seen.has(key)) continue;
+      seen.add(key);
+      const mistake = resolveMistake(review);
+      const { item, prompt, card, entry } = mistake;
+      const row = el("li");
+      row.dataset.itemId = review.item_id;
+      row.dataset.category = review.category;
+      const label = item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[review.category] || review.category;
+      const scenario = item?.scenario || "旧记录中的题目";
+      row.append(el("small", "", [review.level, label, scenario === label ? "" : scenario]
+        .filter(Boolean).join(" · ")));
+      if (prompt) row.append(el("strong", "", prompt));
+      const answers = el("p", "study-mistake-answers");
+      answers.append(el("span", "study-mistake-chosen", `你上次填：${review.chosen || "（空）"}`),
+        el("span", "study-mistake-expected", `→ 正确：${review.expected || "（空）"}`));
+      row.append(answers);
+      const actions = el("div", "study-mistake-actions");
+      if (entry) {
+        const retry = button("重练这题");
+        retry.dataset.action = "retry-mistake";
+        retry.disabled = busy || !canStartMistake();
+        retry.addEventListener("click", () => {
+          if (startMistake(mistake)) dialog.close();
+        });
+        actions.append(retry);
+      }
+      if (card) {
+        const open = button("语法卡");
+        open.dataset.grammarId = card.id;
+        open.setAttribute("aria-haspopup", "dialog");
+        open.addEventListener("click", () => openGrammar(card.id, open));
+        actions.append(open);
+      }
+      if (actions.children.length) row.append(actions);
+      rows.push(row);
+      if (rows.length === 20) break;
+    }
+    mistakeSummary.textContent = rows.length ? `最近 ${rows.length} 道错题` : "最近暂无错题记录。";
+    mistakeList.replaceChildren(...rows);
+  }
+
   async function refresh() {
     if (loading) return;
     loading = true;
     focus.disabled = true;
     $("study-status").textContent = "正在读取学习记录…";
-    const [stats, items] = await Promise.allSettled([storage.getStats(), storage.listCustomItems()]);
+    mistakeSummary.textContent = "正在读取错题…";
+    mistakeList.replaceChildren();
+    const [stats, items, reviews] = await Promise.allSettled([
+      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(200),
+    ]);
     if (items.status === "fulfilled") renderItems(items.value);
     if (stats.status === "fulfilled") renderStats(stats.value);
+    if (reviews.status === "fulfilled") renderMistakes(reviews.value);
+    else mistakeSummary.textContent = "暂时无法读取错题记录，重新打开可重试。";
     $("study-status").textContent = stats.status === "fulfilled" && items.status === "fulfilled"
       ? "" : "部分学习记录未能载入。关闭后重新打开可重试。";
     loading = false;

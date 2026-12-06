@@ -506,6 +506,20 @@
 .study-weak-list li { padding-block: 3px; }
 .study-weak-list li span:last-child { display: block; color: var(--ink-secondary); }
 .study-section summary { min-height: var(--touch-min); padding-block: 10px; cursor: pointer; }
+.study-mistakes-summary { display: block; padding-inline-start: 1em; color: var(--ink-secondary); font-size: 0.875rem; }
+.study-mistakes-list { list-style: none; margin: 0; padding: 0; }
+.study-mistakes-list li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.study-mistakes-list small { color: var(--ink-secondary); }
+.study-mistake-answers { display: grid; gap: var(--space-1); margin: 0; font-size: 0.875rem; }
+.study-mistake-chosen { color: var(--err); }
+.study-mistake-expected { color: var(--ok); }
+.study-mistake-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .study-form { display: grid; gap: 8px; }
 .study-form input, .study-form textarea, .study-form select {
   display: block;
