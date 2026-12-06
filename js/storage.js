@@ -29,13 +29,13 @@ export class HttpStorageClient {
     return this._request(`/api/data/${encodeURIComponent(filename)}`, { signal });
   }
 
-  async getSrsCards({ level = "", category = "", dueOnly = false } = {}) {
+  async getSrsCards({ level = "", category = "", dueOnly = false, signal } = {}) {
     const params = new URLSearchParams();
     if (level) params.set("level", level);
     if (category) params.set("category", category);
     if (dueOnly) params.set("due_only", "1");
     const qs = params.toString() ? `?${params.toString()}` : "";
-    const res = await this._request(`/api/srs${qs}`);
+    const res = await this._request(`/api/srs${qs}`, { signal });
     return res.cards || [];
   }
 

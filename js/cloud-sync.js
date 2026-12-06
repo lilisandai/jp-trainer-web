@@ -5,7 +5,8 @@ const API = "https://api.github.com";
 const FILE = "progress.json";
 const ACKNOWLEDGED = "acknowledged";
 const DEBOUNCE_MS = 1500;
-const POLL_MS = 45000;
+const POLL_MS = 300000;
+const MAX_NETWORK_RETRY_MS = 60000;
 const RETRIES = 3;
 
 function encodeBase64(value) {
@@ -135,6 +136,7 @@ export class CloudSync extends EventTarget {
     this.clientFactory = clientFactory;
     this.active = null;
     this.timer = null;
+    this.retryTimer = null;
     this.retryAfter = 0;
     this.failures = 0;
     this.state = { pending: 0, phase: "idle" };
@@ -143,6 +145,7 @@ export class CloudSync extends EventTarget {
   configure(settings) {
     if (this.active) throw new Error("请等当前同步结束。");
     this.github = settings ? this.clientFactory(settings) : null;
+    clearTimeout(this.retryTimer);
     this.retryAfter = 0;
     this.failures = 0;
     this.report({ phase: this.github ? "pending" : "idle", message: "", pending: 0 });
@@ -200,6 +203,7 @@ export class CloudSync extends EventTarget {
       if (recount || manual) await this.refreshPending().catch(() => {});
       return;
     }
+    clearTimeout(this.retryTimer);
     return this.exclusive(async () => {
       try {
         await this.refreshPending();
@@ -210,8 +214,12 @@ export class CloudSync extends EventTarget {
       } catch (error) {
         this.failures += 1;
         const pause = error.code === "generation" || error.status === 401 || (error.status === 403 && !error.limited)
-          ? POLL_MS : Math.min(POLL_MS, (2 ** Math.min(this.failures, 5)) * 1000);
-        this.retryAfter = Date.now() + (error.retryMs || pause);
+          ? POLL_MS : Math.min(MAX_NETWORK_RETRY_MS, (2 ** Math.min(this.failures, 6)) * 1000);
+        const delay = error.retryMs || pause;
+        this.retryAfter = Date.now() + delay;
+        this.retryTimer = setTimeout(() => {
+          if (!document.hidden) void this.sync();
+        }, delay);
         await this.refreshPending().catch(() => {});
         this.report({
           phase: error.code === "generation" ? "generation" : "pending",

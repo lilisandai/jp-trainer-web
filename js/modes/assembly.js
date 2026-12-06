@@ -295,14 +295,10 @@ export function mountAssembly(root, item, ui) {
   function keyboard(event) {
     if (locked || event.altKey || event.ctrlKey || event.metaKey) return;
     if (/^[1-9]$/.test(event.key)) {
-      const tiles = [...bank.querySelectorAll("[data-tile]")];
-      const tile = tiles[Number(event.key) - 1];
-      if (!tile) return;
-      selected = Number(tile.dataset.tile);
-      render();
-    } else if (event.key === "Enter" && selected !== null && slots.includes(null)) {
-      const next = slots.indexOf(null);
-      put(selected, next);
+      const tile = bank.querySelectorAll("[data-tile]")[Number(event.key) - 1];
+      const nextEmpty = slots.indexOf(null);
+      if (!tile || nextEmpty === -1) return;
+      put(Number(tile.dataset.tile), nextEmpty);
     } else if (event.key === "Backspace") {
       for (let pos = slots.length - 1; pos >= 0; pos -= 1) {
         if (slots[pos] !== null) {

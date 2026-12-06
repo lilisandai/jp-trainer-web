@@ -1,5 +1,5 @@
 export function mountDialogue(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, speakButton, promptGrammar } = ui;
+  const { el, button, japanese, shuffle, changed, speakButton, autoSpeak, promptGrammar } = ui;
   const choices = item.rounds.map((round) => shuffle([round.answer, ...round.distractors]));
   const answers = [];
   let turn = 0;
@@ -54,6 +54,7 @@ export function mountDialogue(root, item, ui) {
           if (!selected) return;
           answers.push(selected);
           checked = true;
+          if (selected === round.answer) autoSpeak?.(round.answer.text);
         }
         render();
         const focus = checked ? root.querySelector("#dialogue-advance") : root.querySelector(".dialogue-target");
@@ -65,12 +66,16 @@ export function mountDialogue(root, item, ui) {
       if (checked) {
         const feedback = el("div", "dialogue-response");
         feedback.setAttribute("role", "status");
-        feedback.dataset.correct = String(selected === round.answer);
-        if (selected === round.answer) {
-          feedback.textContent = "接对了。";
-        } else {
-          feedback.append(japanese(round.answer), el("p", "", selected.feedback));
-        }
+        const correct = selected === round.answer;
+        feedback.dataset.correct = String(correct);
+        const row = el("div", "speech-row");
+        const reply = el("div");
+        if (correct) reply.append(el("span", "", "接对了："));
+        reply.append(japanese(round.answer));
+        row.append(reply);
+        if (speakButton) row.append(speakButton(() => round.answer.text, correct ? "朗读这句接话" : "朗读标准接话"));
+        feedback.append(row);
+        if (!correct) feedback.append(el("p", "", selected.feedback));
         area.append(feedback);
       }
       area.append(advanceBtn);
@@ -108,10 +113,28 @@ export function mountDialogue(root, item, ui) {
       answers.push(selected);
       checked = true;
       for (const option of root.querySelectorAll("[data-dialogue-choice]")) option.disabled = true;
-      const wrong = answers.find((choice, index) => choice !== item.rounds[index].answer);
+      const mistakes = answers.flatMap((choice, index) => choice === item.rounds[index].answer ? [] : [{
+        round: index + 1,
+        chosen: choice.text,
+        expected: item.rounds[index].answer.text,
+        feedback: choice.feedback,
+      }]);
+      const details = el("div");
+      let hint;
+      if (mistakes.length) {
+        const first = mistakes[0];
+        hint = `第 ${first.round} 轮：${first.feedback}`;
+        if (mistakes.length > 1) hint += `（共 ${mistakes.length} 轮答错，可点下方查看各轮错因）`;
+        for (const { round, chosen, expected, feedback } of mistakes) {
+          details.append(el("p", "", `第 ${round} 轮：你选了「${chosen}」→ 应接「${expected}」`),
+            el("p", "", feedback));
+        }
+      }
       return {
-        correct: !wrong,
-        hint: wrong?.feedback,
+        correct: mistakes.length === 0,
+        hint,
+        detailTitle: "各轮错因",
+        details: mistakes.length ? details : null,
         chosen: answers.map((choice) => choice.text).join(" / "),
         expected: item.rounds.map((round) => round.answer.text).join(" / "),
         answer: item.rounds.flatMap((round, index) => [

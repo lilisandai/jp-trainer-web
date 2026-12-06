@@ -4,7 +4,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const RECENT_COOLDOWN_DAYS = 7;
 
 export function buildRecentHistory(reviews = []) {
-  const history = { byCategory: new Map(), byItem: new Map() };
+  const history = { byCategory: new Map(), byItem: new Map(), byParticleSlot: new Map() };
   for (const review of reviews) recordRecentAnswer(history, review);
   return history;
 }
@@ -33,6 +33,11 @@ export function recordRecentAnswer(history, review) {
   const scoped = history.byCategory.get(key) || initialState();
   const wasWrong = scoped.latestCorrect === false;
   history.byCategory.set(key, updateRecentState(scoped, at, sequence, submission_id, correct));
+  if (category === "particle" && review.card_key) {
+    const slot = `${item_id}\0${review.card_key}`;
+    const state = history.byParticleSlot.get(slot) || initialState();
+    history.byParticleSlot.set(slot, updateRecentState(state, at, sequence, submission_id, correct));
+  }
 
   const item = history.byItem.get(item_id) || { ...initialState(), wrongCategories: 0 };
   item.wrongCategories += Number(scoped.latestCorrect === false) - Number(wasWrong);
@@ -42,6 +47,14 @@ export function recordRecentAnswer(history, review) {
 export function itemFreshness(history, itemId, category, { now = Date.now(), cooldownDays = RECENT_COOLDOWN_DAYS } = {}) {
   const state = category == null ? history?.byItem.get(itemId)
     : history?.byCategory.get(`${category}\0${itemId}`);
+  return recentFreshness(state, now, cooldownDays);
+}
+
+export function particleSlotFreshness(history, itemId, key, now) {
+  return recentFreshness(history?.byParticleSlot.get(`${itemId}\0${key}`), now, RECENT_COOLDOWN_DAYS);
+}
+
+function recentFreshness(state, now, cooldownDays) {
   const needsRetry = Boolean(state?.wrongCategories || state?.latestCorrect === false);
   const cooled = !needsRetry && state?.latestCorrect === true && now - state.latestAt < cooldownDays * DAY_MS;
   const tier = needsRetry ? 0 : !state ? 1 : cooled ? 3 : 2;

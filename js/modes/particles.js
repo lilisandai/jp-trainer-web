@@ -1,6 +1,32 @@
+import { cardKey, particleSlotFreshness, particleTag } from "../srs.js";
+
+function preferredSlot(item, { cards, recentHistory, variant }) {
+  const now = Date.now();
+  const slots = item.particle_slots.map((slot, index) => {
+    const key = cardKey(item.level, "particle", particleTag(item, slot, index));
+    const card = cards?.get(key);
+    const due = Boolean(card && Date.parse(card.due_at) <= now);
+    const recent = particleSlotFreshness(recentHistory, item.id, key, now);
+    return { index, card, due, recent };
+  });
+  const first = slots[0];
+  if (variant === "single") {
+    const mastered = first.card?.repetitions >= 3 && first.card.interval_days >= 7;
+    if (first.recent.needsRetry || !(mastered || first.recent.cooled)) return 0;
+    return slots.slice(1).find(({ card, due, recent }) => !card || due || recent.needsRetry)?.index ?? 0;
+  }
+  slots.sort((a, b) => Number(b.due) - Number(a.due)
+    || Number(Boolean(a.card)) - Number(Boolean(b.card))
+    || (a.card?.repetitions ?? 0) - (b.card?.repetitions ?? 0)
+    || a.index - b.index);
+  return slots[0].index;
+}
+
 export function mountParticles(root, item, ui) {
   const { el, button, japanese, shuffle, changed, variant } = ui;
-  const slots = variant === "single" ? item.particle_slots.slice(0, 1) : item.particle_slots;
+  const preferred = item.particle_slots.length > 1 ? preferredSlot(item, ui) : 0;
+  const slots = variant === "single" ? [item.particle_slots[preferred]] : item.particle_slots;
+  const tagFor = (slot) => particleTag(item, slot, item.particle_slots.indexOf(slot));
   const options = slots.map((slot) => shuffle([slot.answer, ...slot.distractors]));
   const answers = slots.map(() => "");
   let active = 0;
@@ -95,7 +121,7 @@ export function mountParticles(root, item, ui) {
         return [{
           title: `第 ${index + 1} 空选了「${actual}」，这里用「${slot.answer}」。`,
           reason: slot.wrong_feedback[actual],
-          tag: slot.tag || item.grammar_tags[item.particle_slots.indexOf(slot)],
+          tag: tagFor(slot),
         }];
       });
       const details = el("div");
@@ -110,7 +136,7 @@ export function mountParticles(root, item, ui) {
         expected: slots.map((slot) => slot.answer).join(" / "),
         answer: item.blocks,
         hint: mistakes[0]?.reason || mistakes[0]?.title,
-        tag: mistakes[0]?.tag,
+        tag: mistakes[0]?.tag ?? tagFor(item.particle_slots[preferred]),
         detailTitle: "为什么选这个助词",
         details: mistakes.length ? details : null,
       };

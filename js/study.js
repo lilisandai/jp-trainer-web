@@ -245,13 +245,20 @@ export function setupStudy({
   }
 
   function renderMistakes(reviews) {
-    const seen = new Set();
-    const rows = [];
     // Both storage clients return the most recent reviews first.
-    for (const review of reviews) {
+    const latest = new Map();
+    const pending = [];
+    const resolved = [];
+    for (const review of reviews.slice(0, 200)) {
       const key = JSON.stringify([review.item_id, review.category]);
-      if (review.is_correct || seen.has(key)) continue;
-      seen.add(key);
+      if (!latest.has(key)) latest.set(key, { latestCorrect: Boolean(review.is_correct) });
+      const state = latest.get(key);
+      if (review.is_correct || state.lastWrong) continue;
+      state.lastWrong = review;
+      (state.latestCorrect ? resolved : pending).push(state);
+    }
+    const candidates = [...pending, ...resolved].slice(0, 20);
+    const rows = candidates.map(({ lastWrong: review, latestCorrect }) => {
       const mistake = resolveMistake(review);
       const { item, prompt, card, entry } = mistake;
       const row = el("li");
@@ -259,8 +266,13 @@ export function setupStudy({
       row.dataset.category = review.category;
       const label = item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[review.category] || review.category;
       const scenario = item?.scenario || "旧记录中的题目";
-      row.append(el("small", "", [review.level, label, scenario === label ? "" : scenario]
-        .filter(Boolean).join(" · ")));
+      row.dataset.resolved = String(latestCorrect);
+      const meta = el("div", "study-mistake-meta");
+      const badge = el("span", "study-mistake-badge", latestCorrect ? "已订正" : "待订正");
+      badge.dataset.resolved = row.dataset.resolved;
+      meta.append(el("small", "", [review.level, label, scenario === label ? "" : scenario]
+        .filter(Boolean).join(" · ")), badge);
+      row.append(meta);
       if (prompt) row.append(el("strong", "", prompt));
       const answers = el("p", "study-mistake-answers");
       answers.append(el("span", "study-mistake-chosen", `你上次填：${review.chosen || "（空）"}`),
@@ -284,10 +296,18 @@ export function setupStudy({
         actions.append(open);
       }
       if (actions.children.length) row.append(actions);
-      rows.push(row);
-      if (rows.length === 20) break;
+      return row;
+    });
+    const pendingCount = Math.min(pending.length, rows.length);
+    const resolvedCount = rows.length - pendingCount;
+    if (!rows.length) {
+      mistakeSummary.textContent = "最近暂无错题记录。";
+    } else if (!pendingCount) {
+      mistakeSummary.textContent = `最近 ${resolvedCount} 道错题均已订正`;
+    } else {
+      mistakeSummary.textContent = `待订正 ${pendingCount} 道`
+        + (resolvedCount ? ` · 已订正 ${resolvedCount} 道` : "");
     }
-    mistakeSummary.textContent = rows.length ? `最近 ${rows.length} 道错题` : "最近暂无错题记录。";
     mistakeList.replaceChildren(...rows);
   }
 

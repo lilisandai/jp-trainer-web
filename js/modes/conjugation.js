@@ -5,7 +5,8 @@ import { conjugationTag } from "../srs.js";
 function normalizeKana(value) {
   return value.normalize("NFKC")
     .replace(/[ァ-ヶ]/g, (kana) => String.fromCharCode(kana.charCodeAt(0) - 0x60))
-    .replace(/\s+/gu, "");
+    .replace(/\s+/gu, "")
+    .replace(/[。．.！!？?、,]+$/gu, "");
 }
 
 export function mountConjugation(root, item, ui) {
@@ -25,6 +26,9 @@ export function mountConjugation(root, item, ui) {
     japanese({ text: word.dict_form, ruby: word.reading }, "verb-word"),
     el("span", "verb-hint", `${word.meaning} · ${slot.display_hint}`),
   );
+  if (variant === "rapid" && ui.speakButton) {
+    context.insertBefore(ui.speakButton(() => word.dict_form, "朗读原形"), context.lastChild);
+  }
 
   if (variant === "sentence") {
     const sentence = el("div", "sentence jp-text");
@@ -71,7 +75,8 @@ export function mountConjugation(root, item, ui) {
     input.addEventListener("compositionstart", () => { composing = true; update(); });
     input.addEventListener("compositionend", () => { composing = false; update(); });
     input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && (composing || event.isComposing)) event.preventDefault();
+      if (event.key === "Enter" && (composing || event.isComposing || event.altKey || event.ctrlKey || event.metaKey
+          || document.querySelector("dialog[open]"))) event.preventDefault();
     });
     root.append(label, input, preview);
   } else {

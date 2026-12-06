@@ -40,8 +40,13 @@ const SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 
 let pack;
 let mode = "assembly";
 let particleVariant = "single";
+let particleVariantTouched = false;
+let particleVariantWrites = Promise.resolve();
 let verbVariant = "sentence";
 let inputMode = "choice";
+let inputModeTouched = false;
+let inputModeWrites = Promise.resolve();
+let submodePreferenceRequest = 0;
 let practiceOrder = "sequential";
 let neutralHints = false;
 let index = 0;
@@ -58,6 +63,7 @@ let mounted;
 let result;
 let started;
 let session;
+let leaveReviewTimer;
 let pendingSave;
 let packRequest = 0;
 let practiceTouched = false;
@@ -70,6 +76,7 @@ const trackResumes = new Map();
 let saving = false;
 let startingReview = false;
 let cards = new Map();
+let cardsLoaded = false;
 let customItems = [];
 let recentHistory = buildRecentHistory();
 let historyRefresh;
@@ -210,6 +217,10 @@ function makeSpeakButton(getTextFn, label = "朗读", rate = 1) {
   return node;
 }
 
+function autoSpeak(text) {
+  if (speech.isAutoSpeak()) speech.speak(text, 1, { interactive: false });
+}
+
 function showSubmodes() {
   const submodes = $("submodes");
   submodes.replaceChildren();
@@ -229,7 +240,9 @@ function showSubmodes() {
         choose(value);
         if (changeTrack) void switchTrack();
         else showQuestion();
-        submodes.querySelector(`[data-setting="${value}"]`)?.focus({ preventScroll: true });
+        if (document.activeElement?.id !== "verb-answer") {
+          submodes.querySelector(`[data-setting="${value}"]`)?.focus({ preventScroll: true });
+        }
       });
       container.append(control);
     }
@@ -238,13 +251,21 @@ function showSubmodes() {
 
   if (mode === "particles") {
     group("填空方式", [["single", "单空"], ["multi", "多空"]], particleVariant,
-      (value) => { particleVariant = value; });
+      (value) => {
+        particleVariant = value;
+        particleVariantTouched = true;
+        particleVariantWrites = particleVariantWrites.then(() => storage.setMeta("particle_variant", value)).catch(() => {});
+      });
   }
   if (mode === "conjugation") {
     group("练习方式", [["sentence", "句中活用"], ["rapid", "独立速刷"]], verbVariant,
       (value) => { verbVariant = value; }, true);
     group("作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
-      (value) => { inputMode = value; });
+      (value) => {
+        inputMode = value;
+        inputModeTouched = true;
+        inputModeWrites = inputModeWrites.then(() => storage.setMeta("verb_input_mode", value)).catch(() => {});
+      });
   }
 }
 
@@ -304,6 +325,13 @@ function practicePool(activeMode, { levels, register }, savedOrder) {
   return orderedPool(available, savedOrder);
 }
 
+function resetLeaveReview() {
+  clearTimeout(leaveReviewTimer);
+  const leave = $("leave-review");
+  delete leave.dataset.confirm;
+  leave.textContent = session && !reviewEntry() ? "返回练习" : "退出复习";
+}
+
 function showQuestion() {
   if (!pack || (!session && (loadingTrack || failedTrack))) return;
   const scope = selectedScope();
@@ -328,6 +356,7 @@ function showQuestion() {
   $("practice-filters").hidden = Boolean(session);
   $("start-review").hidden = Boolean(session);
   $("leave-review").hidden = !session;
+  resetLeaveReview();
   showSubmodes();
   updateNavigation();
 
@@ -339,7 +368,6 @@ function showQuestion() {
     if (session) {
       const unit = session.randomGrammar ? "道题" : session.label === "语法专项" ? "道专项题" : "个考点";
       $("review-status").textContent = `已完成 ${session.initialCount} ${unit}`;
-      $("leave-review").textContent = "返回练习";
     }
     $("retry-load").hidden = true;
     return;
@@ -384,6 +412,7 @@ function showQuestion() {
       el, button, japanese, shuffle,
       changed: updateCheckButton,
       speakButton: makeSpeakButton,
+      autoSpeak,
       promptGrammar: renderPromptGrammar,
       neutralHints,
       onToggleHints(next) {
@@ -393,9 +422,15 @@ function showQuestion() {
       variant: activeMode === "particles" ? (session ? "single" : particleVariant) : (rapid ? "rapid" : "sentence"),
       inputMode,
       lexemes: pack.lexemes,
+      cards,
+      recentHistory,
     });
     started = performance.now();
     updateCheckButton();
+    if (activeMode === "conjugation" && inputMode === "typing"
+        && window.matchMedia?.("(pointer: fine)")?.matches && !document.querySelector("dialog[open]")) {
+      exercise.querySelector("#verb-answer")?.focus({ preventScroll: true });
+    }
   } catch (error) {
     console.error("Unable to render exercise", error);
     form.hidden = true;
@@ -531,9 +566,7 @@ function renderFeedback(answer) {
   feedback.append(main, extra);
   feedback.hidden = false;
 
-  if (answer.correct && speech.isAutoSpeak()) {
-    speech.speak(answerText, 1, { interactive: false });
-  }
+  if (answer.correct) autoSpeak(answerText);
 }
 
 function showCount(count) {
@@ -559,6 +592,7 @@ function refreshDueSummary() {
   void storage.getSrsCards().then((existing) => {
     if (request !== dueRequest || session) return;
     cards = new Map(existing.map((card) => [card.card_key, card]));
+    cardsLoaded = true;
     const catalog = practiceCatalog(levels, register);
     const prepared = buildReviewQueue(catalog, existing);
     if (!prepared.queue.length) {
@@ -680,8 +714,10 @@ $("next-question").addEventListener("click", async () => {
   showQuestion();
   const heading = currentMode() === "dialogue" ? exercise.querySelector(".dialogue-target") : $("target");
   if (heading && !form.hidden) {
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    if (document.activeElement?.id !== "verb-answer") {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
     form.scrollIntoView({ block: "nearest" });
   } else if (session) {
     (session.randomGrammar ? $("session-again") : $("leave-review")).focus();
@@ -690,7 +726,6 @@ $("next-question").addEventListener("click", async () => {
 
 function showReview(prepared, catalog, label = "") {
   session = { ...prepared, catalog, label, cursor: 0, initialCount: prepared.queue.length };
-  $("leave-review").textContent = "退出复习";
   showQuestion();
 }
 
@@ -778,6 +813,13 @@ $("start-review").addEventListener("click", async () => {
 
 $("leave-review").addEventListener("click", () => {
   if (pendingSave || !session) return;
+  const leave = $("leave-review");
+  if (reviewEntry() && leave.dataset.confirm !== "1") {
+    leave.dataset.confirm = "1";
+    leave.textContent = "再点确认退出";
+    leaveReviewTimer = setTimeout(resetLeaveReview, 4500);
+    return;
+  }
   session = undefined;
   $("review-status").textContent = "";
   showQuestion();
@@ -811,9 +853,10 @@ for (const input of orderInputs) {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+  if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
+  const enter = event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.metaKey;
   if (result) {
-    if (event.key === "Enter" && !pendingSave && !$("next-question").hidden) {
+    if (enter && !pendingSave && !$("next-question").hidden) {
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], button")) {
         return;
       }
@@ -825,14 +868,15 @@ document.addEventListener("keydown", (event) => {
   if (!mounted) return;
   if (event.target instanceof Element) {
     if (event.target.closest("input, textarea, select, [contenteditable]")) return;
-    const control = event.target.closest("button");
-    if (event.key === "Enter" && control && (!exercise.contains(control) || control.dataset.action === "grammar")) return;
+    const control = event.target.closest("button, a[href], summary");
+    if (event.key === "Enter" && control && !control.matches(".choice, .block-control")) return;
   }
-  mounted.keyboard(event);
-  if (!event.defaultPrevented && currentMode() === "dialogue" && event.key === "Enter"
-      && !event.altKey && !event.ctrlKey && !event.metaKey && mounted.ready()) {
+  const check = $("check-answer");
+  if (enter && mounted.ready() && !check.hidden && !check.disabled) {
     event.preventDefault();
-    $("check-answer").click();
+    check.click();
+  } else {
+    mounted.keyboard(event);
   }
   if (event.defaultPrevented) practiceTouched = true;
 });
@@ -849,7 +893,7 @@ function paintFurigana() {
   $("furigana-toggle").setAttribute("aria-label", `振假名，目前${description}`);
 }
 
-function loadPreferences() {
+function loadPreferences({ remount = false } = {}) {
   void storage.getMeta("furigana_mode").then((saved) => {
     const position = furiganaValues.findIndex(({ key }) => key === saved);
     if (!furiganaTouched) {
@@ -869,6 +913,25 @@ function loadPreferences() {
     if (typeof saved === "boolean") speech.setAutoSpeak(saved);
   }).catch(() => {});
 
+  const request = ++submodePreferenceRequest;
+  const signal = timeoutSignal(1500);
+  return Promise.allSettled([
+    storage.getMeta("particle_variant", { signal }),
+    storage.getMeta("verb_input_mode", { signal }),
+  ]).then(([particle, verb]) => {
+    if (request !== submodePreferenceRequest) return;
+    const previousParticle = particleVariant;
+    const previousInput = inputMode;
+    if (!particleVariantTouched && particle.status === "fulfilled") {
+      particleVariant = particle.value === "multi" ? "multi" : "single";
+    }
+    if (!inputModeTouched && verb.status === "fulfilled") {
+      inputMode = verb.value === "typing" ? "typing" : "choice";
+    }
+    if (remount && !practiceTouched && !session && !result
+        && ((mode === "particles" && particleVariant !== previousParticle)
+          || (mode === "conjugation" && inputMode !== previousInput))) showQuestion();
+  });
 }
 
 $("furigana-toggle").addEventListener("click", () => {
@@ -1074,13 +1137,21 @@ async function switchTrack(legacyPosition) {
     updateNavigation();
   }
   try {
+    const pendingCards = mode === "particles" && !cardsLoaded
+      ? storage.getSrsCards({ signal: timeoutSignal(1500) }).catch(() => null)
+      : null;
     if (loadingTrack) {
       const value = await storage.getMeta(key, { signal: timeoutSignal(5000) });
       if (request !== trackRequest) return;
       if (!trackResumes.has(key)) rememberResume(key, value);
     }
     if (historyRefresh) await waitForRecentHistory();
+    const existingCards = pendingCards && await pendingCards;
     if (request !== trackRequest) return;
+    if (!cardsLoaded && existingCards) {
+      cards = new Map(existingCards.map((card) => [card.card_key, card]));
+      cardsLoaded = true;
+    }
     loadingTrack = false;
     const matchingGlobal = practiceTrackKey(globalResume?.value) === key ? globalResume?.value : undefined;
     const position = trackResumes.get(key)?.value || matchingGlobal || legacyPosition;
@@ -1113,7 +1184,7 @@ async function jumpToSyncedResume() {
 
 $("jump-to-resume").addEventListener("click", jumpToSyncedResume);
 
-async function loadPack() {
+async function loadPack(preferencesReady) {
   const request = ++packRequest;
   $("load-message").textContent = "正在载入练习…";
   $("retry-load").hidden = true;
@@ -1135,7 +1206,7 @@ async function loadPack() {
       storage.getMeta("practice_order", { signal: customSignal }).catch(() => null),
       ...levels.map((level) => storage.getDataPack(`${level.toLowerCase()}.json`, { signal })),
     ]);
-    await historyReady;
+    await Promise.all([historyReady, preferencesReady]);
     if (![lexemes, dialogues, ...packs].every(Array.isArray)) throw new Error("Invalid practice data");
     if (request !== packRequest) return;
     customItems = custom;
@@ -1270,6 +1341,7 @@ function reloadRestoredProgress(count) {
   savedCount = 0;
   showCount(count);
   session = undefined;
+  resetLeaveReview();
   syncedResume = undefined;
   globalResume = undefined;
   trackResumes.clear();
@@ -1277,25 +1349,26 @@ function reloadRestoredProgress(count) {
   failedTrack = false;
   loadingTrack = false;
   cards.clear();
+  cardsLoaded = false;
   recentHistory = buildRecentHistory();
   index = 0;
   poolKey = "";
   $("review-status").textContent = "";
-  void loadPack();
   furiganaTouched = false;
-  loadPreferences();
+  particleVariantTouched = false;
+  inputModeTouched = false;
+  void loadPack(loadPreferences());
 }
 
-$("retry-load").addEventListener("click", () => failedTrack ? switchTrack() : loadPack());
+$("retry-load").addEventListener("click", () => failedTrack ? switchTrack() : loadPack(loadPreferences()));
 for (const target of [form, $("mode-picker"), $("practice-filters"), $("start-review")]) {
   for (const event of ["pointerdown", "keydown", "click", "input"]) {
     target.addEventListener(event, () => { practiceTouched = true; }, true);
   }
 }
-void loadPack();
+void loadPack(loadPreferences());
 void loadPhoneLink();
 refreshCount();
-loadPreferences();
 setupCloudPanel({
   onApplied({ practiceResumes }) {
     const historyReady = refreshRecentHistory();
@@ -1316,7 +1389,7 @@ setupCloudPanel({
         else $("jump-to-resume").hidden = false;
       });
     }
-    if (!practiceTouched) loadPreferences();
+    if (!practiceTouched) loadPreferences({ remount: true });
     void storage.listCustomItems().then((rows) => {
       customItems = playableCustomItems(rows);
       refreshDueSummary();
