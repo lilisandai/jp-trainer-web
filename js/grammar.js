@@ -4,7 +4,7 @@ const PAGE_SIZE = 8;
 const normalize = (text) => text.normalize("NFKC").toLowerCase();
 const mastered = (card) => card.repetitions >= 3 && card.interval_days >= 7;
 const surfaceMatchers = new WeakMap();
-const grammarPriority = ["需加强", "未练", "练习中", "已掌握"];
+const grammarPriority = ["需加强", "已到期", "未练", "练习中", "已掌握"];
 
 function itemTags(item) {
   return new Set([
@@ -140,15 +140,22 @@ function grammarFreshness(history, { item, category }, now) {
 export function randomGrammarQueue(links, progress, {
   count = 10, register = "all", recentItemIds = new Set(), history = null, now = Date.now(),
 } = {}) {
-  const buckets = links.map(({ card, mastery, catalog }) => ({
-    id: card.id,
-    priority: grammarPriority.indexOf(grammarStatus(mastery, progress, now)),
-    entries: [...catalog.values()].flat().map((entry) => ({
-      entry, ...grammarFreshness(history, entry, now),
-    })),
-    used: 0,
-    tie: Math.random(),
-  }));
+  const buckets = links.map(({ card, mastery, catalog }) => {
+    const status = grammarStatus(mastery, progress, now);
+    const due = status === "已掌握" && [...mastery].some(([key, fallback]) => {
+      const review = progress.get(key) || progress.get(fallback);
+      return review && Date.parse(review.due_at) <= now;
+    });
+    return {
+      id: card.id,
+      priority: grammarPriority.indexOf(due ? "已到期" : status),
+      entries: [...catalog.values()].flat().map((entry) => ({
+        entry, ...grammarFreshness(history, entry, now),
+      })),
+      used: 0,
+      tie: Math.random(),
+    };
+  });
   const usedItems = new Set();
   const queue = [];
   const modeOrder = ["particles", "particles", "assembly", "particles", "conjugation"];

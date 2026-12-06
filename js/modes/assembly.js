@@ -18,7 +18,6 @@ export function mountAssembly(root, item, ui) {
   let locked = false;
   let drag = null;
   let lastDragEnd = null;
-  let lastTouch;
 
   const line = el("div", "block-line");
   line.setAttribute("role", "group");
@@ -128,10 +127,7 @@ export function mountAssembly(root, item, ui) {
     }
     const control = event.target.closest(".block-control");
     if (control) {
-      // A tap is handled by its pointerup. Ignore the compatibility click that some browsers also fire.
-      const followsTouch = event.detail && lastTouch && event.timeStamp - lastTouch.time < 700
-        && Math.hypot(event.clientX - lastTouch.x, event.clientY - lastTouch.y) < 4;
-      if (!followsTouch) activate(control);
+      activate(control);
     } else if (bank.contains(event.target) && selected !== null) {
       sendBack(selected);
     }
@@ -258,6 +254,25 @@ export function mountAssembly(root, item, ui) {
     }
   }
 
+  function suppressTouchClick(pointer) {
+    // Rendering can move another button under the touch before Chromium sends its click.
+    const events = new AbortController();
+    const timeout = setTimeout(() => events.abort(), 700);
+    const options = { capture: true, signal: events.signal };
+    const stop = () => {
+      clearTimeout(timeout);
+      events.abort();
+    };
+    document.addEventListener("pointerdown", stop, options);
+    document.addEventListener("click", (event) => {
+      if (!event.isTrusted || !event.detail
+          || Math.hypot(event.clientX - pointer.clientX, event.clientY - pointer.clientY) >= 4) return;
+      stop();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, options);
+  }
+
   function finishDrag(event, cancelled) {
     if (event.pointerId !== drag?.id) return;
     const { tile, fromSlot, ghost, target, events, control, x, y, id, scrollFrame } = drag;
@@ -269,7 +284,7 @@ export function mountAssembly(root, item, ui) {
     if (!ghost) {
       if (!cancelled && event.pointerType === "touch" && root.contains(control)
           && Math.hypot(event.clientX - x, event.clientY - y) < DRAG_THRESHOLD) {
-        lastTouch = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+        suppressTouchClick(event);
         control.focus({ preventScroll: true });
         activate(control);
       }
@@ -280,9 +295,7 @@ export function mountAssembly(root, item, ui) {
     target?.classList.remove("drop-target");
     lastDragEnd = { time: performance.now(), control };
     if (cancelled) return;
-    if (event.pointerType === "touch") {
-      lastTouch = { x: event.clientX, y: event.clientY, time: event.timeStamp };
-    }
+    if (event.pointerType === "touch") suppressTouchClick(event);
     const drop = dropSpot(event);
     if (drop && drop !== bank && drop.dataset?.slot !== undefined) {
       put(tile, Number(drop.dataset.slot));
