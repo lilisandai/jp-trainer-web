@@ -1,5 +1,6 @@
 import { conjugate } from "../conjugator.js";
 import { romajiToHiragana } from "../romaji.js";
+import { conjugationTag } from "../srs.js";
 
 function normalizeKana(value) {
   return value.normalize("NFKC")
@@ -113,7 +114,7 @@ export function mountConjugation(root, item, ui) {
         expected: target.text,
         answer: variant === "sentence" ? item.blocks : [{ text: target.text, ruby: target.reading }],
         hint: target.steps.join("。") + "。",
-        tag: `verb_${slot.target_form}`,
+        tag: conjugationTag(slot.target_form, word),
         detailTitle: "怎么变成这个词形",
         details: correct ? null : details,
       };

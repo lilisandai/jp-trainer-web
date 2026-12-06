@@ -13,7 +13,7 @@ export function mountDialogue(root, item, ui) {
     area.append(el("p", "option-label", `第 ${turn + 1} / ${item.rounds.length} 轮`));
     const promptRow = el("div", "speech-row");
     const question = el("p", "dialogue jp-text");
-    question.append(japanese({ text: round.prompt.jp, ruby: round.prompt.ruby }));
+    question.append(japanese({ text: round.prompt.jp, ruby: round.prompt.ruby, parts: round.prompt.parts }));
     promptRow.append(question);
     if (speakButton) promptRow.append(speakButton(() => round.prompt.jp, "朗读对方说的话"));
     const target = el("h2", "dialogue-target", round.target_zh);

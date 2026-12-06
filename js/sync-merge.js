@@ -2,6 +2,16 @@ import { scheduleAnswer } from "./srs.js";
 
 export const TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
 export const SYNC_VERSION = 1;
+export const PRACTICE_RESUME = "practice_resume";
+
+export function practiceTrackKey(scope) {
+  const { category, levels, register, order, track_suffix, item_id } = scope ?? {};
+  if (!Array.isArray(levels) || !levels.length || !category || !register || !order) return null;
+  const rapid = category === "conjugation" && typeof item_id === "string" && item_id.startsWith("rapid_");
+  const suffix = track_suffix ?? (rapid ? "rapid" : "");
+  return [PRACTICE_RESUME, category, [...new Set(levels)].sort().join(","), register, order, suffix]
+    .filter(Boolean).join(":");
+}
 const DAY = 86400000;
 const EPOCH = "1970-01-01T00:00:00.000Z";
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;

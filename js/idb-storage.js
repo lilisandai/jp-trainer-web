@@ -1,9 +1,8 @@
-import { backupFromArchive, compareReviews, normalizeArchive, TABLES } from "./sync-merge.js";
+import { backupFromArchive, compareReviews, normalizeArchive, PRACTICE_RESUME, practiceTrackKey, TABLES } from "./sync-merge.js";
 
 const STATE = "state";
 const ALL = [...TABLES, STATE];
 const KEYS = ["card_key", "submission_id", "id", "key"];
-const SEARCH = "practice_resume";
 const nowISO = () => new Date().toISOString();
 const timestamp = (value) => Date.parse(value) || 0;
 const request = (operation) => new Promise((resolve, reject) => {
@@ -164,12 +163,18 @@ export class IndexedDbStorageClient {
       const card = { ...schedule, updated_at: String(state.revision), last_item_id: saved.item_id };
       await request(cards.put(card));
       await request(logs.add(saved));
+      const result = { card, review: saved, duplicate: false };
       if (practice) {
-        await request(store("meta").put({
-          key: SEARCH, value: { ...practice, item_id: saved.item_id, category: saved.category }, updated_at: nowISO(),
-        }));
+        const { levels, register, order, pool_order = [], track_suffix } = practice;
+        const value = { levels, register, order, pool_order, item_id: saved.item_id, category: saved.category };
+        const key = practiceTrackKey({ ...value, track_suffix });
+        if (!key || (track_suffix != null && track_suffix !== "rapid")) throw new Error("invalid practice position");
+        const updated_at = nowISO();
+        await request(store("meta").put({ key: PRACTICE_RESUME, value, updated_at }));
+        result.practice_resume = { key, value, updated_at };
+        await request(store("meta").put(result.practice_resume));
       }
-      return { card, review: saved, duplicate: false };
+      return result;
     });
   }
 

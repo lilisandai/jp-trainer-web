@@ -1,16 +1,10 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
+import { FORM_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
 const BACKUP_LIMIT = 10 * 1024 * 1024;
-const VERB_LABELS = {
-  dict: "原形", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
-  masu_past_negative: "ます过去否定", te: "て形", ta: "た形", nai: "ない形",
-  nakatta: "なかった形", potential: "可能形", passive: "被动形", causative: "使役形",
-  causative_passive: "使役被动形", conditional_ba: "ば形", volitional: "意向形",
-  te_oku: "〜ておく", te_shimau: "〜てしまう", te_miru: "〜てみる",
-  hajimeru: "〜始める", tsuzukeru: "〜続ける", desu: "です形", plain: "普通体",
-};
+const VERB_BUCKET_LABELS = { godan: "五段音变", ichidan: "一段", irregular: "特例/カサ变", adj: "形容词" };
 const PARTICLE_CONTEXT = {
   time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
   location: "存在地点", exists: "存在主体", subject: "主语", topic: "主题",
@@ -25,9 +19,11 @@ const PARTICLE_CONTEXT = {
 
 function weaknessLabel(row, entry) {
   if (row.category === "conjugation") {
-    const slot = entry.item.verb_slot;
-    return VERB_LABELS[slot.target_form] || slot.display_hint;
+    const [form, bucket] = row.tag.replace(/^verb_/, "").split("__");
+    const label = FORM_LABELS[form] || entry?.item.verb_slot.display_hint || form;
+    return [label, VERB_BUCKET_LABELS[bucket]].filter(Boolean).join(" · ");
   }
+  if (!entry) return "旧记录中的考点";
   const context = PARTICLE_CONTEXT[row.tag.split("_").at(-1)] || entry.item.scenario;
   return `${entry.slot.answer} · ${context}`;
 }
@@ -173,7 +169,7 @@ export function setupStudy({ storage, el, button, catalog, startFocus, startCust
       const keys = [];
       for (const row of rows.slice(0, 5)) {
         const matches = entries.filter((entry) => entry.tag === row.tag && entry.category === category);
-        const label = matches.length ? weaknessLabel(row, matches[0]) : "旧记录中的考点";
+        const label = weaknessLabel(row, matches[0]);
         const line = el("li");
         line.append(el("span", "", label), el("span", "", `错 ${row.misses} / ${row.attempts}`));
         list.append(line);
@@ -184,9 +180,11 @@ export function setupStudy({ storage, el, button, catalog, startFocus, startCust
     }
     const ranked = [];
     for (let i = 0; i < 5; i += 1) {
-      for (const keys of groups) ranked.push(...(keys[i] || []));
+      for (const keys of groups) {
+        if (keys[i]?.length) ranked.push(keys[i]);
+      }
     }
-    focusKeys = [...new Set(ranked)].slice(0, 8);
+    focusKeys = [...new Set([...ranked.map(([first]) => first), ...ranked.flat()])].slice(0, 8);
     focus.disabled = busy || !focusKeys.length;
   }
 

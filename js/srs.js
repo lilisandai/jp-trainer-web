@@ -1,4 +1,66 @@
+import { conjugate } from "./conjugator.js";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+const VERB_FORMS = {
+  N5: ["masu", "masu_negative", "masu_past", "masu_past_negative", "te", "ta", "nai", "nakatta"],
+  N4: ["potential", "passive", "causative", "causative_passive", "conditional_ba", "volitional"],
+  N3: ["te_oku", "te_shimau", "te_miru", "hajimeru", "tsuzukeru"],
+};
+const ADJECTIVE_FORMS = ["desu", "plain", "ta", "nai", "nakatta", "te"];
+export const FORM_LABELS = {
+  dict: "原形", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
+  masu_past_negative: "ます过去否定", te: "て形", ta: "过去形", nai: "ない形",
+  nakatta: "なかった形", potential: "可能形", passive: "被动形", causative: "使役形",
+  causative_passive: "使役被动形", conditional_ba: "ば形", volitional: "意向形",
+  te_oku: "〜ておく", te_shimau: "〜てしまう", te_miru: "〜てみる",
+  hajimeru: "〜始める", owaru: "〜終わる", tsuzukeru: "〜続ける", desu: "です形", plain: "普通体",
+  imperative: "命令形", prohibitive: "禁止形", honorific: "尊敬语", humble: "自谦语",
+  adverbial: "副词形", attributive: "连体形", desu_negative: "礼貌否定",
+  desu_past: "礼貌过去", desu_past_negative: "礼貌过去否定",
+};
+
+export function verbClassBucket(word) {
+  if (word.pos === "i_adj" || word.pos === "na_adj") return "adj";
+  if (word.pos === "kuru" || word.pos === "suru" || word.irregular_tag || word.irregular || word.exceptions) {
+    return "irregular";
+  }
+  return word.pos;
+}
+
+export function conjugationTag(targetForm, word) {
+  return `verb_${targetForm}__${verbClassBucket(word)}`;
+}
+
+export function buildRapidItems(lexemes) {
+  const items = [];
+  for (const word of lexemes.values()) {
+    const forms = verbClassBucket(word) === "adj" ? ADJECTIVE_FORMS : VERB_FORMS[word.level] || [];
+    const valid = new Map();
+    for (const form of forms) {
+      try {
+        valid.set(form, conjugate(word, form).text);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+      }
+    }
+    for (const [target, answer] of valid) {
+      const seen = new Set([answer]);
+      const distractors = [];
+      for (const [form, text] of valid) {
+        if (seen.has(text)) continue;
+        seen.add(text);
+        distractors.push(form);
+        if (distractors.length === 3) break;
+      }
+      if (distractors.length !== 3) continue;
+      items.push({
+        id: `rapid_${word.id}_${target}`, level: word.level, rapid: true, scenario: "独立速刷",
+        verb_slot: { base_id: word.id, target_form: target, display_hint: FORM_LABELS[target], distractor_forms: distractors },
+      });
+    }
+  }
+  return items;
+}
 
 export function cardKey(level, category, tag) {
   return `${level}:${category}:${tag}`;
@@ -11,18 +73,24 @@ export function particleTag(item, slot, index) {
 export function practiceTag(item, category) {
   if (category === "block") return item.grammar_tags.find((tag) => tag.startsWith("syntax_")) || "syntax_block_order";
   if (category === "particle") return particleTag(item, item.particle_slots[0], 0);
-  if (category === "conjugation") return `verb_${item.verb_slot.target_form}`;
   return item.grammar_tags[0];
 }
 
-export function makeCatalog(items, dialogues, levels, register = "all") {
+export function makeCatalog(items, dialogues, levels, register = "all", { lexemes, rapidItems = [] } = {}) {
   const catalog = new Map();
   const eligible = (item) => levels.has(item.level) && (register === "all" || item.register === register);
 
-  function add(item, mode, category, tag, slot) {
+  function add(item, mode, category, tag, slot, legacy = false) {
     const key = cardKey(item.level, category, tag);
     if (!catalog.has(key)) catalog.set(key, []);
-    catalog.get(key).push({ key, item, mode, category, tag, slot });
+    catalog.get(key).push({ key, item, mode, category, tag, slot, legacy });
+  }
+
+  function addVerb(item) {
+    const { base_id, target_form } = item.verb_slot;
+    const word = lexemes?.get(base_id);
+    if (word) add(item, "conjugation", "conjugation", conjugationTag(target_form, word));
+    if (!item.rapid) add(item, "conjugation", "conjugation", `verb_${target_form}`, undefined, true);
   }
 
   for (const item of items.filter(eligible)) {
@@ -30,10 +98,13 @@ export function makeCatalog(items, dialogues, levels, register = "all") {
     for (const [index, slot] of (item.particle_slots || []).entries()) {
       add(item, "particles", "particle", particleTag(item, slot, index), slot);
     }
-    if (item.verb_slot) add(item, "conjugation", "conjugation", practiceTag(item, "conjugation"));
+    if (item.verb_slot) addVerb(item);
   }
   for (const item of dialogues.filter(eligible)) {
     add(item, "dialogue", "dialogue", practiceTag(item, "dialogue"));
+  }
+  for (const item of rapidItems) {
+    if (levels.has(item.level)) addVerb(item);
   }
   return catalog;
 }
@@ -55,7 +126,7 @@ export function buildReviewQueue(catalog, cards, now = Date.now()) {
     .sort((left, right) => Date.parse(left.due_at) - Date.parse(right.due_at))
     .slice(0, 12);
   const known = new Set(cards.map((card) => card.card_key));
-  const candidates = [...catalog.keys()].filter((key) => !known.has(key));
+  const candidates = [...catalog].filter(([key, [entry]]) => !known.has(key) && !entry.legacy).map(([key]) => key);
   const firstByLevel = new Map();
   for (const key of candidates) {
     const { level } = catalog.get(key)[0].item;

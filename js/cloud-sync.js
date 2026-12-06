@@ -1,4 +1,4 @@
-import { canonical, emptyBackup, mergeArchives, normalizeArchive } from "./sync-merge.js";
+import { canonical, emptyBackup, mergeArchives, normalizeArchive, PRACTICE_RESUME } from "./sync-merge.js";
 import { timeoutSignal } from "./storage.js";
 
 const API = "https://api.github.com";
@@ -277,12 +277,11 @@ export class CloudSync extends EventTarget {
           if (error.status === 409 && attempt < RETRIES) continue;
           throw error;
         }
-        const previousResume = before.meta.find(({ key }) => key === "practice_resume");
-        const nextResume = result.meta.find(({ key }) => key === "practice_resume");
-        const practiceResume = !replace && nextResume?.value?.item_id
-          && canonical(nextResume.value) !== canonical(previousResume?.value)
-          ? nextResume.value : undefined;
-        this.dispatchEvent(new CustomEvent("applied", { detail: { practiceResume } }));
+        const previous = new Map(before.meta.map(({ key, value }) => [key, value]));
+        const practiceResumes = replace ? [] : result.meta.filter(({ key, value }) =>
+          (key === PRACTICE_RESUME || key.startsWith(`${PRACTICE_RESUME}:`))
+          && canonical(value) !== canonical(previous.get(key)));
+        this.dispatchEvent(new CustomEvent("applied", { detail: { practiceResumes } }));
       }
       const outstanding = canonical(result) !== canonical(remote);
       this.report({ phase: outstanding ? "pending" : "synced", recovery: replace || Boolean(current.recovery), pending: pending({

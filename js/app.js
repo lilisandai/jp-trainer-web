@@ -5,11 +5,11 @@ import { mountDialogue } from "./modes/dialogue.js";
 import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
-import { advanceReview, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
+import { advanceReview, buildRapidItems, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
 import { setupCloudPanel } from "./cloud-panel.js";
-import { canonical } from "./sync-merge.js";
+import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("practice");
@@ -56,6 +56,11 @@ let pendingSave;
 let packRequest = 0;
 let practiceTouched = false;
 let syncedResume;
+let trackRequest = 0;
+let loadingTrack = false;
+let failedTrack = false;
+let globalResume;
+const trackResumes = new Map();
 let saving = false;
 let startingReview = false;
 let cards = new Map();
@@ -66,7 +71,11 @@ function allItems() {
 }
 
 function fullCatalog() {
-  return makeCatalog(allItems(), pack.dialogues, new Set(levelInputs.map(({ value }) => value)));
+  return practiceCatalog(new Set(levelInputs.map(({ value }) => value)));
+}
+
+function practiceCatalog(levels, register) {
+  return makeCatalog(allItems(), pack.dialogues, levels, register, pack);
 }
 
 function selectedScope() {
@@ -84,12 +93,20 @@ function currentMode() {
   return reviewEntry()?.mode || mode;
 }
 
+function trackScope() {
+  const { levels, register } = selectedScope();
+  return {
+    category: modes[mode].category, levels: [...levels], register, order: practiceOrder,
+    track_suffix: mode === "conjugation" && verbVariant === "rapid" ? "rapid" : undefined,
+  };
+}
+
 function updateNavigation() {
   const busy = startingReview || Boolean(pendingSave);
-  $("start-review").disabled = !pack || busy;
+  $("start-review").disabled = !pack || busy || loadingTrack || failedTrack;
   $("jump-to-resume").disabled = busy;
-  $("study-open").disabled = !pack || busy;
-  $("library-open").disabled = !pack || busy || Boolean(session);
+  $("study-open").disabled = !pack || busy || loadingTrack || failedTrack;
+  $("library-open").disabled = !pack || busy || loadingTrack || failedTrack || Boolean(session);
   $("leave-review").disabled = busy;
   for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
   for (const control of $("submodes").querySelectorAll("button")) control.disabled = busy;
@@ -168,7 +185,7 @@ function showSubmodes() {
   submodes.hidden = Boolean(session) || (mode !== "particles" && mode !== "conjugation");
   if (submodes.hidden) return;
 
-  function group(label, entries, active, choose) {
+  function group(label, entries, active, choose, changeTrack = false) {
     const container = el("div", "pills");
     container.setAttribute("role", "group");
     container.setAttribute("aria-label", label);
@@ -179,7 +196,8 @@ function showSubmodes() {
       control.addEventListener("click", () => {
         if (value === active) return;
         choose(value);
-        showQuestion();
+        if (changeTrack) void switchTrack();
+        else showQuestion();
         submodes.querySelector(`[data-setting="${value}"]`)?.focus({ preventScroll: true });
       });
       container.append(control);
@@ -193,7 +211,7 @@ function showSubmodes() {
   }
   if (mode === "conjugation") {
     group("练习方式", [["sentence", "句中活用"], ["rapid", "独立速刷"]], verbVariant,
-      (value) => { verbVariant = value; });
+      (value) => { verbVariant = value; }, true);
     group("作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
       (value) => { inputMode = value; });
   }
@@ -205,29 +223,32 @@ function updateCheckButton() {
   $("check-answer").disabled = Boolean(result) || !mounted?.ready();
 }
 
-function orderedPool(available, activeMode, levels, register, savedOrder) {
+function orderedPool(available, savedOrder) {
   if (practiceOrder !== "random") return available;
-  const key = `${activeMode}|${[...levels].sort().join(",")}|${register}|${available.length}`;
+  const key = practiceTrackKey(trackScope());
   const byId = new Map(available.map((item) => [item.id, item]));
-  if (key !== poolKey || poolOrder.some((id) => !byId.has(id))) {
+  if (key !== poolKey || poolOrder.length !== available.length || poolOrder.some((id) => !byId.has(id))) {
+    const remembered = new Set((savedOrder || (key === poolKey ? poolOrder : [])).filter((id) => byId.has(id)));
     poolKey = key;
-    const remembered = new Set((savedOrder || []).filter((id) => byId.has(id)));
     poolOrder = [...remembered, ...shuffle([...byId.keys()].filter((id) => !remembered.has(id)))];
   }
   return poolOrder.map((id) => byId.get(id));
 }
 
 function practicePool(activeMode, { levels, register }, savedOrder) {
+  if (activeMode === "conjugation" && verbVariant === "rapid") {
+    return orderedPool(pack.rapidItems.filter((item) => levels.has(item.level)), savedOrder);
+  }
   const source = activeMode === "dialogue" ? pack.dialogues : allItems();
   const available = source.filter((item) => levels.has(item.level)
     && (register === "all" || item.register === register)
     && (activeMode !== "particles" || item.particle_slots?.length)
     && (activeMode !== "conjugation" || item.verb_slot));
-  return orderedPool(available, activeMode, levels, register, savedOrder);
+  return orderedPool(available, savedOrder);
 }
 
 function showQuestion() {
-  if (!pack) return;
+  if (!pack || (!session && (loadingTrack || failedTrack))) return;
   const scope = selectedScope();
   const entry = reviewEntry();
   const activeMode = currentMode();
@@ -248,6 +269,7 @@ function showQuestion() {
   $("practice-filters").hidden = Boolean(session);
   $("start-review").hidden = Boolean(session);
   $("leave-review").hidden = !session;
+  showSubmodes();
   updateNavigation();
 
   if (!available.length) {
@@ -271,9 +293,10 @@ function showQuestion() {
       : session.label || `到期 ${session.dueCount} · 新学 ${session.newCount}`;
   }
   const registerLabel = $("register-label");
+  const rapid = Boolean(current.rapid);
+  registerLabel.hidden = rapid;
   registerLabel.dataset.register = current.register;
   registerLabel.textContent = current.register === "formal" ? "正式" : "日常";
-  const rapid = activeMode === "conjugation" && !session && verbVariant === "rapid";
   const hideDialogue = rapid || current.custom || !current.dialogue_prompt?.jp;
   $("prompt").hidden = activeMode === "dialogue";
   $("dialogue-row").hidden = hideDialogue;
@@ -281,11 +304,11 @@ function showQuestion() {
   $("prompt-speak").hidden = hideDialogue;
   $("dialogue-meaning").hidden = hideDialogue;
   if (activeMode !== "dialogue") {
-    $("dialogue").replaceChildren(japanese({ text: current.dialogue_prompt.jp, parts: current.dialogue_prompt.parts }));
-    $("dialogue-meaning").textContent = current.dialogue_prompt.zh;
+    const prompt = current.dialogue_prompt;
+    $("dialogue").replaceChildren(...(prompt ? [japanese({ text: prompt.jp, parts: prompt.parts })] : []));
+    $("dialogue-meaning").textContent = prompt?.zh || "";
     $("target").textContent = rapid ? "按提示变形" : current.target_zh;
   }
-  showSubmodes();
 
   try {
     // Each exercise owns its listeners and state until the next question is mounted.
@@ -300,7 +323,7 @@ function showQuestion() {
         neutralHints = next;
         void storage.setMeta("assembly_neutral_hints", next).catch(() => {});
       },
-      variant: activeMode === "particles" ? (session ? "single" : particleVariant) : (session ? "sentence" : verbVariant),
+      variant: activeMode === "particles" ? (session ? "single" : particleVariant) : (rapid ? "rapid" : "sentence"),
       inputMode,
       lexemes: pack.lexemes,
     });
@@ -429,7 +452,7 @@ function refreshDueSummary() {
   void storage.getSrsCards().then((existing) => {
     if (request !== dueRequest || session) return;
     cards = new Map(existing.map((card) => [card.card_key, card]));
-    const catalog = makeCatalog(allItems(), pack.dialogues, levels, register);
+    const catalog = practiceCatalog(levels, register);
     const prepared = buildReviewQueue(catalog, existing);
     if (!prepared.queue.length) {
       $("review-status").textContent = "今日暂无待复习";
@@ -444,7 +467,6 @@ function refreshDueSummary() {
 async function saveReview() {
   if (!pendingSave || saving) return;
   const { review, submissionId, practice } = pendingSave;
-  const offeredResume = syncedResume;
   saving = true;
   $("save-status").textContent = "正在保存…";
   $("retry-save").hidden = true;
@@ -455,13 +477,26 @@ async function saveReview() {
         const schedule = scheduleAnswer(card, review, Math.max(Date.parse(review.reviewed_at), Date.parse(card?.last_reviewed_at) || 0));
         const saved = await storage.recordSrsReview(review, schedule, card?.updated_at ?? null, submissionId, practice);
         if (saved.card) cards.set(review.card_key, saved.card);
+        if (practice) {
+          const key = practiceTrackKey({ ...practice, category: review.category });
+          if (saved.practice_resume) {
+            const { value, updated_at } = saved.practice_resume;
+            rememberResume(PRACTICE_RESUME, value, updated_at);
+            rememberResume(key, value, updated_at);
+            if (syncedResume && Date.parse(syncedResume.updated_at) <= Date.parse(updated_at)) syncedResume = undefined;
+          } else {
+            // A replay (or an older server) may already have a newer checkpoint.
+            trackResumes.delete(key);
+            const position = await storage.getMeta(PRACTICE_RESUME, { signal: timeoutSignal(5000) }).catch(() => null);
+            if (position) globalResume = { value: position };
+          }
+        }
         break;
       } catch (error) {
         if (error.status !== 409 || attempts >= 2) throw error;
         card = error.data.card;
       }
     }
-    if (practice && syncedResume === offeredResume) syncedResume = undefined;
     pendingSave = undefined;
     $("save-status").textContent = "已保存";
     $("next-question").hidden = false;
@@ -492,12 +527,11 @@ form.addEventListener("submit", (event) => {
   const category = modes[currentMode()].category;
   const tag = entry?.tag || result.tag || practiceTag(current, category);
   const key = entry?.key || cardKey(current.level, category, tag);
-  const { levels, register } = selectedScope();
   pendingSave = {
     // getRandomValues is available when a phone opens the HTTP LAN address.
     submissionId: makePracticeId(""),
     practice: session ? undefined : {
-      levels: [...levels], register, order: practiceOrder,
+      ...trackScope(),
       pool_order: practiceOrder === "random" ? poolOrder : undefined,
     },
     review: {
@@ -553,7 +587,7 @@ function focusedReview(catalog, keys, label) {
 }
 
 $("start-review").addEventListener("click", async () => {
-  if (startingReview || pendingSave || !pack) return;
+  if (startingReview || pendingSave || !pack || loadingTrack || failedTrack) return;
   const { levels, register } = selectedScope();
   if (!levels.size) {
     $("review-status").textContent = "请先选一个级别。";
@@ -568,7 +602,7 @@ $("start-review").addEventListener("click", async () => {
     ]);
     customItems = custom;
     cards = new Map(existing.map((card) => [card.card_key, card]));
-    const catalog = makeCatalog(allItems(), pack.dialogues, levels, register);
+    const catalog = practiceCatalog(levels, register);
     const prepared = buildReviewQueue(catalog, existing);
     if (!prepared.queue.length) {
       $("review-status").textContent = "当前筛选下暂无到期或新题。";
@@ -597,18 +631,14 @@ for (const control of modeButtons) {
   control.addEventListener("click", () => {
     if (mode === control.dataset.mode) return;
     mode = control.dataset.mode;
-    index = 0;
-    poolKey = "";
     for (const tab of modeButtons) tab.setAttribute("aria-pressed", String(tab === control));
-    showQuestion();
+    void switchTrack();
   });
 }
 
 for (const input of [...levelInputs, ...registerInputs]) {
   input.addEventListener("change", () => {
-    index = 0;
-    poolKey = "";
-    showQuestion();
+    void switchTrack();
     refreshDueSummary();
   });
 }
@@ -617,10 +647,8 @@ for (const input of orderInputs) {
   input.addEventListener("change", () => {
     if (!input.checked) return;
     practiceOrder = input.value;
-    index = 0;
-    poolKey = "";
     void storage.setMeta("practice_order", practiceOrder).catch(() => {});
-    showQuestion();
+    void switchTrack();
   });
 }
 
@@ -691,7 +719,7 @@ function readingText() {
   if (!current) return "";
   if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   if (currentMode() === "dialogue") return mounted?.speechText() || "";
-  if (!session && mode === "conjugation" && verbVariant === "rapid") {
+  if (current.rapid) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
   }
   return current.dialogue_prompt.jp;
@@ -822,13 +850,13 @@ function interleavePacks(packs) {
 }
 
 async function readPracticeResume(signal) {
-  const position = await storage.getMeta("practice_resume", { signal });
+  const position = await storage.getMeta(PRACTICE_RESUME, { signal });
   if (position !== null) return position;
   const [lastReview] = await storage.getReviewLogs(1, { signal });
   return lastReview;
 }
 
-function restorePractice(position, preferredOrder) {
+function restorePracticeScope(position, preferredOrder) {
   const order = preferredOrder ?? position?.order;
   practiceOrder = order === "random" ? "random" : "sequential";
   for (const input of orderInputs) input.checked = input.value === practiceOrder;
@@ -841,8 +869,13 @@ function restorePractice(position, preferredOrder) {
   const register = registerInputs.some((input) => input.value === position?.register) ? position.register : "all";
   for (const input of registerInputs) input.checked = input.value === register;
   mode = Object.keys(modes).find((name) => modes[name].category === position?.category) || "assembly";
+  const itemId = position?.item_id;
+  verbVariant = mode === "conjugation" && typeof itemId === "string" && itemId.startsWith("rapid_")
+    ? "rapid" : "sentence";
   for (const tab of modeButtons) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
+}
 
+function restoreTrackPosition(position) {
   poolKey = "";
   const savedOrder = Array.isArray(position?.pool_order) ? position.pool_order : undefined;
   const available = practicePool(mode, selectedScope(), savedOrder);
@@ -850,11 +883,63 @@ function restorePractice(position, preferredOrder) {
   index = last === -1 ? 0 : (last + 1) % available.length;
 }
 
+function rememberResume(key, value, updated_at) {
+  const current = key === PRACTICE_RESUME ? globalResume : trackResumes.get(key);
+  if (Date.parse(current?.updated_at) > Date.parse(updated_at)) return false;
+  const resume = { value, updated_at };
+  if (key === PRACTICE_RESUME) globalResume = resume;
+  else trackResumes.set(key, resume);
+  return true;
+}
+
+async function switchTrack(legacyPosition) {
+  if (!pack) return;
+  const request = ++trackRequest;
+  const key = practiceTrackKey(trackScope());
+  failedTrack = false;
+  loadingTrack = Boolean(key && !trackResumes.has(key));
+  if (loadingTrack) {
+    mounted = null;
+    result = null;
+    form.hidden = true;
+    $("empty-panel").hidden = false;
+    $("load-message").textContent = "正在读取这组练习的位置…";
+    $("retry-load").hidden = true;
+    $("jump-to-resume").hidden = true;
+    showSubmodes();
+    updateNavigation();
+  }
+  try {
+    if (loadingTrack) {
+      const value = await storage.getMeta(key, { signal: timeoutSignal(5000) });
+      if (request !== trackRequest) return;
+      if (!trackResumes.has(key)) rememberResume(key, value);
+    }
+    loadingTrack = false;
+    const matchingGlobal = practiceTrackKey(globalResume?.value) === key ? globalResume?.value : undefined;
+    const position = trackResumes.get(key)?.value || matchingGlobal || legacyPosition;
+    if (syncedResume && (!syncedResume.global || practiceTouched)
+        && (syncedResume.track !== key || canonical(syncedResume.value) === canonical(position))) {
+      syncedResume = undefined;
+    }
+    restoreTrackPosition(position);
+    showQuestion();
+  } catch {
+    if (request !== trackRequest) return;
+    loadingTrack = false;
+    failedTrack = true;
+    $("load-message").textContent = "暂时读不到这组练习的位置，请点重试。";
+    $("retry-load").hidden = false;
+    updateNavigation();
+  }
+}
+
 function jumpToSyncedResume() {
-  if (!syncedResume || !pack || result || session || pendingSave || startingReview) return;
-  const position = syncedResume;
+  if (!syncedResume || !pack || result || session || pendingSave || startingReview || loadingTrack || failedTrack) return;
+  const { value } = syncedResume;
   syncedResume = undefined;
-  restorePractice(position);
+  restorePracticeScope(value);
+  restoreTrackPosition(value);
   showQuestion();
   refreshDueSummary();
 }
@@ -885,16 +970,21 @@ async function loadPack() {
     if (request !== packRequest) return;
     customItems = custom;
     const allBuiltInItems = interleavePacks(packs);
-    const allDialogues = interleavePacks(levels.map((level) => dialogues.filter((item) => item.level === level)));
+    const isNewDialogue = (item) => item.id.startsWith("dialogue_scene_");
+    const byLevel = (items) => interleavePacks(levels.map((level) => items.filter((item) => item.level === level)));
+    const allDialogues = [...byLevel(dialogues.filter((item) => !isNewDialogue(item))), ...byLevel(dialogues.filter(isNewDialogue))];
     pack = {
       items: allBuiltInItems,
       lexemes: new Map(lexemes.map((word) => [word.id, word])),
       dialogues: allDialogues,
       byId: new Map([...allBuiltInItems, ...allDialogues].map((item) => [item.id, item])),
     };
-    if (syncedResume && canonical(syncedResume) === canonical(position)) syncedResume = undefined;
-    restorePractice(position, preferredOrder);
-    showQuestion();
+    const rapidItems = buildRapidItems(pack.lexemes);
+    pack.rapidItems = byLevel(rapidItems);
+    if (!globalResume && practiceTrackKey(position)) rememberResume(PRACTICE_RESUME, position);
+    restorePracticeScope(position, preferredOrder);
+    await switchTrack(practiceTrackKey(position) ? undefined : position);
+    if (request !== packRequest) return;
     if (!practiceTouched) jumpToSyncedResume();
     refreshDueSummary();
   } catch {
@@ -911,7 +1001,8 @@ setupLibrary({
   startPractice(item) {
     if (session || pendingSave) return false;
     practiceTouched = true;
-    const catalog = makeCatalog(item.rounds ? [] : [item], item.rounds ? [item] : [], new Set([item.level]));
+    const catalog = makeCatalog(item.rounds ? [] : [item], item.rounds ? [item] : [], new Set([item.level]), "all",
+      { lexemes: pack.lexemes });
     return focusedReview(catalog, [...catalog.keys()].slice(0, 1), "题库练习");
   },
 });
@@ -943,6 +1034,11 @@ function reloadRestoredProgress(count) {
   showCount(count);
   session = undefined;
   syncedResume = undefined;
+  globalResume = undefined;
+  trackResumes.clear();
+  ++trackRequest;
+  failedTrack = false;
+  loadingTrack = false;
   cards.clear();
   index = 0;
   poolKey = "";
@@ -952,7 +1048,7 @@ function reloadRestoredProgress(count) {
   loadPreferences();
 }
 
-$("retry-load").addEventListener("click", loadPack);
+$("retry-load").addEventListener("click", () => failedTrack ? switchTrack() : loadPack());
 for (const target of [form, $("mode-picker"), $("practice-filters"), $("start-review")]) {
   for (const event of ["pointerdown", "keydown", "click", "input"]) {
     target.addEventListener(event, () => { practiceTouched = true; }, true);
@@ -963,10 +1059,17 @@ void loadPhoneLink();
 refreshCount();
 loadPreferences();
 setupCloudPanel({
-  onApplied({ practiceResume }) {
-    if (practiceResume) {
-      syncedResume = practiceResume;
-      if (pack && !result && !session && !pendingSave) {
+  onApplied({ practiceResumes }) {
+    const track = practiceTrackKey(trackScope());
+    const updates = practiceResumes.filter(({ key, value, updated_at }) => rememberResume(key, value, updated_at));
+    const candidate = updates.find(({ key }) => key === track)
+      || updates.find(({ key, value }) => key === PRACTICE_RESUME
+        && (!practiceTouched || practiceTrackKey(value) === track));
+    if (candidate?.value?.item_id) {
+      syncedResume = {
+        ...candidate, global: candidate.key === PRACTICE_RESUME, track: practiceTrackKey(candidate.value),
+      };
+      if (pack && !result && !session && !pendingSave && !loadingTrack && !failedTrack) {
         if (!practiceTouched && !startingReview) jumpToSyncedResume();
         else $("jump-to-resume").hidden = false;
       }
