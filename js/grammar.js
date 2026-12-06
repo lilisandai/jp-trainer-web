@@ -1,4 +1,4 @@
-import { makeCatalog, particleTag } from "./srs.js";
+import { itemFreshness, makeCatalog, particleTag } from "./srs.js";
 
 const PAGE_SIZE = 8;
 const normalize = (text) => text.normalize("NFKC").toLowerCase();
@@ -129,11 +129,23 @@ export function grammarStatus(mastery, progress, now = Date.now()) {
   return "练习中";
 }
 
-export function randomGrammarQueue(links, progress, { count = 10, register = "all", recentItemIds = new Set() } = {}) {
+function grammarFreshness(history, { item, category }, now) {
+  const scoped = itemFreshness(history, item.id, category, { now });
+  if (scoped.needsRetry || scoped.cooled) return scoped;
+  // A different exercise format can still repeat a recently solved sentence.
+  const sentence = itemFreshness(history, item.id, null, { now });
+  return sentence.cooled ? sentence : scoped;
+}
+
+export function randomGrammarQueue(links, progress, {
+  count = 10, register = "all", recentItemIds = new Set(), history = null, now = Date.now(),
+} = {}) {
   const buckets = links.map(({ card, mastery, catalog }) => ({
     id: card.id,
-    priority: grammarPriority.indexOf(grammarStatus(mastery, progress)),
-    entries: [...catalog.values()].flat(),
+    priority: grammarPriority.indexOf(grammarStatus(mastery, progress, now)),
+    entries: [...catalog.values()].flat().map((entry) => ({
+      entry, ...grammarFreshness(history, entry, now),
+    })),
     used: 0,
     tie: Math.random(),
   }));
@@ -145,23 +157,29 @@ export function randomGrammarQueue(links, progress, { count = 10, register = "al
     const candidates = [];
     for (const bucket of buckets) {
       if (bucket.id === previous) continue;
-      const available = bucket.entries.filter(({ item }) => !usedItems.has(item.id));
+      const available = bucket.entries.filter(({ entry }) => !usedItems.has(entry.item.id));
       if (!available.length) continue;
-      const fresh = available.filter(({ item }) => !recentItemIds.has(item.id));
+      const fresh = available.filter(({ entry }) => !recentItemIds.has(entry.item.id));
       const pool = fresh.length ? fresh : available;
-      const preferred = register === "all" ? pool : pool.filter(({ item }) => item.register === register);
-      candidates.push({ bucket, pool: preferred.length ? preferred : pool, fresh: fresh.length > 0 });
+      const tier = pool.reduce((lowest, candidate) => Math.min(lowest, candidate.tier), 3);
+      const best = pool.filter((candidate) => candidate.tier === tier);
+      const preferred = register === "all" ? best : best.filter(({ entry }) => entry.item.register === register);
+      const priority = tier === 0 ? 0 : tier === 3 ? 2 : 1;
+      candidates.push({ bucket, pool: preferred.length ? preferred : best, fresh: fresh.length > 0, priority });
     }
-    candidates.sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.bucket.used - b.bucket.used
+    candidates.sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.priority - b.priority || a.bucket.used - b.bucket.used
       || a.bucket.priority - b.bucket.priority || a.bucket.tie - b.bucket.tie);
     const next = candidates[0];
     if (!next) break;
     const { bucket, pool } = next;
     const mode = modeOrder[queue.length % modeOrder.length];
-    const preferred = pool.filter((entry) => entry.mode === mode);
-    const particles = pool.filter((entry) => entry.mode === "particles");
+    const preferred = pool.filter(({ entry }) => entry.mode === mode);
+    const particles = pool.filter(({ entry }) => entry.mode === "particles");
     const choices = preferred.length ? preferred : particles.length ? particles : pool;
-    const entry = choices[Math.floor(Math.random() * choices.length)];
+    const oldest = choices[0].tier >= 2
+      ? Math.min(...choices.map(({ lastPracticedAt }) => lastPracticedAt)) : null;
+    const tied = oldest === null ? choices : choices.filter(({ lastPracticedAt }) => lastPracticedAt === oldest);
+    const { entry } = tied[Math.floor(Math.random() * tied.length)];
     queue.push({ ...entry, grammarId: bucket.id });
     usedItems.add(entry.item.id);
     bucket.used += 1;
@@ -169,13 +187,16 @@ export function randomGrammarQueue(links, progress, { count = 10, register = "al
   return queue;
 }
 
-export function grammarQueue(catalog, progress) {
-  const candidates = [...catalog.values()].flat();
+export function grammarQueue(catalog, progress, { history = null, now = Date.now(), random = Math.random } = {}) {
+  const candidates = [...catalog.values()].flat().map((entry) => ({
+    entry, ...grammarFreshness(history, entry, now), tie: random(),
+  }));
   const usedItems = new Set();
   const usedScenes = new Set();
   const usedKeys = new Set();
   const queue = [];
-  const modes = ["particles", "assembly", "conjugation"].filter((mode) => candidates.some((entry) => entry.mode === mode));
+  const modes = ["particles", "assembly", "conjugation"].filter((mode) =>
+    candidates.some(({ entry }) => entry.mode === mode));
   while (queue.length < 6) {
     const previous = queue.at(-1);
     const wanted = modes[queue.length % modes.length];
@@ -184,15 +205,21 @@ export function grammarQueue(catalog, progress) {
       + 4 * Number(!usedScenes.has(entry.item.scenario))
       + 2 * Number(!usedKeys.has(entry.key))
       + Number(progress.get(entry.key)?.last_item_id !== entry.item.id);
-    const next = candidates.reduce((best, entry) => {
-      if (usedItems.has(entry.item.id)) return best;
-      return !best || score(entry) > score(best) ? entry : best;
+    const next = candidates.reduce((best, candidate) => {
+      if (usedItems.has(candidate.entry.item.id)) return best;
+      if (!best) return candidate;
+      const rank = candidate.tier - best.tier
+        || score(best.entry) - score(candidate.entry)
+        || candidate.lastPracticedAt - best.lastPracticedAt
+        || candidate.tie - best.tie;
+      return rank < 0 ? candidate : best;
     }, null);
     if (!next) break;
-    queue.push(next);
-    usedItems.add(next.item.id);
-    usedScenes.add(next.item.scenario);
-    usedKeys.add(next.key);
+    const { entry } = next;
+    queue.push(entry);
+    usedItems.add(entry.item.id);
+    usedScenes.add(entry.item.scenario);
+    usedKeys.add(entry.key);
   }
   return queue;
 }
@@ -315,8 +342,8 @@ export function setupGrammar({
     });
     const practice = button("立刻练这条语法", "btn btn-primary grammar-start");
     practice.disabled = !canStart() || !entry.catalog.size;
-    practice.addEventListener("click", () => {
-      if (!startPractice(entry, progress)) return;
+    practice.addEventListener("click", async () => {
+      if (!await startPractice(entry, progress)) return;
       dialog.close();
       $("leave-review").focus({ preventScroll: true });
     });

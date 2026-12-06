@@ -5,7 +5,10 @@ import { mountDialogue } from "./modes/dialogue.js";
 import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
-import { advanceReview, buildRapidItems, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
+import {
+  advanceReview, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
+  makeCatalog, practiceTag, recordRecentAnswer, scheduleAnswer, selectVariant,
+} from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
 import {
@@ -68,6 +71,26 @@ let saving = false;
 let startingReview = false;
 let cards = new Map();
 let customItems = [];
+let recentHistory = buildRecentHistory();
+let historyRefresh;
+
+function refreshRecentHistory(signal = timeoutSignal(1500)) {
+  const refresh = { savedAnswers: [] };
+  historyRefresh = refresh;
+  refresh.done = storage.getReviewLogs(2000, { signal }).then((reviews) => {
+    if (historyRefresh !== refresh) return;
+    const history = buildRecentHistory(reviews);
+    for (const review of refresh.savedAnswers) recordRecentAnswer(history, review);
+    recentHistory = history;
+  }).catch(() => {}).finally(() => {
+    if (historyRefresh === refresh) historyRefresh = undefined;
+  });
+  return refresh.done;
+}
+
+async function waitForRecentHistory() {
+  while (historyRefresh) await historyRefresh.done;
+}
 
 function allItems() {
   return [...pack.items, ...customItems];
@@ -233,14 +256,40 @@ function updateCheckButton() {
 
 function orderedPool(available, savedOrder) {
   if (practiceOrder !== "random") return available;
-  const key = practiceTrackKey(trackScope());
+  const scope = trackScope();
+  const key = practiceTrackKey(scope);
   const byId = new Map(available.map((item) => [item.id, item]));
   if (key !== poolKey || poolOrder.length !== available.length || poolOrder.some((id) => !byId.has(id))) {
     const remembered = new Set((savedOrder || (key === poolKey ? poolOrder : [])).filter((id) => byId.has(id)));
+    const now = Date.now();
+    const retryIds = [], freshIds = [], cooled = [];
+    for (const id of byId.keys()) {
+      if (remembered.has(id)) continue;
+      const freshness = itemFreshness(recentHistory, id, scope.category, { now });
+      if (freshness.needsRetry) retryIds.push(id);
+      else if (freshness.cooled) cooled.push({ id, at: freshness.lastPracticedAt });
+      else freshIds.push(id);
+    }
     poolKey = key;
-    poolOrder = [...remembered, ...shuffle([...byId.keys()].filter((id) => !remembered.has(id)))];
+    poolOrder = [...remembered, ...shuffle(retryIds), ...shuffle(freshIds),
+      ...cooled.sort((a, b) => a.at - b.at).map(({ id }) => id)];
   }
   return poolOrder.map((id) => byId.get(id));
+}
+
+function nextFreshIndex(available, startIndex, category) {
+  if (!available.length) return 0;
+  const now = Date.now();
+  const base = startIndex % available.length;
+  for (let offset = 0; offset < available.length; offset += 1) {
+    const candidate = (base + offset) % available.length;
+    if (!itemFreshness(recentHistory, available[candidate].id, category, { now }).cooled) return candidate;
+  }
+  return base;
+}
+
+function advancePractice() {
+  index = nextFreshIndex(practicePool(mode, selectedScope()), index + 1, modes[mode].category);
 }
 
 function practicePool(activeMode, { levels, register }, savedOrder) {
@@ -534,6 +583,9 @@ async function saveReview() {
       try {
         const schedule = scheduleAnswer(card, review, Math.max(Date.parse(review.reviewed_at), Date.parse(card?.last_reviewed_at) || 0));
         const saved = await storage.recordSrsReview(review, schedule, card?.updated_at ?? null, submissionId, practice);
+        const answer = saved.review || review;
+        recordRecentAnswer(recentHistory, answer);
+        historyRefresh?.savedAnswers.push(answer);
         if (saved.card) cards.set(review.card_key, saved.card);
         if (practice) {
           const key = practiceTrackKey({ ...practice, category: review.category });
@@ -615,11 +667,16 @@ form.addEventListener("submit", (event) => {
 
 $("retry-save").addEventListener("click", saveReview);
 
-$("next-question").addEventListener("click", () => {
+$("next-question").addEventListener("click", async () => {
   if (!result || pendingSave) return;
+  if (!session && historyRefresh) {
+    const answer = result;
+    await waitForRecentHistory();
+    if (answer !== result || session) return;
+  }
   if (session?.randomGrammar) session.cursor += 1;
   else if (session) advanceReview(session, result.correct);
-  else index += 1;
+  else advancePractice();
   showQuestion();
   const heading = currentMode() === "dialogue" ? exercise.querySelector(".dialogue-target") : $("target");
   if (heading && !form.hidden) {
@@ -653,14 +710,15 @@ async function startRandomGrammar(links, count, label, register = selectedScope(
   updateNavigation();
   try {
     const progress = await readGrammarProgress().catch(() => cards);
+    if (historyRefresh) await waitForRecentHistory();
     if (pack !== currentPack) return false;
     cards = progress;
-    const queue = randomGrammarQueue(links, cards, { count, register, recentItemIds });
+    const queue = randomGrammarQueue(links, cards, { count, register, recentItemIds, history: recentHistory });
     if (!queue.length) {
       $("review-status").textContent = "这组语法暂时没有可练的题。";
       return false;
     }
-    if (!repeat && result) index += 1;
+    if (!repeat && result) advancePractice();
     practiceTouched = true;
     showReview({ queue, randomGrammar: { links, count, label, register } }, null, label);
     return true;
@@ -986,7 +1044,7 @@ function restoreTrackPosition(position) {
   const savedOrder = Array.isArray(position?.pool_order) ? position.pool_order : undefined;
   const available = practicePool(mode, selectedScope(), savedOrder);
   const last = available.findIndex((item) => item.id === position?.item_id);
-  index = last === -1 ? 0 : (last + 1) % available.length;
+  index = nextFreshIndex(available, last === -1 ? 0 : last + 1, modes[mode].category);
 }
 
 function rememberResume(key, value, updated_at) {
@@ -1021,6 +1079,8 @@ async function switchTrack(legacyPosition) {
       if (request !== trackRequest) return;
       if (!trackResumes.has(key)) rememberResume(key, value);
     }
+    if (historyRefresh) await waitForRecentHistory();
+    if (request !== trackRequest) return;
     loadingTrack = false;
     const matchingGlobal = practiceTrackKey(globalResume?.value) === key ? globalResume?.value : undefined;
     const position = trackResumes.get(key)?.value || matchingGlobal || legacyPosition;
@@ -1040,7 +1100,8 @@ async function switchTrack(legacyPosition) {
   }
 }
 
-function jumpToSyncedResume() {
+async function jumpToSyncedResume() {
+  if (historyRefresh) await waitForRecentHistory();
   if (!syncedResume || !pack || result || session || pendingSave || startingReview || loadingTrack || failedTrack) return;
   const { value } = syncedResume;
   syncedResume = undefined;
@@ -1061,6 +1122,7 @@ async function loadPack() {
     const signal = timeoutSignal(20000);
     const customSignal = timeoutSignal(1500);
     const levels = levelInputs.map(({ value }) => value);
+    const historyReady = refreshRecentHistory(customSignal);
     const [lexemes, dialogues, grammarCards, custom, position, preferredOrder, ...packs] = await Promise.all([
       storage.getDataPack("verbs_adjectives.json", { signal }),
       storage.getDataPack("dialogues.json", { signal }),
@@ -1073,6 +1135,7 @@ async function loadPack() {
       storage.getMeta("practice_order", { signal: customSignal }).catch(() => null),
       ...levels.map((level) => storage.getDataPack(`${level.toLowerCase()}.json`, { signal })),
     ]);
+    await historyReady;
     if (![lexemes, dialogues, ...packs].every(Array.isArray)) throw new Error("Invalid practice data");
     if (request !== packRequest) return;
     customItems = custom;
@@ -1101,7 +1164,7 @@ async function loadPack() {
     restorePracticeScope(position, preferredOrder);
     await switchTrack(practiceTrackKey(position) ? undefined : position);
     if (request !== packRequest) return;
-    if (!practiceTouched) jumpToSyncedResume();
+    if (!practiceTouched) void jumpToSyncedResume();
     refreshDueSummary();
   } catch {
     if (request !== packRequest) return;
@@ -1131,12 +1194,21 @@ const grammar = setupGrammar({
   getProgress: readGrammarProgress,
   canStart: canStartFocusedReview,
   startRandom: startRandomGrammar,
-  startPractice({ catalog }, progress) {
+  async startPractice({ catalog }, progress) {
     if (!canStartFocusedReview()) return false;
+    if (historyRefresh) {
+      const currentPack = pack;
+      startingReview = true;
+      updateNavigation();
+      await waitForRecentHistory();
+      startingReview = false;
+      updateNavigation();
+      if (pack !== currentPack || !$("grammar-dialog").open || !canStartFocusedReview()) return false;
+    }
     if (progress) cards = progress;
-    const queue = grammarQueue(catalog, cards);
+    const queue = grammarQueue(catalog, cards, { history: recentHistory });
     if (!queue.length) return false;
-    if (result) index += 1;
+    if (result) advancePractice();
     practiceTouched = true;
     const started = focusedReview(catalog, [], "语法专项", queue);
     if (started && $("study-dialog").open) $("study-dialog").close();
@@ -1205,6 +1277,7 @@ function reloadRestoredProgress(count) {
   failedTrack = false;
   loadingTrack = false;
   cards.clear();
+  recentHistory = buildRecentHistory();
   index = 0;
   poolKey = "";
   $("review-status").textContent = "";
@@ -1225,19 +1298,23 @@ refreshCount();
 loadPreferences();
 setupCloudPanel({
   onApplied({ practiceResumes }) {
+    const historyReady = refreshRecentHistory();
     const track = practiceTrackKey(trackScope());
     const updates = practiceResumes.filter(({ key, value, updated_at }) => rememberResume(key, value, updated_at));
     const candidate = updates.find(({ key }) => key === track)
       || updates.find(({ key, value }) => key === PRACTICE_RESUME
         && (!practiceTouched || practiceTrackKey(value) === track));
     if (candidate?.value?.item_id) {
-      syncedResume = {
+      const resume = {
         ...candidate, global: candidate.key === PRACTICE_RESUME, track: practiceTrackKey(candidate.value),
       };
-      if (pack && !result && !session && !pendingSave && !loadingTrack && !failedTrack) {
-        if (!practiceTouched && !startingReview) jumpToSyncedResume();
+      syncedResume = resume;
+      void historyReady.then(async () => {
+        if (historyRefresh) await waitForRecentHistory();
+        if (syncedResume !== resume || !pack || result || session || pendingSave || loadingTrack || failedTrack) return;
+        if (!practiceTouched && !startingReview) void jumpToSyncedResume();
         else $("jump-to-resume").hidden = false;
-      }
+      });
     }
     if (!practiceTouched) loadPreferences();
     void storage.listCustomItems().then((rows) => {

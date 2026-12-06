@@ -1,6 +1,53 @@
 import { conjugate } from "./conjugator.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+export const RECENT_COOLDOWN_DAYS = 7;
+
+export function buildRecentHistory(reviews = []) {
+  const history = { byCategory: new Map(), byItem: new Map() };
+  for (const review of reviews) recordRecentAnswer(history, review);
+  return history;
+}
+
+function updateRecentState(state, at, sequence, submission, correct) {
+  const order = at - state.latestAt || sequence - state.sequence;
+  if (order > 0 || (order === 0 && (!submission || !state.submission || submission >= state.submission))) {
+    state.latestAt = at;
+    state.latestCorrect = correct;
+    state.sequence = sequence;
+    state.submission = submission;
+  }
+  if (correct) state.lastCorrectAt = Math.max(state.lastCorrectAt, at);
+  else state.lastWrongAt = Math.max(state.lastWrongAt, at);
+  return state;
+}
+
+export function recordRecentAnswer(history, review) {
+  const { item_id, category, reviewed_at, device_seq, id, submission_id, is_correct } = review;
+  const key = `${category}\0${item_id}`;
+  const at = Date.parse(reviewed_at) || 0;
+  // Legacy SQLite rows still have an id. Without a stored tie-breaker, use input order.
+  const sequence = Number(device_seq || id) || 0;
+  const correct = Boolean(is_correct);
+  const initialState = () => ({ latestAt: -Infinity, sequence: 0, lastCorrectAt: 0, lastWrongAt: 0 });
+  const scoped = history.byCategory.get(key) || initialState();
+  const wasWrong = scoped.latestCorrect === false;
+  history.byCategory.set(key, updateRecentState(scoped, at, sequence, submission_id, correct));
+
+  const item = history.byItem.get(item_id) || { ...initialState(), wrongCategories: 0 };
+  item.wrongCategories += Number(scoped.latestCorrect === false) - Number(wasWrong);
+  history.byItem.set(item_id, updateRecentState(item, at, sequence, submission_id, correct));
+}
+
+export function itemFreshness(history, itemId, category, { now = Date.now(), cooldownDays = RECENT_COOLDOWN_DAYS } = {}) {
+  const state = category == null ? history?.byItem.get(itemId)
+    : history?.byCategory.get(`${category}\0${itemId}`);
+  const needsRetry = Boolean(state?.wrongCategories || state?.latestCorrect === false);
+  const cooled = !needsRetry && state?.latestCorrect === true && now - state.latestAt < cooldownDays * DAY_MS;
+  const tier = needsRetry ? 0 : !state ? 1 : cooled ? 3 : 2;
+  return { tier, needsRetry, cooled, lastPracticedAt: state?.latestAt ?? 0 };
+}
+
 const VERB_FORMS = {
   N5: ["masu", "masu_negative", "masu_past", "masu_past_negative", "te", "ta", "nai", "nakatta"],
   N4: ["potential", "passive", "causative", "causative_passive", "conditional_ba", "volitional"],
