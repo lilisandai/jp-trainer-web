@@ -1,5 +1,5 @@
 // publish_pages.py replaces this version with a hash of the published files.
-const VERSION = "c9c1e615bcb1d945";
+const VERSION = "66dbdb66bd661733";
 const ROOT = new URL("./", self.location.href);
 const PREFIX = "jp-trainer-shell:" + ROOT.pathname + ":";
 const CACHE = PREFIX + VERSION;

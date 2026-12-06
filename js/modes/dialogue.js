@@ -37,7 +37,7 @@ export function mountDialogue(root, item, ui) {
     const finalTurn = turn === item.rounds.length - 1;
     advanceBtn = null;
     if (!finalTurn) {
-      advanceBtn = button(checked ? "继续接话" : "确认这句", "btn btn-primary dialogue-advance");
+      advanceBtn = button(checked ? "继续下一句" : "确认这句", "btn btn-primary dialogue-advance");
       advanceBtn.id = "dialogue-advance";
       advanceBtn.addEventListener("click", () => {
         if (checked) {

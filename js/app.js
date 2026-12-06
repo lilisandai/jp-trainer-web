@@ -684,6 +684,11 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && event.target.closest("button") && !exercise.contains(event.target)) return;
   }
   mounted.keyboard(event);
+  if (!event.defaultPrevented && currentMode() === "dialogue" && event.key === "Enter"
+      && !event.altKey && !event.ctrlKey && !event.metaKey && mounted.ready()) {
+    event.preventDefault();
+    $("check-answer").click();
+  }
   if (event.defaultPrevented) practiceTouched = true;
 });
 
@@ -985,9 +990,15 @@ async function loadPack() {
     if (request !== packRequest) return;
     customItems = custom;
     const allBuiltInItems = interleavePacks(packs);
-    const isNewDialogue = (item) => item.id.startsWith("dialogue_scene_");
     const byLevel = (items) => interleavePacks(levels.map((level) => items.filter((item) => item.level === level)));
-    const allDialogues = [...byLevel(dialogues.filter((item) => !isNewDialogue(item))), ...byLevel(dialogues.filter(isNewDialogue))];
+    const isSceneDialogue = (item) => item.id.startsWith("dialogue_scene_");
+    const isV5Dialogue = (item) => item.id.startsWith("dialogue_v5_");
+    // Interleave each release in sequence to retain the order of older mixed-level tracks.
+    const allDialogues = [
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item))),
+      ...byLevel(dialogues.filter(isSceneDialogue)),
+      ...byLevel(dialogues.filter(isV5Dialogue)),
+    ];
     pack = {
       items: allBuiltInItems,
       grammar: grammarCards,
