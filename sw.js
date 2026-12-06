@@ -1,17 +1,17 @@
 // publish_pages.py replaces this version with a hash of the published files.
-const VERSION = "263e866e10f7fd44";
+const VERSION = "d049d8cbcd5c973a";
 const ROOT = new URL("./", self.location.href);
 const PREFIX = "jp-trainer-shell:" + ROOT.pathname + ":";
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
   "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png",
   "styles/theme.css", "styles/app.css",
-  "js/app.js", "js/storage.js", "js/study.js", "js/custom-items.js", "js/qrcode.js",
+  "js/app.js", "js/storage.js", "js/study.js", "js/grammar.js", "js/custom-items.js", "js/qrcode.js",
   "js/conjugator.js", "js/romaji.js", "js/srs.js", "js/tts.js", "js/cloud-sync.js",
   "js/cloud-panel.js", "js/sync-merge.js", "js/idb-storage.js", "js/vendor/nayuki-qrcode.js",
   "js/modes/assembly.js", "js/modes/conjugation.js", "js/modes/dialogue.js", "js/modes/particles.js",
   "data/n5.json", "data/n4.json", "data/n3.json", "data/dialogues.json", "data/verbs_adjectives.json",
-  "data/step3_seed.json",
+  "data/step3_seed.json", "data/grammar.json",
 ];
 const SHELL = new URL("index.html", ROOT).href;
 const URLs = new Set(ASSETS.map((path) => new URL(path, ROOT).href));

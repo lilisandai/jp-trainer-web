@@ -8,6 +8,7 @@ import { setupSpeech } from "./tts.js";
 import { advanceReview, buildRapidItems, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
+import { grammarQueue, linkGrammar, relatedGrammar, setupGrammar } from "./grammar.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
@@ -107,6 +108,8 @@ function updateNavigation() {
   $("jump-to-resume").disabled = busy;
   $("study-open").disabled = !pack || busy || loadingTrack || failedTrack;
   $("library-open").disabled = !pack || busy || loadingTrack || failedTrack || Boolean(session);
+  $("grammar-open").disabled = !pack?.grammarLinks?.length || loadingTrack || failedTrack;
+  grammar.updateNavigation();
   $("leave-review").disabled = busy;
   for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
   for (const control of $("submodes").querySelectorAll("button")) control.disabled = busy;
@@ -258,6 +261,7 @@ function showQuestion() {
   result = null;
   $("jump-to-resume").hidden = !syncedResume || Boolean(session || pendingSave);
   $("feedback").hidden = true;
+  $("feedback").replaceChildren();
   $("save-status").textContent = "";
   $("next-question").hidden = true;
   $("retry-save").hidden = true;
@@ -276,7 +280,7 @@ function showQuestion() {
     current = null;
     $("load-message").textContent = session ? "本轮复习完成。" : scope.levels.size ? "这个筛选下暂无练习。" : "请先选一个级别。";
     if (session) {
-      $("review-status").textContent = `已完成 ${session.initialCount} 个考点`;
+      $("review-status").textContent = `已完成 ${session.initialCount} ${session.label === "语法专项" ? "道专项题" : "个考点"}`;
       $("leave-review").textContent = "返回练习";
     }
     $("retry-load").hidden = true;
@@ -421,6 +425,15 @@ function renderFeedback(answer) {
     });
     actions.append(toggle);
   }
+  const grammarItem = pack.byId.get(current.id) || current;
+  for (const card of relatedGrammar(pack.grammarLinks, grammarItem, modes[currentMode()].category)) {
+    const open = button(`语法卡：${card.title}`);
+    open.dataset.action = "grammar";
+    open.dataset.grammarId = card.id;
+    open.setAttribute("aria-haspopup", "dialog");
+    open.addEventListener("click", () => grammar.open(card.id, open));
+    actions.append(open);
+  }
   if (actions.children.length) feedback.append(actions);
   feedback.hidden = false;
 
@@ -505,6 +518,7 @@ async function saveReview() {
     $("next-question").scrollIntoView({ block: "nearest" });
     refreshCount();
     refreshDueSummary();
+    void grammar.refresh();
   } catch {
     $("save-status").textContent = "这次作答尚未确认保存，请重试。";
     $("next-question").hidden = true;
@@ -577,10 +591,9 @@ function showReview(prepared, catalog, label = "") {
   showQuestion();
 }
 
-function focusedReview(catalog, keys, label) {
-  const queue = keys.filter((key) => catalog.has(key)).map((key) => (
-    selectVariant(catalog.get(key), cards.get(key)?.last_item_id)
-  ));
+function focusedReview(catalog, keys, label, preparedQueue) {
+  const queue = preparedQueue || keys.filter((key) => catalog.has(key)).map((key) =>
+    selectVariant(catalog.get(key), cards.get(key)?.last_item_id));
   if (!queue.length) return false;
   showReview({ queue }, catalog, label);
   return true;
@@ -955,9 +968,10 @@ async function loadPack() {
     const signal = timeoutSignal(20000);
     const customSignal = timeoutSignal(1500);
     const levels = levelInputs.map(({ value }) => value);
-    const [lexemes, dialogues, custom, position, preferredOrder, ...packs] = await Promise.all([
+    const [lexemes, dialogues, grammarCards, custom, position, preferredOrder, ...packs] = await Promise.all([
       storage.getDataPack("verbs_adjectives.json", { signal }),
       storage.getDataPack("dialogues.json", { signal }),
+      storage.getDataPack("grammar.json", { signal }).then((data) => Array.isArray(data) ? data : []).catch(() => []),
       storage.listCustomItems("", { signal: customSignal }).then(playableCustomItems).catch(() => customItems),
       readPracticeResume(signal).catch((error) => {
         resumeReadFailed = true;
@@ -975,10 +989,12 @@ async function loadPack() {
     const allDialogues = [...byLevel(dialogues.filter((item) => !isNewDialogue(item))), ...byLevel(dialogues.filter(isNewDialogue))];
     pack = {
       items: allBuiltInItems,
+      grammar: grammarCards,
       lexemes: new Map(lexemes.map((word) => [word.id, word])),
       dialogues: allDialogues,
       byId: new Map([...allBuiltInItems, ...allDialogues].map((item) => [item.id, item])),
     };
+    pack.grammarLinks = linkGrammar(pack.grammar, pack.items, pack.lexemes);
     const rapidItems = buildRapidItems(pack.lexemes);
     pack.rapidItems = byLevel(rapidItems);
     if (!globalResume && practiceTrackKey(position)) rememberResume(PRACTICE_RESUME, position);
@@ -1004,6 +1020,23 @@ setupLibrary({
     const catalog = makeCatalog(item.rounds ? [] : [item], item.rounds ? [item] : [], new Set([item.level]), "all",
       { lexemes: pack.lexemes });
     return focusedReview(catalog, [...catalog.keys()].slice(0, 1), "题库练习");
+  },
+});
+
+const canStartGrammar = () => !session && !pendingSave && !startingReview && !loadingTrack && !failedTrack;
+const grammar = setupGrammar({
+  el, button, japanese, speakButton: makeSpeakButton,
+  links: () => pack?.grammarLinks || [],
+  getProgress: async () => new Map((await storage.getSrsCards()).map((card) => [card.card_key, card])),
+  canStart: canStartGrammar,
+  startPractice({ catalog }, progress) {
+    if (!canStartGrammar()) return false;
+    if (progress) cards = progress;
+    const queue = grammarQueue(catalog, cards);
+    if (!queue.length) return false;
+    if (result) index += 1;
+    practiceTouched = true;
+    return focusedReview(catalog, [], "语法专项", queue);
   },
 });
 
@@ -1080,6 +1113,7 @@ setupCloudPanel({
       refreshDueSummary();
       refreshCount();
     }).catch(() => {});
+    void grammar.refresh();
   },
   onRestore: reloadRestoredProgress,
 });

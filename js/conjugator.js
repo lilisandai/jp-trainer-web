@@ -225,6 +225,7 @@ export function conjugate(word, targetForm, { honorificPrefix } = {}) {
     const verb = VERB_FORMS[pos](base, tag);
     forms = verb.forms;
     if (verb.masuStem) {
+      forms.masu_stem = verb.masuStem;
       Object.assign(forms, compoundForms(verb.masuStem, forms.te), honorificForms(base, pos, verb.masuStem, honorificPrefix));
     }
   } else if (pos === "i_adj") {

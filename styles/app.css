@@ -526,6 +526,50 @@
 .study-custom-list .btn { flex-shrink: 0; }
 .study-custom-list small { color: var(--ink-muted); }
 
+.grammar-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#grammar-category { grid-column: 1 / -1; }
+.grammar-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+.grammar-list li { border-top: 1px solid var(--border); padding-block: 4px; }
+.grammar-list .btn {
+  width: 100%;
+  justify-content: space-between;
+  text-align: start;
+  padding: 6px var(--space-2);
+  background: var(--bg-card);
+  border-color: transparent;
+}
+.grammar-list .btn:hover { background: var(--bg-slot); border-color: var(--border); }
+.grammar-list strong, .grammar-list small { display: block; }
+.grammar-list small, .grammar-meta { color: var(--ink-secondary); }
+.grammar-mastery { flex: none; font-size: 0.85rem; color: var(--ink-secondary); }
+.grammar-mastery[data-status="需加强"] { color: var(--warn); }
+.grammar-mastery[data-status="已掌握"] { color: var(--ok); }
+.grammar-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.grammar-toolbar .btn { padding-inline: var(--space-2); }
+#grammar-detail { overflow-wrap: anywhere; line-height: 1.45; }
+#grammar-detail h3 { margin: 0; }
+#grammar-detail p { margin-block: 4px; }
+#grammar-detail .grammar-meta { font-size: 0.875rem; }
+#grammar-detail .grammar-connection {
+  padding: 6px var(--space-2);
+  background: var(--bg-slot);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+.grammar-contrast { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.grammar-contrast caption { text-align: start; font-weight: 600; }
+.grammar-contrast th, .grammar-contrast td {
+  border-bottom: 1px solid var(--border);
+  padding: 4px var(--space-1);
+  text-align: start;
+  vertical-align: top;
+}
+.grammar-contrast th { width: 29%; }
+.grammar-example { margin-block: var(--space-1); }
+.grammar-example-head .register-label { margin-inline-end: auto; }
+.grammar-example > .jp-text { display: block; font-size: 1.15rem; }
+.grammar-start { width: 100%; margin-top: var(--space-2); }
+
 @media (max-width: 570px) {
   .shell { width: calc(100% - 24px); }
   .masthead { min-height: 62px; }

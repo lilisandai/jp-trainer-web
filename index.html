@@ -38,6 +38,7 @@
       <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
       <button class="btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
       <button class="btn" id="library-open" type="button" aria-haspopup="dialog" disabled>内置题库</button>
+      <button class="btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled>语法卡</button>
       <button class="btn" id="install-app" type="button" hidden>安装到桌面</button>
       <button class="btn" id="cloud-indicator" type="button" hidden>本机已存</button>
       <p id="review-status" role="status"></p>
@@ -189,6 +190,42 @@
       <span id="library-page"></span>
       <button class="btn" type="button" id="library-next">下一页</button>
     </div>
+  </dialog>
+
+  <dialog class="dialog-surface study-dialog" id="grammar-dialog" aria-labelledby="grammar-title">
+    <div class="dialog-header">
+      <h2 id="grammar-title">语法卡</h2>
+      <div class="grammar-toolbar">
+        <button class="btn" id="grammar-back" type="button" hidden>卡片列表</button>
+        <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
+      </div>
+    </div>
+    <div id="grammar-browser">
+      <div class="study-form">
+        <label for="grammar-search">关键词</label>
+        <input id="grammar-search" type="search" placeholder="如「为了」或「ように」">
+        <div class="grammar-filters">
+          <select id="grammar-level" aria-label="级别"><option value="">全部级别</option><option>N5</option><option>N4</option><option>N3</option></select>
+          <select id="grammar-status" aria-label="掌握状态"><option value="">全部状态</option><option>未练</option><option>练习中</option><option>需加强</option><option>已掌握</option></select>
+          <select id="grammar-category" aria-label="分类">
+            <option value="">全部分类</option>
+            <option value="particle">助词与复合助词</option>
+            <option value="connection">条件与接续</option>
+            <option value="verb_form">动词活用与语态</option>
+            <option value="pattern">高频句型与推量</option>
+          </select>
+        </div>
+      </div>
+      <p id="grammar-results" role="status"></p>
+      <ul id="grammar-list" class="grammar-list"></ul>
+      <div class="study-line" id="grammar-pages" hidden>
+        <button class="btn" type="button" id="grammar-prev">上一页</button>
+        <span id="grammar-page" aria-live="polite"></span>
+        <button class="btn" type="button" id="grammar-next">下一页</button>
+      </div>
+    </div>
+    <div id="grammar-detail" hidden></div>
+    <p id="grammar-progress-error" role="status" hidden>暂时无法读取掌握状态。</p>
   </dialog>
 
   <dialog class="dialog-surface study-dialog" id="study-dialog" aria-labelledby="study-title">

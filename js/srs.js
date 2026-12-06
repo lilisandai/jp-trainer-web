@@ -8,7 +8,7 @@ const VERB_FORMS = {
 };
 const ADJECTIVE_FORMS = ["desu", "plain", "ta", "nai", "nakatta", "te"];
 export const FORM_LABELS = {
-  dict: "原形", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
+  dict: "原形", masu_stem: "ます词干", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
   masu_past_negative: "ます过去否定", te: "て形", ta: "过去形", nai: "ない形",
   nakatta: "なかった形", potential: "可能形", passive: "被动形", causative: "使役形",
   causative_passive: "使役被动形", conditional_ba: "ば形", volitional: "意向形",
