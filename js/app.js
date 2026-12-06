@@ -8,7 +8,9 @@ import { setupSpeech } from "./tts.js";
 import { advanceReview, buildRapidItems, buildReviewQueue, cardKey, makeCatalog, practiceTag, scheduleAnswer, selectVariant } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
-import { grammarQueue, linkGrammar, relatedGrammar, setupGrammar } from "./grammar.js";
+import {
+  detectSurfaceGrammar, grammarQueue, linkGrammar, randomGrammarQueue, relatedGrammar, setupGrammar,
+} from "./grammar.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
@@ -109,6 +111,9 @@ function updateNavigation() {
   $("study-open").disabled = !pack || busy || loadingTrack || failedTrack;
   $("library-open").disabled = !pack || busy || loadingTrack || failedTrack || Boolean(session);
   $("grammar-open").disabled = !pack?.grammarLinks?.length || loadingTrack || failedTrack;
+  $("random-grammar").hidden = Boolean(session);
+  $("random-grammar").disabled = !pack?.grammarLinks?.length || busy || loadingTrack || failedTrack;
+  $("session-again").disabled = busy;
   grammar.updateNavigation();
   $("leave-review").disabled = busy;
   for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
@@ -268,6 +273,7 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
+  $("session-again").hidden = Boolean(available.length || !session?.randomGrammar);
   form.hidden = available.length === 0;
   $("mode-picker").hidden = Boolean(session);
   $("practice-filters").hidden = Boolean(session);
@@ -278,9 +284,12 @@ function showQuestion() {
 
   if (!available.length) {
     current = null;
-    $("load-message").textContent = session ? "本轮复习完成。" : scope.levels.size ? "这个筛选下暂无练习。" : "请先选一个级别。";
+    $("load-message").textContent = session
+      ? (session.randomGrammar ? "本轮练习完成。" : "本轮复习完成。")
+      : scope.levels.size ? "这个筛选下暂无练习。" : "请先选一个级别。";
     if (session) {
-      $("review-status").textContent = `已完成 ${session.initialCount} ${session.label === "语法专项" ? "道专项题" : "个考点"}`;
+      const unit = session.randomGrammar ? "道题" : session.label === "语法专项" ? "道专项题" : "个考点";
+      $("review-status").textContent = `已完成 ${session.initialCount} ${unit}`;
       $("leave-review").textContent = "返回练习";
     }
     $("retry-load").hidden = true;
@@ -311,6 +320,10 @@ function showQuestion() {
     const prompt = current.dialogue_prompt;
     $("dialogue").replaceChildren(...(prompt ? [japanese({ text: prompt.jp, parts: prompt.parts })] : []));
     $("dialogue-meaning").textContent = prompt?.zh || "";
+    const grammarItem = pack.byId.get(current.id) || current;
+    const mainCards = hideDialogue ? [] : relatedGrammar(pack.grammarLinks, grammarItem, modes[activeMode].category,
+      { limit: Infinity });
+    renderPromptGrammar($("prompt-grammar-hints"), hideDialogue ? "" : prompt.jp, current.target_jp, mainCards);
     $("target").textContent = rapid ? "按提示变形" : current.target_zh;
   }
 
@@ -322,6 +335,7 @@ function showQuestion() {
       el, button, japanese, shuffle,
       changed: updateCheckButton,
       speakButton: makeSpeakButton,
+      promptGrammar: renderPromptGrammar,
       neutralHints,
       onToggleHints(next) {
         neutralHints = next;
@@ -340,6 +354,33 @@ function showQuestion() {
     $("load-message").textContent = "这道练习暂时无法打开。请切换题型或重新载入。";
     $("retry-load").hidden = false;
   }
+}
+
+function renderGrammarCards(container, label, grammarCards, buttonClass) {
+  container.replaceChildren();
+  container.hidden = !grammarCards.length;
+  if (!grammarCards.length) return;
+  container.append(el("span", "", label));
+  for (const card of grammarCards) {
+    const open = button(card.title, buttonClass);
+    open.lang = "ja";
+    open.dataset.action = "grammar";
+    open.dataset.grammarId = card.id;
+    open.setAttribute("aria-haspopup", "dialog");
+    open.addEventListener("click", () => grammar.open(card.id, open));
+    container.append(open);
+  }
+}
+
+function renderPromptGrammar(container, promptText, answerText, mainCards = []) {
+  if (!promptText) {
+    renderGrammarCards(container, "", []);
+    return;
+  }
+  const links = pack.grammarLinks;
+  const excluded = [...mainCards, ...detectSurfaceGrammar(links, answerText, { limit: Infinity })];
+  const cards = detectSurfaceGrammar(links, promptText, { excludeIds: excluded.map(({ id }) => id), limit: 3 });
+  renderGrammarCards(container, "题干涉及：", cards, "btn grammar-chip");
 }
 
 function buildPairComparison(pair) {
@@ -427,15 +468,18 @@ function renderFeedback(answer) {
   }
   const category = modes[currentMode()].category;
   const grammarItem = pack.byId.get(current.id) || current;
-  for (const card of relatedGrammar(pack.grammarLinks, grammarItem, category)) {
-    const open = button(`语法卡：${card.title}`);
-    open.dataset.action = "grammar";
-    open.dataset.grammarId = card.id;
-    open.setAttribute("aria-haspopup", "dialog");
-    open.addEventListener("click", () => grammar.open(card.id, open));
-    actions.append(open);
-  }
   if (actions.children.length) feedback.append(actions);
+  const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
+  const main = el("div", "feedback-main-grammar");
+  renderGrammarCards(main, "本题语法：", mainCards, "btn btn-primary");
+  const sentences = current.rounds
+    ? current.rounds.flatMap((round) => [round.prompt.jp, round.answer.text])
+    : [current.dialogue_prompt?.jp, current.target_jp || answerText];
+  const extra = el("div", "feedback-extra-grammar");
+  const extraCards = detectSurfaceGrammar(pack.grammarLinks, sentences.filter(Boolean).join("\n"),
+    { excludeIds: mainCards.map(({ id }) => id) });
+  renderGrammarCards(extra, "句中还出现：", extraCards, "btn grammar-chip");
+  feedback.append(main, extra);
   feedback.hidden = false;
 
   if (answer.correct && speech.isAutoSpeak()) {
@@ -573,7 +617,8 @@ $("retry-save").addEventListener("click", saveReview);
 
 $("next-question").addEventListener("click", () => {
   if (!result || pendingSave) return;
-  if (session) advanceReview(session, result.correct);
+  if (session?.randomGrammar) session.cursor += 1;
+  else if (session) advanceReview(session, result.correct);
   else index += 1;
   showQuestion();
   const heading = currentMode() === "dialogue" ? exercise.querySelector(".dialogue-target") : $("target");
@@ -582,7 +627,7 @@ $("next-question").addEventListener("click", () => {
     heading.focus({ preventScroll: true });
     form.scrollIntoView({ block: "nearest" });
   } else if (session) {
-    $("leave-review").focus();
+    (session.randomGrammar ? $("session-again") : $("leave-review")).focus();
   }
 });
 
@@ -599,6 +644,47 @@ function focusedReview(catalog, keys, label, preparedQueue) {
   showReview({ queue }, catalog, label);
   return true;
 }
+
+async function startRandomGrammar(links, count, label, register = selectedScope().register, repeat = false) {
+  if (repeat ? (!session?.randomGrammar || reviewEntry() || startingReview) : !canStartFocusedReview()) return false;
+  const currentPack = pack;
+  const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+  startingReview = true;
+  updateNavigation();
+  try {
+    const progress = await readGrammarProgress().catch(() => cards);
+    if (pack !== currentPack) return false;
+    cards = progress;
+    const queue = randomGrammarQueue(links, cards, { count, register, recentItemIds });
+    if (!queue.length) {
+      $("review-status").textContent = "这组语法暂时没有可练的题。";
+      return false;
+    }
+    if (!repeat && result) index += 1;
+    practiceTouched = true;
+    showReview({ queue, randomGrammar: { links, count, label, register } }, null, label);
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+$("random-grammar").addEventListener("click", async () => {
+  const { levels, register } = selectedScope();
+  if (!levels.size) {
+    $("review-status").textContent = "请先选一个级别。";
+    return;
+  }
+  const links = pack.grammarLinks.filter(({ card }) => levels.has(card.level));
+  if (await startRandomGrammar(links, 10, "随机语法", register)) $("leave-review").focus({ preventScroll: true });
+});
+
+$("session-again").addEventListener("click", async () => {
+  if (!session?.randomGrammar) return;
+  const { links, count, label, register } = session.randomGrammar;
+  if (await startRandomGrammar(links, count, label, register, true)) $("leave-review").focus({ preventScroll: true });
+});
 
 $("start-review").addEventListener("click", async () => {
   if (startingReview || pendingSave || !pack || loadingTrack || failedTrack) return;
@@ -670,7 +756,7 @@ document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
   if (result) {
     if (event.key === "Enter" && !pendingSave && !$("next-question").hidden) {
-      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], #feedback button, header button")) {
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], button")) {
         return;
       }
       event.preventDefault();
@@ -681,7 +767,8 @@ document.addEventListener("keydown", (event) => {
   if (!mounted) return;
   if (event.target instanceof Element) {
     if (event.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (event.key === "Enter" && event.target.closest("button") && !exercise.contains(event.target)) return;
+    const control = event.target.closest("button");
+    if (event.key === "Enter" && control && (!exercise.contains(control) || control.dataset.action === "grammar")) return;
   }
   mounted.keyboard(event);
   if (!event.defaultPrevented && currentMode() === "dialogue" && event.key === "Enter"
@@ -1037,11 +1124,13 @@ setupLibrary({
 });
 
 const canStartFocusedReview = () => !session && !pendingSave && !startingReview && !loadingTrack && !failedTrack;
+const readGrammarProgress = async () => new Map((await storage.getSrsCards()).map((card) => [card.card_key, card]));
 const grammar = setupGrammar({
   el, button, japanese, speakButton: makeSpeakButton,
   links: () => pack?.grammarLinks || [],
-  getProgress: async () => new Map((await storage.getSrsCards()).map((card) => [card.card_key, card])),
+  getProgress: readGrammarProgress,
   canStart: canStartFocusedReview,
+  startRandom: startRandomGrammar,
   startPractice({ catalog }, progress) {
     if (!canStartFocusedReview()) return false;
     if (progress) cards = progress;

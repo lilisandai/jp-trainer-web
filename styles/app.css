@@ -404,6 +404,33 @@
 .feedback[data-correct="false"] h2 { color: var(--err); }
 .feedback-hint { margin-top: 6px; color: var(--ink-secondary); }
 .feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.prompt-grammar-hints, .feedback-extra-grammar, .feedback-main-grammar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+.prompt-grammar-hints { margin-block: var(--space-1); }
+.feedback-main-grammar {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  background: var(--accent-soft);
+  border-radius: var(--radius-md);
+}
+.feedback-extra-grammar { margin-top: var(--space-2); }
+.grammar-chip {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-family: var(--font-jp);
+  font-size: inherit;
+}
+.grammar-chip, .feedback-main-grammar .btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .feedback-sentence { font-size: 1.18rem; }
 .pair-compare {
   margin-top: 10px;
@@ -560,6 +587,9 @@
 .grammar-mastery[data-status="已掌握"] { color: var(--ok); }
 .grammar-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .grammar-toolbar .btn { padding-inline: var(--space-2); }
+.grammar-result-row { justify-content: space-between; margin-block: var(--space-2); }
+.grammar-result-row p { margin: 0; }
+#grammar-dialog .dialog-header { flex-wrap: wrap; }
 #grammar-detail { overflow-wrap: anywhere; line-height: 1.45; }
 #grammar-detail h3 { margin: 0; }
 #grammar-detail p { margin-block: 4px; }
@@ -579,10 +609,22 @@
   vertical-align: top;
 }
 .grammar-contrast th { width: 29%; }
+.grammar-contrast .grammar-contrast-link {
+  min-inline-size: var(--touch-min);
+  max-width: 100%;
+  padding-inline: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .grammar-example { margin-block: var(--space-1); }
 .grammar-example-head .register-label { margin-inline-end: auto; }
 .grammar-example > .jp-text { display: block; font-size: 1.15rem; }
-.grammar-start { width: 100%; margin-top: var(--space-2); }
+.grammar-detail-actions { margin-top: var(--space-2); }
+.grammar-detail-actions .btn { flex: 1 1 auto; }
 
 @media (max-width: 570px) {
   .shell { width: calc(100% - 24px); }
@@ -591,6 +633,12 @@
   .brand-mark { width: 30px; height: 32px; font-size: 1rem; }
   .utilities .tool-button { padding-inline: 9px; }
   .workspace { padding-top: 17px; }
+  .review-strip { gap: var(--space-2); }
+  #review-status {
+    order: 1;
+    flex: 0 0 100%;
+    min-block-size: 1.6em;
+  }
   .filters { gap: 8px; margin-block: 12px 14px; }
   .filter-group legend { float: none; line-height: 1.5; margin: 0 0 4px; }
   .pill span { padding-inline: 8px; }

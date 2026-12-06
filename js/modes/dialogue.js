@@ -1,5 +1,5 @@
 export function mountDialogue(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, speakButton } = ui;
+  const { el, button, japanese, shuffle, changed, speakButton, promptGrammar } = ui;
   const choices = item.rounds.map((round) => shuffle([round.answer, ...round.distractors]));
   const answers = [];
   let turn = 0;
@@ -17,7 +17,13 @@ export function mountDialogue(root, item, ui) {
     promptRow.append(question);
     if (speakButton) promptRow.append(speakButton(() => round.prompt.jp, "朗读对方说的话"));
     const target = el("h2", "dialogue-target", round.target_zh);
-    area.append(promptRow, el("p", "dialogue-meaning", round.prompt.zh), target);
+    area.append(promptRow, el("p", "dialogue-meaning", round.prompt.zh));
+    if (promptGrammar) {
+      const hints = el("div", "prompt-grammar-hints");
+      promptGrammar(hints, round.prompt.jp, round.answer.text);
+      area.append(hints);
+    }
+    area.append(target);
     const options = el("div", "dialogue-options");
     options.setAttribute("role", "group");
     options.setAttribute("aria-label", "接话选项");

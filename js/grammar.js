@@ -3,6 +3,8 @@ import { makeCatalog, particleTag } from "./srs.js";
 const PAGE_SIZE = 8;
 const normalize = (text) => text.normalize("NFKC").toLowerCase();
 const mastered = (card) => card.repetitions >= 3 && card.interval_days >= 7;
+const surfaceMatchers = new WeakMap();
+const grammarPriority = ["需加强", "未练", "练习中", "已掌握"];
 
 function itemTags(item) {
   return new Set([
@@ -36,12 +38,12 @@ export function linkGrammar(cards, items, lexemes) {
   });
 }
 
-export function relatedGrammar(links, item, category) {
+export function relatedGrammar(links, item, category, { limit = 2 } = {}) {
   if (category === "dialogue") {
     return links.map(({ card }) => card)
       .filter((card) => card.level === item.level
         && card.dialogue_tags?.some((tag) => item.grammar_tags.includes(tag)))
-      .slice(0, 2);
+      .slice(0, limit);
   }
   const actual = itemTags(item);
   const slotTags = (item.particle_slots || []).map((slot, index) => particleTag(item, slot, index));
@@ -57,8 +59,64 @@ export function relatedGrammar(links, item, category) {
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 2)
+    .slice(0, limit)
     .map(({ card }) => card);
+}
+
+export function detectSurfaceGrammar(links, text, { excludeIds = [], limit = 4 } = {}) {
+  const sentence = text?.normalize("NFKC").trim();
+  if (!sentence || limit <= 0) return [];
+  const excluded = new Set(excludeIds);
+  const matches = new Map();
+  for (const { card } of links) {
+    if (excluded.has(card.id) || !card.surface_patterns?.length) continue;
+    if (!surfaceMatchers.has(card)) {
+      surfaceMatchers.set(card, card.surface_patterns.map((pattern) => new RegExp(pattern, "gu")));
+    }
+    for (const pattern of surfaceMatchers.get(card)) {
+      for (const match of sentence.matchAll(pattern)) {
+        if (!match[0]) continue;
+        const length = match[0].length;
+        const previous = matches.get(card.id);
+        if (!previous || length > previous.length || (length === previous.length && match.index < previous.index)) {
+          matches.set(card.id, { card, length, index: match.index });
+        }
+      }
+    }
+  }
+  return [...matches.values()].sort((a, b) => b.length - a.length || a.index - b.index)
+    .slice(0, limit).map(({ card }) => card);
+}
+
+function contrastKeys(title) {
+  return normalize(title).replace(/[〜～\s]/gu, "").replace(/\([^()]*\)/gu, "").split(/[/・]/u);
+}
+
+const contrastAliases = new Map([
+  ["てもいいですか", "てもいい"],
+  ["たばかりだ", "ばかり"],
+  ["たところ", "ところだ"],
+  ["ことになっている", "ことになる"],
+  ["とたんに", "たとたんに"],
+]);
+
+function contrastLink(links, current, { other, diff }) {
+  const exact = normalize(other).replace(/[〜～\s]/gu, "");
+  const word = contrastKeys(other)[0];
+  const key = contrastAliases.get(word) || word;
+  const matches = links.filter(({ card }) => card.id !== current.id && contrastKeys(card.title).includes(key));
+  const precise = matches.filter(({ card }) => normalize(card.title).replace(/[〜～\s]/gu, "") === exact);
+  const qualified = matches.filter(({ card }) => {
+    const meaning = normalize(card.title).match(/\(([^()]+)\)/u)?.[1];
+    return meaning && normalize(diff).includes(meaning);
+  });
+  const candidates = precise.length ? precise : qualified.length === 1 ? qualified : matches;
+  if (!candidates.length) return null;
+  const nearby = candidates.filter(({ card }) => card.level === current.level);
+  if (nearby.length) return nearby.length === 1 ? nearby[0] : null;
+  // An unqualified particle can refer to several genuinely different cards.
+  const titles = new Set(candidates.map(({ card }) => card.title));
+  return titles.size === 1 ? candidates[0] : null;
 }
 
 export function grammarStatus(mastery, progress, now = Date.now()) {
@@ -69,6 +127,46 @@ export function grammarStatus(mastery, progress, now = Date.now()) {
     || (!mastered(card) && Date.parse(card.due_at) <= now))) return "需加强";
   if (practiced.length === cards.length && practiced.every(mastered)) return "已掌握";
   return "练习中";
+}
+
+export function randomGrammarQueue(links, progress, { count = 10, register = "all", recentItemIds = new Set() } = {}) {
+  const buckets = links.map(({ card, mastery, catalog }) => ({
+    id: card.id,
+    priority: grammarPriority.indexOf(grammarStatus(mastery, progress)),
+    entries: [...catalog.values()].flat(),
+    used: 0,
+    tie: Math.random(),
+  }));
+  const usedItems = new Set();
+  const queue = [];
+  const modeOrder = ["particles", "particles", "assembly", "particles", "conjugation"];
+  while (queue.length < count) {
+    const previous = queue.at(-1)?.grammarId;
+    const candidates = [];
+    for (const bucket of buckets) {
+      if (bucket.id === previous) continue;
+      const available = bucket.entries.filter(({ item }) => !usedItems.has(item.id));
+      if (!available.length) continue;
+      const fresh = available.filter(({ item }) => !recentItemIds.has(item.id));
+      const pool = fresh.length ? fresh : available;
+      const preferred = register === "all" ? pool : pool.filter(({ item }) => item.register === register);
+      candidates.push({ bucket, pool: preferred.length ? preferred : pool, fresh: fresh.length > 0 });
+    }
+    candidates.sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.bucket.used - b.bucket.used
+      || a.bucket.priority - b.bucket.priority || a.bucket.tie - b.bucket.tie);
+    const next = candidates[0];
+    if (!next) break;
+    const { bucket, pool } = next;
+    const mode = modeOrder[queue.length % modeOrder.length];
+    const preferred = pool.filter((entry) => entry.mode === mode);
+    const particles = pool.filter((entry) => entry.mode === "particles");
+    const choices = preferred.length ? preferred : particles.length ? particles : pool;
+    const entry = choices[Math.floor(Math.random() * choices.length)];
+    queue.push({ ...entry, grammarId: bucket.id });
+    usedItems.add(entry.item.id);
+    bucket.used += 1;
+  }
+  return queue;
 }
 
 export function grammarQueue(catalog, progress) {
@@ -99,12 +197,16 @@ export function grammarQueue(catalog, progress) {
   return queue;
 }
 
-export function setupGrammar({ el, button, japanese, speakButton, links, getProgress, canStart, startPractice }) {
+export function setupGrammar({
+  el, button, japanese, speakButton, links, getProgress, canStart, startPractice, startRandom,
+}) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("grammar-dialog");
   const browser = $("grammar-browser");
   const detail = $("grammar-detail");
   const back = $("grammar-back");
+  const previous = $("grammar-previous-card");
+  const randomFiltered = $("grammar-random-filtered");
   const list = $("grammar-list");
   const search = $("grammar-search");
   const level = $("grammar-level");
@@ -118,6 +220,14 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
   let page = 0;
   let request = 0;
   let source;
+  let filtered = [];
+  const history = [];
+
+  async function launchRandom(entries, count, label) {
+    if (!await startRandom(entries, count, label)) return;
+    dialog.close();
+    $("leave-review").focus({ preventScroll: true });
+  }
 
   function badge(mastery) {
     const value = progress ? grammarStatus(mastery, progress) : "—";
@@ -132,6 +242,8 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
       (!level.value || card.level === level.value) && (!category.value || card.category === category.value)
       && (!status.value || (progress && grammarStatus(mastery, progress) === status.value))
       && tokens.every((token) => terms.includes(token)));
+    filtered = matches.filter(({ catalog }) => catalog.size);
+    randomFiltered.disabled = !canStart() || !filtered.length;
     const pages = Math.ceil(matches.length / PAGE_SIZE);
     page = Math.max(0, Math.min(page, pages - 1));
     $("grammar-results").textContent = matches.length ? `符合条件 ${matches.length} 张` : "当前筛选没有匹配的语法卡。";
@@ -158,6 +270,7 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
     const { card, mastery } = entry;
     browser.hidden = true;
     back.hidden = false;
+    previous.hidden = !history.length;
     detail.hidden = false;
     detail.dataset.grammarId = card.id;
     const meta = el("p", "grammar-meta", `${card.level} · ${card.category_label}`);
@@ -167,8 +280,22 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
     const table = el("table", "grammar-contrast");
     table.createCaption().textContent = "易混对比";
     const tbody = table.createTBody();
+    const comparisons = new Map();
     for (const { other, diff } of card.contrast) {
-      const label = el("th", "", other);
+      const label = el("th");
+      const target = contrastLink(links(), card, { other, diff });
+      if (target) {
+        comparisons.set(target.card.id, target);
+        const open = button(other, "btn grammar-contrast-link");
+        open.dataset.grammarId = target.card.id;
+        open.addEventListener("click", () => {
+          history.push(entry);
+          showDetail(target);
+        });
+        label.append(open);
+      } else {
+        label.textContent = other;
+      }
       label.scope = "row";
       tbody.insertRow().append(label, el("td", "", diff));
     }
@@ -197,14 +324,24 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
       el("p", "grammar-connection", `接续 · ${card.connection}`),
       ...card.nuance.map((text) => el("p", "", text)), table, ...examples);
     if (sharedTranslation) detail.append(el("p", "", sharedTranslation));
-    detail.append(practice);
+    const actions = el("div", "grammar-toolbar grammar-detail-actions");
+    actions.append(practice);
+    if (comparisons.size) {
+      const random = button("随机练这组易混", "btn grammar-random-contrast");
+      random.disabled = !canStart();
+      random.addEventListener("click", () => void launchRandom([entry, ...comparisons.values()], 6, "易混专项"));
+      actions.append(random);
+    }
+    detail.append(actions);
     title.focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
 
   function showBrowser() {
+    history.length = 0;
     link = undefined;
     back.hidden = true;
+    previous.hidden = true;
     detail.hidden = true;
     detail.replaceChildren();
     browser.hidden = false;
@@ -234,6 +371,7 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
 
   function open(id, opener) {
     source = opener;
+    history.length = 0;
     const entry = links().find(({ card }) => card.id === id);
     error.hidden = true;
     dialog.showModal();
@@ -253,6 +391,11 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
     showBrowser();
     (list.querySelector(`[data-grammar-id="${id}"]`) || search).focus();
   });
+  previous.addEventListener("click", () => {
+    const last = history.pop();
+    if (last) showDetail(last);
+  });
+  randomFiltered.addEventListener("click", () => void launchRandom(filtered, 10, "随机语法"));
   for (const control of [search, level, category, status]) {
     control.addEventListener(control === search ? "input" : "change", () => {
       page = 0;
@@ -264,8 +407,11 @@ export function setupGrammar({ el, button, japanese, speakButton, links, getProg
   return {
     open, refresh,
     updateNavigation() {
+      randomFiltered.disabled = !canStart() || !filtered.length;
       const practice = detail.querySelector(".grammar-start");
       if (practice) practice.disabled = !canStart() || !link.catalog.size;
+      const random = detail.querySelector(".grammar-random-contrast");
+      if (random) random.disabled = !canStart();
     },
   };
 }
