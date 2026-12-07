@@ -106,6 +106,9 @@
           <button class="btn speak-inline" id="prompt-speak" type="button" aria-label="朗读情景对话" title="朗读情景对话" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6"/></svg>
           </button>
+          <button class="btn speak-inline" id="prompt-speak-slow" type="button" aria-label="慢速朗读情景对话" title="慢速朗读情景对话" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6"/></svg><span class="speak-tag">慢</span>
+          </button>
         </div>
         <p class="dialogue-meaning" id="dialogue-meaning"></p>
         <div class="prompt-grammar-hints" id="prompt-grammar-hints" hidden></div>
@@ -160,6 +163,10 @@
       <button class="btn dialog-close" type="button" data-close aria-label="关闭日语朗读">关闭</button>
     </div>
     <p id="voice-status" class="utility-status" role="status"></p>
+    <div id="voice-picker-row" class="voice-picker" hidden>
+      <label for="voice-select">日语声线</label>
+      <select id="voice-select"></select>
+    </div>
     <div class="voice-actions">
       <button class="btn btn-primary" id="voice-normal" type="button">常速读</button>
       <button class="btn" id="voice-slow" type="button">慢速读</button>

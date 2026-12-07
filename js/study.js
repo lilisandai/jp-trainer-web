@@ -71,26 +71,63 @@ export function setupLibrary({ items, startPractice, el, button }) {
       const meta = [item.level, register, label, ...(item.textbook_tags || [])];
       summary.append(el("small", "", meta.join(" · ")), el("strong", "", item.scenario),
         el("span", "", item.target_zh || item.rounds[0].target_zh));
-      const open = button("练这题");
-      open.setAttribute("aria-label", `练这题：${item.level} ${item.scenario}（${register}）`);
-      open.addEventListener("click", () => {
-        if (startPractice(item)) {
-          dialog.close();
-          $("leave-review").focus({ preventScroll: true });
+      const actions = el("div", "library-actions");
+      const launch = (modeName, text, aria) => {
+        const control = button(text, modeName ? "btn library-mode-btn" : "btn");
+        if (modeName) control.dataset.libraryMode = modeName;
+        control.setAttribute("aria-label", aria);
+        control.addEventListener("click", () => {
+          if (startPractice(item, modeName)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        return control;
+      };
+      actions.append(launch("", "练这题", `练这题：${item.level} ${item.scenario}（${register}）`));
+      if (kind === "sentence") {
+        if (item.particle_slots?.length) {
+          actions.append(launch("particles", "助词", `按助词卡扣练：${item.level} ${item.scenario}（${register}）`));
         }
-      });
+        if (item.verb_slot) {
+          actions.append(launch("conjugation", "活用", `按动词活用练：${item.level} ${item.scenario}（${register}）`));
+        }
+      }
       const row = el("li");
-      row.append(summary, open);
+      row.append(summary, actions);
       return row;
     });
     $("library-list").replaceChildren(...rows);
+  }
+
+  function itemReadings(item) {
+    const out = [];
+    for (const block of item.blocks || []) {
+      if (block.ruby) out.push(block.ruby);
+      for (const part of block.parts || []) {
+        if (part.ruby) out.push(part.ruby);
+      }
+    }
+    if (item.dialogue_prompt) {
+      out.push(item.dialogue_prompt.jp, item.dialogue_prompt.zh);
+      for (const part of item.dialogue_prompt.parts || []) {
+        if (part.ruby) out.push(part.ruby);
+      }
+    }
+    for (const round of item.rounds || []) {
+      out.push(round.prompt?.jp, round.prompt?.zh, round.target_zh);
+      for (const part of round.prompt?.parts || []) {
+        if (part.ruby) out.push(part.ruby);
+      }
+    }
+    return out;
   }
 
   $("library-open").addEventListener("click", () => {
     entries = items().map((item) => ({
       item, kind: item.rounds ? "dialogue" : "sentence",
       terms: normalize([item.scenario, item.target_zh, item.target_jp, ...(item.textbook_tags || []),
-        ...(item.rounds || []).map((round) => round.target_zh)].filter(Boolean).join(" ")),
+        ...itemReadings(item)].filter(Boolean).join(" ")),
     }));
     const sentenceCount = entries.filter(({ kind }) => kind === "sentence").length;
     $("library-total").textContent = `${sentenceCount} 道情景题 · ${entries.length - sentenceCount} 套情景对话`;

@@ -244,7 +244,7 @@ function makeSpeakButton(getTextFn, label = "朗读", rate = 1) {
   node.addEventListener("click", () => {
     const text = getTextFn();
     if (!text) return;
-    if (!speech.speak(text, rate)) {
+    if (!speech.speak(text, rate, { sourceButton: node })) {
       speech.refresh();
       $("tts-dialog").showModal();
     }
@@ -541,6 +541,7 @@ function showQuestion() {
   $("dialogue-row").hidden = hideDialogue;
   $("dialogue").hidden = hideDialogue;
   $("prompt-speak").hidden = hideDialogue;
+  $("prompt-speak-slow").hidden = hideDialogue;
   $("dialogue-meaning").hidden = hideDialogue;
   if (activeMode !== "dialogue") {
     const prompt = current.dialogue_prompt;
@@ -1125,6 +1126,10 @@ function loadPreferences({ remount = false } = {}) {
     if (typeof saved === "boolean") speech.setAutoSpeak(saved);
   }).catch(() => {});
 
+  void storage.getMeta("tts_voice_name").then((saved) => {
+    if (typeof saved === "string") speech.setPreferredVoice(saved);
+  }).catch(() => {});
+
   const request = ++submodePreferenceRequest;
   const signal = timeoutSignal(1500);
   return Promise.allSettled([
@@ -1180,16 +1185,29 @@ function readingText() {
 const speech = setupSpeech({
   dialog: $("tts-dialog"), open: $("tts-open"), status: $("voice-status"),
   normal: $("voice-normal"), slow: $("voice-slow"), test: $("voice-test"),
-  autoToggle: $("voice-auto"), getText: readingText,
+  autoToggle: $("voice-auto"), voiceRow: $("voice-picker-row"), voiceSelect: $("voice-select"),
+  getText: readingText,
   onAutoChange(enabled) {
     void storage.setMeta("tts_auto_speak", enabled).catch(() => {});
   },
+  onVoiceNameChange(name) {
+    void storage.setMeta("tts_voice_name", name).catch(() => {});
+  },
 });
 
-$("prompt-speak").addEventListener("click", () => {
+$("prompt-speak").addEventListener("click", (event) => {
   const text = current?.dialogue_prompt?.jp;
   if (!text) return;
-  if (!speech.speak(text, 1)) {
+  if (!speech.speak(text, 1, { sourceButton: event.currentTarget })) {
+    speech.refresh();
+    $("tts-dialog").showModal();
+  }
+});
+
+$("prompt-speak-slow").addEventListener("click", (event) => {
+  const text = current?.dialogue_prompt?.jp;
+  if (!text) return;
+  if (!speech.speak(text, 0.72, { sourceButton: event.currentTarget })) {
     speech.refresh();
     $("tts-dialog").showModal();
   }
@@ -1491,13 +1509,21 @@ async function loadPack(preferencesReady) {
 
 setupLibrary({
   el, button, items: () => [...pack.items, ...pack.dialogues],
-  startPractice(item) {
+  startPractice(item, preferredMode = "") {
     if (!canStartFocusedReview()) return false;
     if (result) advancePractice();
     practiceTouched = true;
     const catalog = makeCatalog(item.rounds ? [] : [item], item.rounds ? [item] : [], new Set([item.level]), "all",
       { lexemes: pack.lexemes });
-    return focusedReview(catalog, [...catalog.keys()].slice(0, 1), "题库练习");
+    let keys = [...catalog.keys()].slice(0, 1);
+    if (preferredMode === "particles") {
+      const found = [...catalog.entries()].find(([, [entry]]) => entry.category === "particle")?.[0];
+      if (found) keys = [found];
+    } else if (preferredMode === "conjugation") {
+      const found = [...catalog.entries()].find(([, [entry]]) => entry.category === "conjugation" && !entry.legacy)?.[0];
+      if (found) keys = [found];
+    }
+    return focusedReview(catalog, keys, "题库练习");
   },
 });
 

@@ -1,11 +1,19 @@
 const PREFERRED_VOICE_RE = /nanami|keita|natural|neural|google|kyoko|o-ren|haruka|ayumi|ichiro/i;
 const VOICE_ERRORS = new Set(["network", "synthesis-unavailable", "synthesis-failed", "voice-unavailable", "language-unavailable"]);
 
-function pickJapaneseVoice({ localOnly = !navigator.onLine } = {}) {
+function japaneseVoices() {
   const voices = window.speechSynthesis?.getVoices() || [];
-  const japanese = voices.filter((voice) => /^ja(?:-|_|$)/i.test(voice.lang));
+  return voices.filter((voice) => /^ja(?:-|_|$)/i.test(voice.lang));
+}
+
+function pickJapaneseVoice({ localOnly = !navigator.onLine, preferredName = "" } = {}) {
+  const japanese = japaneseVoices();
   const local = japanese.filter((voice) => voice.localService);
   const pool = localOnly ? local : japanese;
+  if (preferredName) {
+    const chosen = pool.find((voice) => voice.name === preferredName);
+    if (chosen) return chosen;
+  }
   return pool.find((voice) => PREFERRED_VOICE_RE.test(voice.name || ""))
     || local[0] || pool[0] || null;
 }
@@ -21,20 +29,46 @@ function missingVoiceMessage() {
   return message + "请在设备的朗读设置中添加日语声音。";
 }
 
-export function setupSpeech({ dialog, open, status, normal, slow, test, autoToggle, getText, onAutoChange }) {
+export function setupSpeech({
+  dialog, open, status, normal, slow, test, autoToggle, voiceRow, voiceSelect, getText, onAutoChange, onVoiceNameChange,
+}) {
   const synth = window.speechSynthesis;
   const supported = Boolean(synth && window.SpeechSynthesisUtterance);
   const listeners = new Set();
   let utterance;
+  let activeButton = null;
   let autoSpeak = false;
+  let preferredVoiceName = "";
+
+  function clearSpeaking() {
+    if (activeButton) {
+      delete activeButton.dataset.speaking;
+      activeButton = null;
+    }
+  }
+
+  function populateVoices() {
+    if (!voiceRow || !voiceSelect) return;
+    const voices = supported ? japaneseVoices() : [];
+    voiceRow.hidden = voices.length < 2;
+    if (voiceRow.hidden) return;
+    const options = [new Option("默认推荐（自动选择）", "")];
+    for (const voice of voices) {
+      const tag = voice.localService ? "本机" : "在线";
+      options.push(new Option(`${voice.name || "日语语音"}（${tag}）`, voice.name || ""));
+    }
+    voiceSelect.replaceChildren(...options);
+    voiceSelect.value = voices.some((v) => v.name === preferredVoiceName) ? preferredVoiceName : "";
+  }
 
   function notify() {
-    const voice = supported ? pickJapaneseVoice() : null;
+    const voice = supported ? pickJapaneseVoice({ preferredName: preferredVoiceName }) : null;
     for (const callback of listeners) callback(Boolean(voice));
     return voice;
   }
 
   function refresh() {
+    populateVoices();
     const voice = notify();
     const hasText = Boolean(getText());
     normal.disabled = !voice || !hasText;
@@ -54,9 +88,10 @@ export function setupSpeech({ dialog, open, status, normal, slow, test, autoTogg
     return voice;
   }
 
-  function speak(text, rate = 1, { interactive = true } = {}) {
+  function speak(text, rate = 1, { interactive = true, sourceButton = null } = {}) {
     const voice = refresh();
     if (!voice || !text) return false;
+    clearSpeaking();
     synth.cancel();
 
     function play(selected) {
@@ -64,15 +99,23 @@ export function setupSpeech({ dialog, open, status, normal, slow, test, autoTogg
       current.lang = "ja-JP";
       current.voice = selected;
       current.rate = rate;
+      if (sourceButton) {
+        activeButton = sourceButton;
+        sourceButton.dataset.speaking = "true";
+      }
+      current.addEventListener("end", () => {
+        if (utterance === current) clearSpeaking();
+      });
       current.addEventListener("error", (event) => {
         if (utterance !== current || event.error === "canceled" || event.error === "interrupted") return;
         const local = !selected.localService && VOICE_ERRORS.has(event.error)
-          ? pickJapaneseVoice({ localOnly: true }) : null;
+          ? pickJapaneseVoice({ localOnly: true, preferredName: preferredVoiceName }) : null;
         if (local) {
           status.textContent = "正在改用本机日语声音。";
           play(local);
           return;
         }
+        clearSpeaking();
         status.textContent = !selected.localService && VOICE_ERRORS.has(event.error)
           ? "在线朗读失败。" + missingVoiceMessage()
           : "这次未能朗读。请检查媒体音量，然后点「试音」重试。";
@@ -86,6 +129,14 @@ export function setupSpeech({ dialog, open, status, normal, slow, test, autoTogg
     return true;
   }
 
+  if (voiceSelect) {
+    voiceSelect.addEventListener("change", () => {
+      preferredVoiceName = voiceSelect.value;
+      onVoiceNameChange?.(preferredVoiceName);
+      refresh();
+    });
+  }
+
   if (autoToggle) {
     autoToggle.addEventListener("change", () => {
       autoSpeak = autoToggle.checked;
@@ -94,9 +145,9 @@ export function setupSpeech({ dialog, open, status, normal, slow, test, autoTogg
   }
 
   open.addEventListener("click", () => { refresh(); dialog.showModal(); });
-  normal.addEventListener("click", () => speak(getText(), 1));
-  slow.addEventListener("click", () => speak(getText(), 0.72));
-  test.addEventListener("click", () => speak("こんにちは。日本語を練習しましょう。", 1));
+  normal.addEventListener("click", () => speak(getText(), 1, { sourceButton: normal }));
+  slow.addEventListener("click", () => speak(getText(), 0.72, { sourceButton: slow }));
+  test.addEventListener("click", () => speak("こんにちは。日本語を練習しましょう。", 1, { sourceButton: test }));
   synth?.addEventListener("voiceschanged", () => {
     if (dialog.open) refresh();
     else notify();
@@ -105,15 +156,19 @@ export function setupSpeech({ dialog, open, status, normal, slow, test, autoTogg
   return {
     speak,
     refresh,
-    hasVoice: () => Boolean(supported && pickJapaneseVoice()),
+    hasVoice: () => Boolean(supported && pickJapaneseVoice({ preferredName: preferredVoiceName })),
     isAutoSpeak: () => autoSpeak,
     setAutoSpeak(enabled) {
       autoSpeak = Boolean(enabled);
       if (autoToggle) autoToggle.checked = autoSpeak;
     },
+    setPreferredVoice(name) {
+      preferredVoiceName = typeof name === "string" ? name : "";
+      if (dialog.open) refresh();
+    },
     onVoiceChange(callback) {
       listeners.add(callback);
-      callback(Boolean(supported && pickJapaneseVoice()));
+      callback(Boolean(supported && pickJapaneseVoice({ preferredName: preferredVoiceName })));
       return () => listeners.delete(callback);
     },
   };

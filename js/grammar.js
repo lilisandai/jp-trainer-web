@@ -270,6 +270,25 @@ export function setupGrammar({
     return node;
   }
 
+  function scheduleNote(mastery) {
+    if (!progress) return "";
+    const practiced = [...mastery].map(([key, fallback]) => progress.get(key) || progress.get(fallback)).filter(Boolean);
+    if (!practiced.length) return "";
+    const now = Date.now();
+    const earliest = Math.min(...practiced.map((card) => Date.parse(card.due_at) || Infinity));
+    if (!Number.isFinite(earliest)) return "";
+    if (earliest <= now) return "已到期";
+    const days = Math.max(1, Math.ceil((earliest - now) / (24 * 60 * 60 * 1000)));
+    return `${days} 天后复习`;
+  }
+
+  function scheduleBadge(mastery) {
+    const note = scheduleNote(mastery);
+    const node = el("span", "grammar-schedule", note ? `· ${note}` : "");
+    node.hidden = !note;
+    return node;
+  }
+
   function renderList() {
     const tokens = normalize(search.value).trim().split(/\s+/).filter(Boolean);
     const matches = links().filter(({ card, mastery, terms }) =>
@@ -280,7 +299,17 @@ export function setupGrammar({
     randomFiltered.disabled = !canStart() || !filtered.length;
     const pages = Math.ceil(matches.length / PAGE_SIZE);
     page = Math.max(0, Math.min(page, pages - 1));
-    $("grammar-results").textContent = matches.length ? `符合条件 ${matches.length} 张` : "当前筛选没有匹配的语法卡。";
+    let summary = matches.length ? `符合条件 ${matches.length} 张` : "当前筛选没有匹配的语法卡。";
+    if (matches.length && progress) {
+      const counts = { 已掌握: 0, 需加强: 0, 练习中: 0 };
+      for (const { mastery } of matches) {
+        const s = grammarStatus(mastery, progress);
+        if (Object.hasOwn(counts, s)) counts[s] += 1;
+      }
+      const bits = Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`);
+      if (bits.length) summary += ` · ${bits.join(" / ")}`;
+    }
+    $("grammar-results").textContent = summary;
     $("grammar-pages").hidden = pages < 2;
     $("grammar-page").textContent = `第 ${page + 1} / ${pages} 页`;
     prev.disabled = page === 0;
@@ -307,8 +336,10 @@ export function setupGrammar({
     previous.hidden = !history.length;
     detail.hidden = false;
     detail.dataset.grammarId = card.id;
+    const linkedCount = new Set([...entry.catalog.values()].flat().map(({ item }) => item.id)).size;
     const meta = el("p", "grammar-meta", `${card.level} · ${card.category_label}`);
-    meta.append(" · ", badge(mastery));
+    meta.append(" · ", badge(mastery), " ", scheduleBadge(mastery));
+    if (linkedCount) meta.append(" ", el("span", "grammar-count", `· ${linkedCount} 句`));
     const title = el("h3", "", card.title);
     title.tabIndex = -1;
     const table = el("table", "grammar-contrast");
@@ -393,6 +424,7 @@ export function setupGrammar({
       error.hidden = true;
       if (link) {
         detail.querySelector(".grammar-mastery").replaceWith(badge(link.mastery));
+        detail.querySelector(".grammar-schedule")?.replaceWith(scheduleBadge(link.mastery));
       } else {
         const focused = document.activeElement?.dataset.grammarId;
         renderList();

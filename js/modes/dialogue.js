@@ -15,7 +15,12 @@ export function mountDialogue(root, item, ui) {
     const question = el("p", "dialogue jp-text");
     question.append(japanese({ text: round.prompt.jp, ruby: round.prompt.ruby, parts: round.prompt.parts }));
     promptRow.append(question);
-    if (speakButton) promptRow.append(speakButton(() => round.prompt.jp, "朗读对方说的话"));
+    if (speakButton) {
+      promptRow.append(
+        speakButton(() => round.prompt.jp, "朗读对方说的话", 1),
+        speakButton(() => round.prompt.jp, "慢速朗读对方说的话", 0.72),
+      );
+    }
     const target = el("h2", "dialogue-target", round.target_zh);
     area.append(promptRow, el("p", "dialogue-meaning", round.prompt.zh));
     if (promptGrammar) {
@@ -80,7 +85,12 @@ export function mountDialogue(root, item, ui) {
         if (correct) reply.append(el("span", "", "接对了："));
         reply.append(japanese(round.answer));
         row.append(reply);
-        if (speakButton) row.append(speakButton(() => round.answer.text, correct ? "朗读这句接话" : "朗读标准接话"));
+        if (speakButton) {
+          row.append(
+            speakButton(() => round.answer.text, correct ? "朗读这句接话" : "朗读标准接话", 1),
+            speakButton(() => round.answer.text, correct ? "慢速朗读这句接话" : "慢速朗读标准接话", 0.72),
+          );
+        }
         feedback.append(row);
         if (!correct) feedback.append(el("p", "", selected.feedback));
         area.append(feedback);
