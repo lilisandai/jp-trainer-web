@@ -245,6 +245,10 @@ function autoSpeak(text) {
 }
 
 function showSubmodes() {
+  const registerFilter = $("register-filter");
+  if (registerFilter) {
+    registerFilter.hidden = Boolean(session) || (mode === "conjugation" && (verbVariant === "rapid" || verbVariant === "classify"));
+  }
   const submodes = $("submodes");
   submodes.replaceChildren();
   submodes.hidden = Boolean(session) || (mode !== "particles" && mode !== "conjugation");
@@ -291,6 +295,14 @@ function showSubmodes() {
     const row = el("div", "verb-mode-row");
     group(row, "练习方式", [["sentence", "句中活用"], ["classify", "动词分类"], ["rapid", "独立速刷"]], verbVariant,
       (value) => { verbVariant = value; }, true);
+    if (verbVariant !== "classify") {
+      group(row, "作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
+        (value) => {
+          inputMode = value;
+          inputModeTouched = true;
+          inputModeWrites = inputModeWrites.then(() => storage.setMeta("verb_input_mode", value)).catch(() => {});
+        }, false, "pills verb-input-group");
+    }
     const guide = button("变形速查");
     guide.id = "verb-guide-open";
     guide.setAttribute("aria-haspopup", "dialog");
@@ -301,12 +313,6 @@ function showSubmodes() {
     row.append(guide);
     submodes.append(row);
     if (verbVariant === "classify") return;
-    group(submodes, "作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
-      (value) => {
-        inputMode = value;
-        inputModeTouched = true;
-        inputModeWrites = inputModeWrites.then(() => storage.setMeta("verb_input_mode", value)).catch(() => {});
-      });
     if (verbVariant === "rapid") {
       group(submodes, "形态聚焦", Object.entries(RAPID_FORMS).map(([key, { label }]) => [key, label]), rapidForm,
         (value) => {
@@ -478,7 +484,8 @@ function showQuestion() {
     const mainCards = hideDialogue ? [] : relatedGrammar(pack.grammarLinks, grammarItem, modes[activeMode].category,
       { limit: Infinity });
     renderPromptGrammar($("prompt-grammar-hints"), hideDialogue ? "" : prompt.jp, current.target_jp, mainCards);
-    $("target").textContent = classify ? "判断这个动词属于哪一类" : rapid ? "按提示变形" : current.target_zh;
+    $("target").textContent = classify ? "判断这个动词属于哪一类"
+      : rapid ? `请变成「${current.verb_slot.display_hint}」` : current.target_zh;
   }
 
   try {
@@ -592,11 +599,6 @@ function renderFeedback(answer) {
 
   feedback.replaceChildren(title, sentenceRow);
   if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
-  if (current.classify) {
-    feedback.hidden = false;
-    if (answer.correct) autoSpeak(answerText);
-    return;
-  }
 
   const actions = el("div", "feedback-actions");
   if (answer.details) {
@@ -609,6 +611,12 @@ function renderFeedback(answer) {
       $("details-dialog").showModal();
     });
     actions.append(open);
+  }
+  if (current.classify) {
+    if (actions.children.length) feedback.append(actions);
+    feedback.hidden = false;
+    if (answer.correct) autoSpeak(answerText);
+    return;
   }
 
   const pair = current?.pair_id ? pack?.byId.get(current.pair_id) : null;
@@ -638,7 +646,7 @@ function renderFeedback(answer) {
   if (actions.children.length) feedback.append(actions);
   const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
   const main = el("div", "feedback-main-grammar");
-  renderGrammarCards(main, "本题语法：", mainCards, "btn btn-primary");
+  renderGrammarCards(main, "本题语法：", mainCards, "btn grammar-main-chip");
   const sentences = current.rounds
     ? current.rounds.flatMap((round) => [round.prompt.jp, round.answer.text])
     : [current.dialogue_prompt?.jp, current.target_jp || answerText];
@@ -942,6 +950,15 @@ for (const input of orderInputs) {
 
 document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
+  const inEditable = event.target instanceof Element && Boolean(event.target.closest("input, textarea, select, [contenteditable]"));
+  if (!inEditable && !event.altKey && !event.ctrlKey && !event.metaKey && (event.key === "r" || event.key === "R")) {
+    const text = readingText();
+    if (text && speech.hasVoice()) {
+      event.preventDefault();
+      speech.speak(text, event.shiftKey ? 0.72 : 1, { interactive: false });
+    }
+    return;
+  }
   const enter = event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.metaKey;
   if (result) {
     if (enter && !pendingSave && !$("next-question").hidden) {

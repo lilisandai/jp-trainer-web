@@ -27,11 +27,18 @@ export function mountDialogue(root, item, ui) {
     const options = el("div", "dialogue-options");
     options.setAttribute("role", "group");
     options.setAttribute("aria-label", "接话选项");
-    for (const choice of choices[turn]) {
+    for (const [choiceIndex, choice] of choices[turn].entries()) {
       const option = button("", "btn choice");
       option.dataset.dialogueChoice = choice.text;
       option.disabled = checked;
       option.setAttribute("aria-pressed", String(choice === selected));
+      if (!checked) {
+        option.dataset.shortcut = String(choiceIndex + 1);
+      } else if (choice === round.answer) {
+        option.dataset.state = selected === choice ? "correct" : "expected";
+      } else if (choice === selected) {
+        option.dataset.state = "wrong";
+      }
       option.append(japanese(choice));
       option.addEventListener("click", () => {
         selected = choice;
@@ -112,7 +119,14 @@ export function mountDialogue(root, item, ui) {
     check() {
       answers.push(selected);
       checked = true;
-      for (const option of root.querySelectorAll("[data-dialogue-choice]")) option.disabled = true;
+      const finalRound = item.rounds[turn];
+      for (const [i, option] of [...root.querySelectorAll("[data-dialogue-choice]")].entries()) {
+        option.disabled = true;
+        delete option.dataset.shortcut;
+        const choice = choices[turn][i];
+        if (choice === finalRound.answer) option.dataset.state = selected === choice ? "correct" : "expected";
+        else if (choice === selected) option.dataset.state = "wrong";
+      }
       const mistakes = answers.flatMap((choice, index) => choice === item.rounds[index].answer ? [] : [{
         round: index + 1,
         chosen: choice.text,

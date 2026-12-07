@@ -29,6 +29,7 @@ export function mountParticles(root, item, ui) {
   const tagFor = (slot) => particleTag(item, slot, item.particle_slots.indexOf(slot));
   const options = slots.map((slot) => shuffle([slot.answer, ...slot.distractors]));
   const answers = slots.map(() => "");
+  let slotStates = [];
   let active = 0;
   let locked = false;
   const sentence = el("div", "sentence jp-text");
@@ -64,6 +65,7 @@ export function mountParticles(root, item, ui) {
       slot.dataset.particleSlot = slotIndex;
       slot.setAttribute("aria-label", `第 ${slotIndex + 1} 空，${answers[slotIndex] || "未选择"}`);
       slot.setAttribute("aria-pressed", String(active === slotIndex));
+      if (locked && slotStates[slotIndex]) slot.dataset.state = slotStates[slotIndex];
       slot.disabled = locked;
       slot.addEventListener("click", () => {
         active = slotIndex;
@@ -75,11 +77,18 @@ export function mountParticles(root, item, ui) {
     const optionRow = el("div", "choice-row");
     optionRow.setAttribute("role", "group");
     optionRow.setAttribute("aria-label", "助词选项");
-    for (const value of options[active]) {
+    for (const [optIndex, value] of options[active].entries()) {
       const option = button(value, "btn choice jp-text");
       option.lang = "ja";
       option.dataset.particle = value;
       option.setAttribute("aria-pressed", String(answers[active] === value));
+      if (!locked) {
+        option.dataset.shortcut = String(optIndex + 1);
+      } else if (value === slots[active].answer) {
+        option.dataset.state = answers[active] === value ? "correct" : "expected";
+      } else if (value === answers[active]) {
+        option.dataset.state = "wrong";
+      }
       option.disabled = locked;
       option.addEventListener("click", () => pick(value, true));
       optionRow.append(option);
@@ -115,6 +124,9 @@ export function mountParticles(root, item, ui) {
     },
     check() {
       locked = true;
+      slotStates = slots.map((slot, index) => (answers[index] === slot.answer ? "correct" : "wrong"));
+      const firstWrong = slotStates.indexOf("wrong");
+      if (firstWrong !== -1) active = firstWrong;
       const mistakes = slots.flatMap((slot, index) => {
         const actual = answers[index];
         if (actual === slot.answer) return [];

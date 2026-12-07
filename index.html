@@ -62,7 +62,7 @@
           <label class="pill"><input name="level" type="checkbox" value="N3"><span>N3</span></label>
         </div>
       </fieldset>
-      <fieldset class="filter-group">
+      <fieldset class="filter-group" id="register-filter">
         <legend>语体</legend>
         <div class="pills">
           <label class="pill"><input name="register" type="radio" value="all" checked><span>全部</span></label>
@@ -179,10 +179,10 @@
     <table class="verb-guide-table">
       <caption>怎么分一类、二类、三类？</caption>
       <tbody>
-        <tr><th scope="row">三类</th><td lang="ja">する・来る（くる）</td></tr>
+        <tr><th scope="row">三类</th><td lang="ja">する(做)・来る(くる·来)</td></tr>
         <tr><th scope="row">二类</th><td>词尾为 i/e 段 + <span lang="ja">る</span>，伪二类除外</td></tr>
-        <tr><th scope="row">一类</th><td>其余动词，含这 12 个伪二类<br>
-          <span lang="ja">帰る・入る・走る・知る・切る・減る・要る・滑る・喋る・焦る・握る・限る</span></td></tr>
+        <tr><th scope="row">一类</th><td>其余动词，含 12 个伪二类：<br>
+          <span class="verb-guide-pseudo" lang="ja"><span class="nowrap">帰る<small>(回)</small></span>・<span class="nowrap">入る<small>(进)</small></span>・<span class="nowrap">走る<small>(跑)</small></span>・<span class="nowrap">知る<small>(知)</small></span>・<span class="nowrap">切る<small>(切)</small></span>・<span class="nowrap">減る<small>(减)</small></span>・<span class="nowrap">要る<small>(要)</small></span>・<span class="nowrap">滑る<small>(滑)</small></span>・<span class="nowrap">喋る<small>(聊)</small></span>・<span class="nowrap">焦る<small>(急)</small></span>・<span class="nowrap">握る<small>(握)</small></span>・<span class="nowrap">限る<small>(限)</small></span></span></td></tr>
       </tbody>
     </table>
     <table class="verb-guide-table">
@@ -190,21 +190,21 @@
       <tbody>
         <tr><th scope="row">清音</th><td lang="ja">う・つ・る → って／った<br>く → いて／いた　す → して／した</td></tr>
         <tr><th scope="row">浊音</th><td lang="ja">む・ぶ・ぬ → んで／んだ<br>ぐ → いで／いだ</td></tr>
-        <tr><th scope="row">特例</th><td lang="ja">行く → 行って／行った</td></tr>
+        <tr><th scope="row">特例</th><td lang="ja">行く<small>(去)</small> → 行って／行った</td></tr>
       </tbody>
     </table>
     <table class="verb-guide-table">
       <caption>常用形态干嘛用？</caption>
       <tbody>
-        <tr><th scope="row" lang="ja">ます</th><td>礼貌地说 <span lang="ja">食べる → 食べます</span></td></tr>
-        <tr><th scope="row" lang="ja">ない</th><td>说「不做」 <span lang="ja">食べる → 食べない</span></td></tr>
-        <tr><th scope="row" lang="ja">て・で</th><td>接下一动作 <span lang="ja">食べる → 食べて</span></td></tr>
-        <tr><th scope="row" lang="ja">た・だ</th><td>说「做过了」 <span lang="ja">食べる → 食べた</span></td></tr>
-        <tr><th scope="row">可能</th><td>说「能做」 <span lang="ja">読む → 読める</span></td></tr>
-        <tr><th scope="row">被动</th><td>说「被怎样」 <span lang="ja">呼ぶ → 呼ばれる</span></td></tr>
-        <tr><th scope="row">使役</th><td>让别人做 <span lang="ja">読む → 読ませる</span></td></tr>
-        <tr><th scope="row">意向</th><td>说「一起做吧」 <span lang="ja">行く → 行こう</span></td></tr>
-        <tr><th scope="row">ば形</th><td>说「如果……」 <span lang="ja">行く → 行けば</span></td></tr>
+        <tr><th scope="row" lang="ja">ます</th><td>礼貌地说 <span lang="ja">食べる<small>(吃)</small> → 食べます</span></td></tr>
+        <tr><th scope="row" lang="ja">ない</th><td>说「不做」 <span lang="ja">食べる<small>(吃)</small> → 食べない</span></td></tr>
+        <tr><th scope="row" lang="ja">て・で</th><td>接下一动作 <span lang="ja">食べる<small>(吃)</small> → 食べて</span></td></tr>
+        <tr><th scope="row" lang="ja">た・だ</th><td>说「做过了」 <span lang="ja">食べる<small>(吃)</small> → 食べた</span></td></tr>
+        <tr><th scope="row">可能</th><td>说「能做」 <span lang="ja">読む<small>(读)</small> → 読める</span></td></tr>
+        <tr><th scope="row">被动</th><td>说「被怎样」 <span lang="ja">呼ぶ<small>(叫)</small> → 呼ばれる</span></td></tr>
+        <tr><th scope="row">使役</th><td>让别人做 <span lang="ja">読む<small>(读)</small> → 読ませる</span></td></tr>
+        <tr><th scope="row">意向</th><td>说「一起做吧」 <span lang="ja">行く<small>(去)</small> → 行こう</span></td></tr>
+        <tr><th scope="row">ば形</th><td>说「如果……」 <span lang="ja">行く<small>(去)</small> → 行けば</span></td></tr>
       </tbody>
     </table>
   </dialog>

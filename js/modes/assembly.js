@@ -2,6 +2,7 @@ const ROLE_LABELS = {
   subject: "主语", topic: "话题", time: "时间", place: "地点",
   object: "对象", modifier: "修饰", predicate: "谓语",
 };
+const ROLE_LEGEND_ORDER = ["topic", "subject", "time", "place", "object", "modifier", "predicate"];
 const DRAG_THRESHOLD = 6;
 const SCROLL_EDGE = 56;
 
@@ -13,6 +14,8 @@ export function mountAssembly(root, item, ui) {
     bankOrder.push(bankOrder.shift());
   }
   const slots = Array(blocks.length).fill(null);
+  const placementOrder = [];
+  let checkedStates = null;
   let selected = null;
   let neutral = Boolean(neutralHints);
   let locked = false;
@@ -30,11 +33,24 @@ export function mountAssembly(root, item, ui) {
   hints.setAttribute("aria-pressed", String(neutral));
   const bankTitle = el("h2", "", "可选语块");
   title.append(bankTitle, hints);
+  const presentRoles = new Set(blocks.map(({ role }) => role));
+  const roleLegend = el("div", "role-legend");
+  roleLegend.setAttribute("aria-hidden", "true");
+  if (!item.custom) {
+    for (const role of ROLE_LEGEND_ORDER) {
+      if (!presentRoles.has(role)) continue;
+      const chip = el("span", "role-legend-item", ROLE_LABELS[role]);
+      chip.dataset.role = role;
+      roleLegend.append(chip);
+    }
+  }
   const instructions = el("p", "instruction", "点语块即可放入或拔回，也可以直接拖动换位或拖出。");
   const tools = el("div", "assembly-tools");
+  const undo = button("撤回上一步");
+  undo.dataset.action = "undo";
   const clear = button("全部清空重排");
-  tools.append(clear);
-  root.append(instructions, line, title, bank, tools);
+  tools.append(undo, clear);
+  root.append(instructions, line, title, roleLegend, bank, tools);
 
   function render() {
     const active = document.activeElement;
@@ -42,21 +58,24 @@ export function mountAssembly(root, item, ui) {
     const tileFocus = bank.contains(active) ? active.dataset.tile : undefined;
     const remaining = bankOrder.filter((index) => !slots.includes(index));
     line.replaceChildren(...slots.map((index, position) => control(index, position)));
-    bank.replaceChildren(...remaining.map((index) => control(index)));
+    bank.replaceChildren(...remaining.map((index, bankPos) => control(index, undefined, bankPos)));
     bank.classList.toggle("bank-empty", remaining.length === 0);
     if (remaining.length === 0 && !locked) {
       bank.append(el("span", "bank-placeholder", "点上方已放语块，或拖回这里即可拔出"));
     }
     if (slotFocus !== undefined) line.querySelector(`[data-slot="${slotFocus}"]`)?.focus({ preventScroll: true });
     if (tileFocus !== undefined) bank.querySelector(`[data-tile="${tileFocus}"]`)?.focus({ preventScroll: true });
-    clear.hidden = locked || !slots.some((index) => index !== null);
+    const hasPlaced = slots.some((index) => index !== null);
+    undo.hidden = locked || !hasPlaced;
+    clear.hidden = locked || !hasPlaced;
     tools.hidden = clear.hidden;
+    roleLegend.hidden = neutral || !roleLegend.children.length;
     hints.textContent = neutral ? "显示颜色提示" : "隐藏颜色提示";
     hints.setAttribute("aria-pressed", String(neutral));
     changed();
   }
 
-  function control(index, position) {
+  function control(index, position, bankPos) {
     const control = button("", "btn block-control");
     control.disabled = locked;
     if (position !== undefined) control.dataset.slot = position;
@@ -71,17 +90,32 @@ export function mountAssembly(root, item, ui) {
     if (!neutral) control.dataset.role = blocks[index].role;
     if (position !== undefined) {
       control.classList.add("slot-filled");
+      if (checkedStates?.[position]) control.dataset.state = checkedStates[position];
       control.title = "点击拔回词库，或拖动换位";
       control.setAttribute("aria-label", `第 ${position + 1} 格，${blocks[index].text}，点击拔回`);
+    } else if (!locked && bankPos !== undefined && bankPos < 9) {
+      control.dataset.shortcut = String(bankPos + 1);
     }
     control.append(japanese(blocks[index], "block-word"));
     return control;
   }
 
+  function removeFromHistory(tile) {
+    const idx = placementOrder.indexOf(tile);
+    if (idx !== -1) placementOrder.splice(idx, 1);
+  }
+
   function put(index, position) {
     const from = slots.indexOf(index);
-    if (from !== -1) slots[from] = slots[position];
+    const displaced = slots[position];
+    if (from !== -1) {
+      slots[from] = displaced;
+    } else if (displaced !== null) {
+      removeFromHistory(displaced);
+    }
     slots[position] = index;
+    removeFromHistory(index);
+    placementOrder.push(index);
     selected = null;
     render();
   }
@@ -90,8 +124,25 @@ export function mountAssembly(root, item, ui) {
     const position = slots.indexOf(index);
     if (position === -1) return;
     slots[position] = null;
+    removeFromHistory(index);
     selected = null;
     render();
+  }
+
+  function undoLast() {
+    while (placementOrder.length) {
+      const tile = placementOrder.pop();
+      if (slots.includes(tile)) {
+        sendBack(tile);
+        return;
+      }
+    }
+    for (let pos = slots.length - 1; pos >= 0; pos -= 1) {
+      if (slots[pos] !== null) {
+        sendBack(slots[pos]);
+        return;
+      }
+    }
   }
 
   function activate(control) {
@@ -133,8 +184,10 @@ export function mountAssembly(root, item, ui) {
     }
   });
 
+  undo.addEventListener("click", undoLast);
   clear.addEventListener("click", () => {
     slots.fill(null);
+    placementOrder.length = 0;
     selected = null;
     render();
   });
@@ -313,12 +366,7 @@ export function mountAssembly(root, item, ui) {
       if (!tile || nextEmpty === -1) return;
       put(Number(tile.dataset.tile), nextEmpty);
     } else if (event.key === "Backspace") {
-      for (let pos = slots.length - 1; pos >= 0; pos -= 1) {
-        if (slots[pos] !== null) {
-          sendBack(slots[pos]);
-          break;
-        }
-      }
+      undoLast();
     } else {
       return;
     }
@@ -332,9 +380,14 @@ export function mountAssembly(root, item, ui) {
     check() {
       locked = true;
       selected = null;
-      render();
       const accepted = orders.find((order) => order.every((index, position) => index === slots[position]));
       const correct = Boolean(accepted);
+      const bestOrder = accepted || orders.reduce((best, order) => {
+        const matches = (candidate) => candidate.filter((idx, pos) => slots[pos] === idx).length;
+        return matches(order) > matches(best) ? order : best;
+      }, orders[0]);
+      checkedStates = slots.map((tile, position) => (tile === bestOrder[position] ? "correct" : "wrong"));
+      render();
       const answer = (accepted || orders[0]).map((index) => blocks[index]);
       const chosen = slots.map((index) => blocks[index].text).join("");
       if (item.custom) {

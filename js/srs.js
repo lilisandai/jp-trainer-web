@@ -87,6 +87,20 @@ export const RAPID_CLASSES = {
   all: "全部词类", ...VERB_CLASS_LABELS, irregular: "三类（する/くる）",
   pseudo_ichidan: "伪二类陷阱", voiced: "浊音で/だ组", sokuon: "促音って/った组", i_onbin: "い音便（く/ぐ）",
 };
+export const FORM_HINTS = {
+  dict: "词典原形（简体现在）", masu_stem: "接续词干（ます前部分）", masu: "礼貌现在／将来",
+  masu_negative: "礼貌否定（不做）", masu_past: "礼貌过去（做过了）",
+  masu_past_negative: "礼貌过去否定（没做）", te: "连接动作／请求／正在进行",
+  ta: "简体过去（做过了）", nai: "简体否定（不做）", nakatta: "简体过去否定（没做）",
+  potential: "能力／可能（能做）", passive: "被动（被……）", causative: "使役（让别人做）",
+  causative_passive: "使役被动（被迫做）", conditional_ba: "假设条件（如果……就）",
+  volitional: "意志／提议（一起做吧）", te_oku: "提前做好准备", te_shimau: "做完了／不小心",
+  te_miru: "试着做一下", hajimeru: "开始做……", owaru: "做完……", tsuzukeru: "继续做……",
+  desu: "礼貌结尾", plain: "简体陈述", imperative: "直接命令", prohibitive: "直接禁止（别做）",
+  honorific: "尊称对方动作", humble: "谦称己方动作", adverbial: "修饰动词（……地）",
+  attributive: "修饰名词（……的）", desu_negative: "礼貌否定", desu_past: "礼貌过去",
+  desu_past_negative: "礼貌过去否定",
+};
 export const FORM_LABELS = {
   dict: "原形", masu_stem: "ます词干", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
   masu_past_negative: "ます过去否定", te: "て形", ta: "过去形", nai: "ない形",
