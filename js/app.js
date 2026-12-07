@@ -6,8 +6,8 @@ import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import {
-  advanceReview, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
-  makeCatalog, practiceTag, recordRecentAnswer, scheduleAnswer, selectVariant,
+  advanceReview, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
+  makeCatalog, matchesRapidClass, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant,
 } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
@@ -43,6 +43,12 @@ let particleVariant = "single";
 let particleVariantTouched = false;
 let particleVariantWrites = Promise.resolve();
 let verbVariant = "sentence";
+let rapidForm = "all";
+let rapidClass = "all";
+let specialVerbView = false;
+const touchedRapidPreferences = new Set();
+const specialReviewed = new Set();
+let verbPreferenceWrites = Promise.resolve();
 let inputMode = "choice";
 let inputModeTouched = false;
 let inputModeWrites = Promise.resolve();
@@ -108,7 +114,7 @@ function fullCatalog() {
 }
 
 function practiceCatalog(levels, register) {
-  return makeCatalog(allItems(), pack.dialogues, levels, register, pack);
+  return makeCatalog(allItems(), pack.dialogues, levels, register, { ...pack, rapidItems: pack.rapidCatalogItems });
 }
 
 function selectedScope() {
@@ -124,6 +130,23 @@ function reviewEntry() {
 
 function currentMode() {
   return reviewEntry()?.mode || mode;
+}
+
+function historyOnlyPractice() {
+  return mode === "conjugation" && (verbVariant === "classify"
+    || (verbVariant === "rapid" && (rapidForm !== "all" || rapidClass !== "all")));
+}
+
+function writeVerbPreference(key, value) {
+  verbPreferenceWrites = verbPreferenceWrites.then(() => storage.setMeta(key, value)).catch(() => {});
+}
+
+function rememberSpecialVerbView() {
+  const active = historyOnlyPractice();
+  if (active || specialVerbView) {
+    writeVerbPreference("verb_special_view", active ? { variant: verbVariant, levels: [...selectedScope().levels] } : null);
+  }
+  specialVerbView = active;
 }
 
 function trackScope() {
@@ -227,8 +250,8 @@ function showSubmodes() {
   submodes.hidden = Boolean(session) || (mode !== "particles" && mode !== "conjugation");
   if (submodes.hidden) return;
 
-  function group(label, entries, active, choose, changeTrack = false) {
-    const container = el("div", "pills");
+  function group(parent, label, entries, active, choose, changeTrack = false, className = "pills") {
+    const container = el("div", className);
     container.setAttribute("role", "group");
     container.setAttribute("aria-label", label);
     for (const [value, name] of entries) {
@@ -238,19 +261,26 @@ function showSubmodes() {
       control.addEventListener("click", () => {
         if (value === active) return;
         choose(value);
-        if (changeTrack) void switchTrack();
-        else showQuestion();
+        if (changeTrack) {
+          rememberSpecialVerbView();
+          void switchTrack();
+        } else showQuestion();
         if (document.activeElement?.id !== "verb-answer") {
-          submodes.querySelector(`[data-setting="${value}"]`)?.focus({ preventScroll: true });
+          submodes.querySelector(`[aria-label="${label}"] [data-setting="${value}"]`)?.focus({ preventScroll: true });
         }
       });
       container.append(control);
     }
-    submodes.append(container);
+    parent.append(container);
+    if (className === "rapid-slice") {
+      const selected = container.querySelector('[aria-pressed="true"]');
+      const right = selected.getBoundingClientRect().right - container.getBoundingClientRect().right;
+      if (right > 0) container.scrollLeft = right + 2;
+    }
   }
 
   if (mode === "particles") {
-    group("填空方式", [["single", "单空"], ["multi", "多空"]], particleVariant,
+    group(submodes, "填空方式", [["single", "单空"], ["multi", "多空"]], particleVariant,
       (value) => {
         particleVariant = value;
         particleVariantTouched = true;
@@ -258,14 +288,39 @@ function showSubmodes() {
       });
   }
   if (mode === "conjugation") {
-    group("练习方式", [["sentence", "句中活用"], ["rapid", "独立速刷"]], verbVariant,
+    const row = el("div", "verb-mode-row");
+    group(row, "练习方式", [["sentence", "句中活用"], ["classify", "动词分类"], ["rapid", "独立速刷"]], verbVariant,
       (value) => { verbVariant = value; }, true);
-    group("作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
+    const guide = button("变形速查");
+    guide.id = "verb-guide-open";
+    guide.setAttribute("aria-haspopup", "dialog");
+    guide.addEventListener("click", () => {
+      guide.focus({ preventScroll: true });
+      $("verb-guide-dialog").showModal();
+    });
+    row.append(guide);
+    submodes.append(row);
+    if (verbVariant === "classify") return;
+    group(submodes, "作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
       (value) => {
         inputMode = value;
         inputModeTouched = true;
         inputModeWrites = inputModeWrites.then(() => storage.setMeta("verb_input_mode", value)).catch(() => {});
       });
+    if (verbVariant === "rapid") {
+      group(submodes, "形态聚焦", Object.entries(RAPID_FORMS).map(([key, { label }]) => [key, label]), rapidForm,
+        (value) => {
+          rapidForm = value;
+          touchedRapidPreferences.add("form");
+          writeVerbPreference("verb_rapid_form", value);
+        }, true, "rapid-slice");
+      group(submodes, "词类与音变", Object.entries(RAPID_CLASSES), rapidClass,
+        (value) => {
+          rapidClass = value;
+          touchedRapidPreferences.add("class");
+          writeVerbPreference("verb_rapid_class", value);
+        }, true, "rapid-slice");
+    }
   }
 }
 
@@ -278,7 +333,7 @@ function updateCheckButton() {
 function orderedPool(available, savedOrder) {
   if (practiceOrder !== "random") return available;
   const scope = trackScope();
-  const key = practiceTrackKey(scope);
+  const key = historyOnlyPractice() ? [verbVariant, rapidForm, rapidClass, ...scope.levels].join(":") : practiceTrackKey(scope);
   const byId = new Map(available.map((item) => [item.id, item]));
   if (key !== poolKey || poolOrder.length !== available.length || poolOrder.some((id) => !byId.has(id))) {
     const remembered = new Set((savedOrder || (key === poolKey ? poolOrder : [])).filter((id) => byId.has(id)));
@@ -298,24 +353,37 @@ function orderedPool(available, savedOrder) {
   return poolOrder.map((id) => byId.get(id));
 }
 
-function nextFreshIndex(available, startIndex, category) {
+function nextFreshIndex(available, startIndex, category, prioritizeWrong = false) {
   if (!available.length) return 0;
   const now = Date.now();
   const base = startIndex % available.length;
+  let fresh;
   for (let offset = 0; offset < available.length; offset += 1) {
     const candidate = (base + offset) % available.length;
-    if (!itemFreshness(recentHistory, available[candidate].id, category, { now }).cooled) return candidate;
+    const freshness = itemFreshness(recentHistory, available[candidate].id, category, { now });
+    if (prioritizeWrong && freshness.needsRetry && !specialReviewed.has(available[candidate].id)) return candidate;
+    if (!freshness.cooled) {
+      if (!prioritizeWrong) return candidate;
+      fresh ??= candidate;
+    }
   }
-  return base;
+  return fresh ?? base;
 }
 
 function advancePractice() {
-  index = nextFreshIndex(practicePool(mode, selectedScope()), index + 1, modes[mode].category);
+  const historyOnly = historyOnlyPractice();
+  if (historyOnly && current) specialReviewed.add(current.id);
+  index = nextFreshIndex(practicePool(mode, selectedScope()), index + 1, modes[mode].category, historyOnly);
 }
 
 function practicePool(activeMode, { levels, register }, savedOrder) {
   if (activeMode === "conjugation" && verbVariant === "rapid") {
-    return orderedPool(pack.rapidItems.filter((item) => levels.has(item.level)), savedOrder);
+    const source = pack.rapidPools.get(rapidForm);
+    return orderedPool(source.filter((item) => levels.has(item.level)
+      && matchesRapidClass(pack.lexemes.get(item.verb_slot.base_id), rapidClass)), savedOrder);
+  }
+  if (activeMode === "conjugation" && verbVariant === "classify") {
+    return orderedPool(pack.classifyItems.filter((item) => levels.has(item.level)), savedOrder);
   }
   const source = activeMode === "dialogue" ? pack.dialogues : allItems();
   const available = source.filter((item) => levels.has(item.level)
@@ -323,6 +391,14 @@ function practicePool(activeMode, { levels, register }, savedOrder) {
     && (activeMode !== "particles" || item.particle_slots?.length)
     && (activeMode !== "conjugation" || item.verb_slot));
   return orderedPool(available, savedOrder);
+}
+
+function emptyPracticeMessage(levels) {
+  if (!levels.size) return "请先选一个级别。";
+  if (mode !== "conjugation" || verbVariant !== "rapid") return "这个筛选下暂无练习。";
+  const { label, level } = RAPID_FORMS[rapidForm];
+  if (level && !levels.has(level)) return `当前级别下没有「${label}」变形，勾上 ${level} 即可开练。`;
+  return "当前筛选下没有匹配的变形，换个形态、词类或级别试试。";
 }
 
 function resetLeaveReview() {
@@ -364,7 +440,7 @@ function showQuestion() {
     current = null;
     $("load-message").textContent = session
       ? (session.randomGrammar ? "本轮练习完成。" : "本轮复习完成。")
-      : scope.levels.size ? "这个筛选下暂无练习。" : "请先选一个级别。";
+      : emptyPracticeMessage(scope.levels);
     if (session) {
       const unit = session.randomGrammar ? "道题" : session.label === "语法专项" ? "道专项题" : "个考点";
       $("review-status").textContent = `已完成 ${session.initialCount} ${unit}`;
@@ -384,10 +460,11 @@ function showQuestion() {
   }
   const registerLabel = $("register-label");
   const rapid = Boolean(current.rapid);
-  registerLabel.hidden = rapid;
+  const classify = Boolean(current.classify);
+  registerLabel.hidden = classify || rapid;
   registerLabel.dataset.register = current.register;
   registerLabel.textContent = current.register === "formal" ? "正式" : "日常";
-  const hideDialogue = rapid || current.custom || !current.dialogue_prompt?.jp;
+  const hideDialogue = classify || rapid || current.custom || !current.dialogue_prompt?.jp;
   $("prompt").hidden = activeMode === "dialogue";
   $("dialogue-row").hidden = hideDialogue;
   $("dialogue").hidden = hideDialogue;
@@ -401,7 +478,7 @@ function showQuestion() {
     const mainCards = hideDialogue ? [] : relatedGrammar(pack.grammarLinks, grammarItem, modes[activeMode].category,
       { limit: Infinity });
     renderPromptGrammar($("prompt-grammar-hints"), hideDialogue ? "" : prompt.jp, current.target_jp, mainCards);
-    $("target").textContent = rapid ? "按提示变形" : current.target_zh;
+    $("target").textContent = classify ? "判断这个动词属于哪一类" : rapid ? "按提示变形" : current.target_zh;
   }
 
   try {
@@ -419,7 +496,8 @@ function showQuestion() {
         neutralHints = next;
         void storage.setMeta("assembly_neutral_hints", next).catch(() => {});
       },
-      variant: activeMode === "particles" ? (session ? "single" : particleVariant) : (rapid ? "rapid" : "sentence"),
+      variant: activeMode === "particles" ? (session ? "single" : particleVariant)
+        : classify ? "classify" : rapid ? "rapid" : "sentence",
       inputMode,
       lexemes: pack.lexemes,
       cards,
@@ -513,7 +591,12 @@ function renderFeedback(answer) {
   sentenceRow.append(sentence, speakNormal, speakSlow);
 
   feedback.replaceChildren(title, sentenceRow);
-  if (!answer.correct && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
+  if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
+  if (current.classify) {
+    feedback.hidden = false;
+    if (answer.correct) autoSpeak(answerText);
+    return;
+  }
 
   const actions = el("div", "feedback-actions");
   if (answer.details) {
@@ -675,7 +758,7 @@ form.addEventListener("submit", (event) => {
   pendingSave = {
     // getRandomValues is available when a phone opens the HTTP LAN address.
     submissionId: makePracticeId(""),
-    practice: session ? undefined : {
+    practice: session || historyOnlyPractice() ? undefined : {
       ...trackScope(),
       pool_order: practiceOrder === "random" ? poolOrder : undefined,
     },
@@ -822,6 +905,9 @@ $("leave-review").addEventListener("click", () => {
   }
   session = undefined;
   $("review-status").textContent = "";
+  if (historyOnlyPractice()) {
+    index = nextFreshIndex(practicePool(mode, selectedScope()), index, modes[mode].category, true);
+  }
   showQuestion();
   refreshDueSummary();
   $("start-review").focus({ preventScroll: true });
@@ -832,12 +918,14 @@ for (const control of modeButtons) {
     if (mode === control.dataset.mode) return;
     mode = control.dataset.mode;
     for (const tab of modeButtons) tab.setAttribute("aria-pressed", String(tab === control));
+    rememberSpecialVerbView();
     void switchTrack();
   });
 }
 
 for (const input of [...levelInputs, ...registerInputs]) {
   input.addEventListener("change", () => {
+    if (input.name === "level") rememberSpecialVerbView();
     void switchTrack();
     refreshDueSummary();
   });
@@ -885,6 +973,8 @@ for (const control of document.querySelectorAll("[data-close]")) {
   control.addEventListener("click", () => control.closest("dialog").close());
 }
 
+$("verb-guide-dialog").addEventListener("close", () => $("verb-guide-open")?.focus({ preventScroll: true }));
+
 function paintFurigana() {
   document.documentElement.classList.remove("furigana-all", "furigana-hard", "furigana-off");
   const { key, label, description } = furiganaValues[furigana];
@@ -918,7 +1008,9 @@ function loadPreferences({ remount = false } = {}) {
   return Promise.allSettled([
     storage.getMeta("particle_variant", { signal }),
     storage.getMeta("verb_input_mode", { signal }),
-  ]).then(([particle, verb]) => {
+    storage.getMeta("verb_rapid_form", { signal }),
+    storage.getMeta("verb_rapid_class", { signal }),
+  ]).then(([particle, verb, formFocus, classFocus]) => {
     if (request !== submodePreferenceRequest) return;
     const previousParticle = particleVariant;
     const previousInput = inputMode;
@@ -928,7 +1020,18 @@ function loadPreferences({ remount = false } = {}) {
     if (!inputModeTouched && verb.status === "fulfilled") {
       inputMode = verb.value === "typing" ? "typing" : "choice";
     }
-    if (remount && !practiceTouched && !session && !result
+    if (remount && practiceTouched) return;
+    const previousForm = rapidForm;
+    const previousClass = rapidClass;
+    if (!touchedRapidPreferences.has("form") && formFocus.status === "fulfilled") {
+      rapidForm = Object.hasOwn(RAPID_FORMS, formFocus.value) ? formFocus.value : "all";
+    }
+    if (!touchedRapidPreferences.has("class") && classFocus.status === "fulfilled") {
+      rapidClass = Object.hasOwn(RAPID_CLASSES, classFocus.value) ? classFocus.value : "all";
+    }
+    if (remount && !session && !result && mode === "conjugation" && verbVariant === "rapid"
+        && (rapidForm !== previousForm || rapidClass !== previousClass)) return switchTrack();
+    if (remount && !session && !result
         && ((mode === "particles" && particleVariant !== previousParticle)
           || (mode === "conjugation" && inputMode !== previousInput))) showQuestion();
   });
@@ -946,7 +1049,7 @@ function readingText() {
   if (!current) return "";
   if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   if (currentMode() === "dialogue") return mounted?.speechText() || "";
-  if (current.rapid) {
+  if (current.rapid || current.classify) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
   }
   return current.dialogue_prompt.jp;
@@ -1104,10 +1207,12 @@ function restorePracticeScope(position, preferredOrder) {
 
 function restoreTrackPosition(position) {
   poolKey = "";
-  const savedOrder = Array.isArray(position?.pool_order) ? position.pool_order : undefined;
+  specialReviewed.clear();
+  const historyOnly = historyOnlyPractice();
+  const savedOrder = !historyOnly && Array.isArray(position?.pool_order) ? position.pool_order : undefined;
   const available = practicePool(mode, selectedScope(), savedOrder);
-  const last = available.findIndex((item) => item.id === position?.item_id);
-  index = nextFreshIndex(available, last === -1 ? 0 : last + 1, modes[mode].category);
+  const last = historyOnly ? -1 : available.findIndex((item) => item.id === position?.item_id);
+  index = nextFreshIndex(available, last + 1, modes[mode].category, historyOnly);
 }
 
 function rememberResume(key, value, updated_at) {
@@ -1122,7 +1227,7 @@ function rememberResume(key, value, updated_at) {
 async function switchTrack(legacyPosition) {
   if (!pack) return;
   const request = ++trackRequest;
-  const key = practiceTrackKey(trackScope());
+  const key = historyOnlyPractice() ? null : practiceTrackKey(trackScope());
   failedTrack = false;
   loadingTrack = Boolean(key && !trackResumes.has(key));
   if (loadingTrack) {
@@ -1194,7 +1299,7 @@ async function loadPack(preferencesReady) {
     const customSignal = timeoutSignal(1500);
     const levels = levelInputs.map(({ value }) => value);
     const historyReady = refreshRecentHistory(customSignal);
-    const [lexemes, dialogues, grammarCards, custom, position, preferredOrder, ...packs] = await Promise.all([
+    const [lexemes, dialogues, grammarCards, custom, position, preferredOrder, verbView, ...packs] = await Promise.all([
       storage.getDataPack("verbs_adjectives.json", { signal }),
       storage.getDataPack("dialogues.json", { signal }),
       storage.getDataPack("grammar.json", { signal }).then((data) => Array.isArray(data) ? data : []).catch(() => []),
@@ -1204,6 +1309,7 @@ async function loadPack(preferencesReady) {
         throw error;
       }),
       storage.getMeta("practice_order", { signal: customSignal }).catch(() => null),
+      storage.getMeta("verb_special_view", { signal: customSignal }).catch(() => null),
       ...levels.map((level) => storage.getDataPack(`${level.toLowerCase()}.json`, { signal })),
     ]);
     await Promise.all([historyReady, preferencesReady]);
@@ -1228,14 +1334,29 @@ async function loadPack(preferencesReady) {
       byId: new Map([...allBuiltInItems, ...allDialogues].map((item) => [item.id, item])),
     };
     pack.grammarLinks = linkGrammar(pack.grammar, pack.items, pack.lexemes);
-    const rapidItems = buildRapidItems(pack.lexemes);
-    pack.rapidItems = byLevel(rapidItems);
-    for (const item of rapidItems) pack.byId.set(item.id, item);
+    pack.rapidPools = new Map(Object.keys(RAPID_FORMS).map((slice) => [slice, byLevel(buildRapidItems(pack.lexemes, slice))]));
+    const uniqueRapidItems = new Map();
+    for (const pool of pack.rapidPools.values()) {
+      for (const item of pool) if (!uniqueRapidItems.has(item.id)) uniqueRapidItems.set(item.id, item);
+    }
+    pack.rapidCatalogItems = [...uniqueRapidItems.values()];
+    pack.classifyItems = buildClassifyItems(pack.lexemes);
+    for (const item of [...pack.rapidCatalogItems, ...pack.classifyItems]) pack.byId.set(item.id, item);
     if (!globalResume && practiceTrackKey(position)) rememberResume(PRACTICE_RESUME, position);
-    restorePracticeScope(position, preferredOrder);
+    const useVerbView = Array.isArray(verbView?.levels) && (verbView.variant === "classify"
+      || (verbView.variant === "rapid" && (rapidForm !== "all" || rapidClass !== "all")));
+    const initial = useVerbView ? { ...position, category: "conjugation", levels: verbView.levels } : position;
+    restorePracticeScope(initial, preferredOrder);
+    if (useVerbView) {
+      verbVariant = verbView.variant;
+      for (const input of levelInputs) input.checked = verbView.levels.includes(input.value);
+    } else if (mode === "conjugation" && position?.item_id?.startsWith("classify_")) {
+      verbVariant = "classify";
+    }
+    specialVerbView = historyOnlyPractice();
     await switchTrack(practiceTrackKey(position) ? undefined : position);
     if (request !== packRequest) return;
-    if (!practiceTouched) void jumpToSyncedResume();
+    if (!practiceTouched && !specialVerbView) void jumpToSyncedResume();
     refreshDueSummary();
   } catch {
     if (request !== packRequest) return;
@@ -1290,18 +1411,20 @@ const grammar = setupGrammar({
 function resolveMistake(review) {
   const item = pack.byId.get(review.item_id) || customItems.find(({ id }) => id === review.item_id);
   if (!item) return {};
-  const catalog = makeCatalog(item.rounds || item.rapid ? [] : [item], item.rounds ? [item] : [],
-    new Set([item.level]), "all", { lexemes: pack.lexemes, rapidItems: item.rapid ? [item] : [] });
+  const standalone = item.rapid || item.classify;
+  const catalog = makeCatalog(item.rounds || standalone ? [] : [item], item.rounds ? [item] : [],
+    new Set([item.level]), "all", { lexemes: pack.lexemes, rapidItems: item.rapid ? [item] : [],
+      classifyItems: item.classify ? [item] : [] });
   const entry = catalog.get(review.card_key)?.find(({ category }) => category === review.category)
     || [...catalog.values()].flat().find(({ category, legacy }) => category === review.category && !legacy);
-  const [card] = relatedGrammar(pack.grammarLinks, item, review.category);
+  const [card] = item.classify ? [] : relatedGrammar(pack.grammarLinks, item, review.category);
 
   let prompt = item.target_zh || item.target_jp;
   if (item.rounds) {
     const choices = review.chosen.split(" / ");
     const round = item.rounds.find(({ answer }, i) => choices[i] !== answer.text) || item.rounds[0];
     prompt = round.target_zh;
-  } else if (item.rapid) {
+  } else if (standalone) {
     const word = pack.lexemes.get(item.verb_slot.base_id);
     prompt = `${word.dict_form}（${word.meaning}）· ${item.verb_slot.display_hint}`;
   }
@@ -1357,11 +1480,12 @@ function reloadRestoredProgress(count) {
   furiganaTouched = false;
   particleVariantTouched = false;
   inputModeTouched = false;
+  touchedRapidPreferences.clear();
   void loadPack(loadPreferences());
 }
 
 $("retry-load").addEventListener("click", () => failedTrack ? switchTrack() : loadPack(loadPreferences()));
-for (const target of [form, $("mode-picker"), $("practice-filters"), $("start-review")]) {
+for (const target of [form, $("mode-picker"), $("practice-filters"), $("submodes"), $("start-review")]) {
   for (const event of ["pointerdown", "keydown", "click", "input"]) {
     target.addEventListener(event, () => { practiceTouched = true; }, true);
   }
@@ -1372,12 +1496,13 @@ refreshCount();
 setupCloudPanel({
   onApplied({ practiceResumes }) {
     const historyReady = refreshRecentHistory();
+    const special = historyOnlyPractice();
     const track = practiceTrackKey(trackScope());
     const updates = practiceResumes.filter(({ key, value, updated_at }) => rememberResume(key, value, updated_at));
     const candidate = updates.find(({ key }) => key === track)
       || updates.find(({ key, value }) => key === PRACTICE_RESUME
         && (!practiceTouched || practiceTrackKey(value) === track));
-    if (candidate?.value?.item_id) {
+    if (!special && candidate?.value?.item_id) {
       const resume = {
         ...candidate, global: candidate.key === PRACTICE_RESUME, track: practiceTrackKey(candidate.value),
       };
@@ -1389,6 +1514,9 @@ setupCloudPanel({
         else $("jump-to-resume").hidden = false;
       });
     }
+    if (special && !practiceTouched) void historyReady.then(() => {
+      if (!practiceTouched && !session && !result && !pendingSave && historyOnlyPractice()) void switchTrack();
+    });
     if (!practiceTouched) loadPreferences({ remount: true });
     void storage.listCustomItems().then((rows) => {
       customItems = playableCustomItems(rows);

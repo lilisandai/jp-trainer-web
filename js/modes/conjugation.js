@@ -1,6 +1,6 @@
-import { conjugate } from "../conjugator.js";
+import { conjugate, isPseudoIchidan, mistakeDistractors } from "../conjugator.js";
 import { romajiToHiragana } from "../romaji.js";
-import { conjugationTag } from "../srs.js";
+import { classificationTag, conjugationTag, verbClass, VERB_CLASS_LABELS } from "../srs.js";
 
 function normalizeKana(value) {
   return value.normalize("NFKC")
@@ -9,12 +9,24 @@ function normalizeKana(value) {
     .replace(/[。．.！!？?、,]+$/gu, "");
 }
 
+function classificationHint(word) {
+  if (isPseudoIchidan(word)) {
+    return `「${word.dict_form}（${word.reading}）」虽是 i/e 段 + る，却是常见的伪二类，按一类（五段）变形。`;
+  }
+  if (word.pos === "godan") return `词尾是「${word.reading.at(-1)}」，属于一类（五段）动词。`;
+  if (word.pos === "ichidan") {
+    return `词尾是「${word.reading.at(-2)} + る」（i/e 段 + る），属于二类（一段）动词，去「る」直接变形。`;
+  }
+  return `「${word.dict_form}」属于三类（不规则）动词。`;
+}
+
 export function mountConjugation(root, item, ui) {
   const { el, button, japanese, shuffle, changed, variant, inputMode, lexemes } = ui;
   const slot = item.verb_slot;
   const word = lexemes.get(slot.base_id);
-  const options = { honorificPrefix: slot.honorific_prefix };
-  const target = conjugate(word, slot.target_form, options);
+  const classify = variant === "classify";
+  const options = { honorificPrefix: slot.honorific_prefix, distractorForms: slot.distractor_forms };
+  const target = classify ? null : conjugate(word, slot.target_form, options);
   const buttons = [];
   let choice = null;
   let composing = false;
@@ -24,9 +36,9 @@ export function mountConjugation(root, item, ui) {
   const context = el("div", "verb-context");
   context.append(
     japanese({ text: word.dict_form, ruby: word.reading }, "verb-word"),
-    el("span", "verb-hint", `${word.meaning} · ${slot.display_hint}`),
+    el("span", "verb-hint", classify ? word.meaning : `${word.meaning} · ${slot.display_hint}`),
   );
-  if (variant === "rapid" && ui.speakButton) {
+  if (variant !== "sentence" && ui.speakButton) {
     context.insertBefore(ui.speakButton(() => word.dict_form, "朗读原形"), context.lastChild);
   }
 
@@ -52,7 +64,7 @@ export function mountConjugation(root, item, ui) {
     changed();
   }
 
-  if (inputMode === "typing") {
+  if (!classify && inputMode === "typing") {
     const label = el("label", "answer-label", "输入罗马字或假名");
     label.htmlFor = "verb-answer";
     input = el("input", "answer-input");
@@ -80,15 +92,22 @@ export function mountConjugation(root, item, ui) {
     });
     root.append(label, input, preview);
   } else {
-    const choiceGrid = el("div", "verb-choices");
+    const choiceGrid = el("div", classify ? "verb-choices verb-class-choices" : "verb-choices");
     choiceGrid.setAttribute("role", "group");
-    choiceGrid.setAttribute("aria-label", "活用选项");
-    const forms = [target, ...slot.distractor_forms.map((form) => conjugate(word, form, options))];
-    for (const [index, value] of shuffle(forms).entries()) {
+    choiceGrid.setAttribute("aria-label", classify ? "动词分类选项" : "活用选项");
+    const choices = classify ? Object.entries(VERB_CLASS_LABELS).map(([key, text]) => ({ key, text }))
+      : shuffle([target, ...(variant === "rapid" ? mistakeDistractors(word, slot.target_form, options)
+        : slot.distractor_forms.map((form) => conjugate(word, form, options)))]);
+    for (const [index, value] of choices.entries()) {
       const control = button("", "btn choice");
-      control.dataset.verbChoice = value.text;
       control.setAttribute("aria-pressed", "false");
-      control.append(japanese({ text: value.text, ruby: value.reading }));
+      if (classify) {
+        control.dataset.verbClass = value.key;
+        control.textContent = `${index + 1}  ${value.text}`;
+      } else {
+        control.dataset.verbChoice = value.text;
+        control.append(japanese({ text: value.text, ruby: value.reading }));
+      }
       control.addEventListener("click", () => select(index));
       buttons.push({ control, value });
       choiceGrid.append(control);
@@ -104,13 +123,26 @@ export function mountConjugation(root, item, ui) {
       if (!buttons[index]) return;
       event.preventDefault();
       select(index);
+      if (classify) buttons[index].control.focus({ preventScroll: true });
     },
     check() {
       locked = true;
-      const chosen = input ? normalizeKana(romajiToHiragana(input.value.trim())) : choice.text;
-      const correct = chosen === target.text || chosen === normalizeKana(target.reading);
       if (input) input.disabled = true;
       for (const { control } of buttons) control.disabled = true;
+      if (classify) {
+        const category = verbClass(word);
+        const example = (form) => {
+          const { text, reading } = conjugate(word, form);
+          return { text, ruby: reading };
+        };
+        return {
+          correct: choice.key === category, chosen: choice.text, expected: VERB_CLASS_LABELS[category],
+          answer: [example("masu"), { text: " ／ " }, example("te")],
+          hint: classificationHint(word), tag: classificationTag(word),
+        };
+      }
+      const chosen = input ? normalizeKana(romajiToHiragana(input.value.trim())) : choice.text;
+      const correct = chosen === target.text || chosen === normalizeKana(target.reading);
       const details = el("ol");
       for (const step of target.steps) details.append(el("li", "", step));
       return {

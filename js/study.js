@@ -1,10 +1,13 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
-import { FORM_LABELS } from "./srs.js";
+import { FORM_LABELS, RAPID_CLASSES } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
 const BACKUP_LIMIT = 10 * 1024 * 1024;
-const VERB_BUCKET_LABELS = { godan: "五段音变", ichidan: "一段", irregular: "特例/カサ变", adj: "形容词" };
+const VERB_BUCKET_LABELS = {
+  godan: RAPID_CLASSES.godan, ichidan: RAPID_CLASSES.ichidan, irregular: RAPID_CLASSES.irregular,
+  pseudo_ichidan: RAPID_CLASSES.pseudo_ichidan, adj: "形容词",
+};
 const MISTAKE_CATEGORIES = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
 const PARTICLE_CONTEXT = {
   time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
@@ -264,13 +267,15 @@ export function setupStudy({
       const row = el("li");
       row.dataset.itemId = review.item_id;
       row.dataset.category = review.category;
-      const label = item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[review.category] || review.category;
+      const classification = review.tag.startsWith("verb_class__");
+      const label = classification ? weaknessLabel(review, entry)
+        : item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[review.category] || review.category;
       const scenario = item?.scenario || "旧记录中的题目";
       row.dataset.resolved = String(latestCorrect);
       const meta = el("div", "study-mistake-meta");
       const badge = el("span", "study-mistake-badge", latestCorrect ? "已订正" : "待订正");
       badge.dataset.resolved = row.dataset.resolved;
-      meta.append(el("small", "", [review.level, label, scenario === label ? "" : scenario]
+      meta.append(el("small", "", [review.level, label, classification || scenario === label ? "" : scenario]
         .filter(Boolean).join(" · ")), badge);
       row.append(meta);
       if (prompt) row.append(el("strong", "", prompt));

@@ -1,4 +1,4 @@
-import { conjugate } from "./conjugator.js";
+import { conjugate, isPseudoIchidan, verbTeGroup } from "./conjugator.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RECENT_COOLDOWN_DAYS = 7;
@@ -67,6 +67,26 @@ const VERB_FORMS = {
   N3: ["te_oku", "te_shimau", "te_miru", "hajimeru", "tsuzukeru"],
 };
 const ADJECTIVE_FORMS = ["desu", "plain", "ta", "nai", "nakatta", "te"];
+const ALL_ADJECTIVE_FORMS = [...ADJECTIVE_FORMS, "desu_negative", "desu_past", "desu_past_negative",
+  "conditional_ba", "adverbial", "attributive"];
+export const RAPID_FORMS = {
+  all: { label: "全部形态" },
+  masu: { label: "ます / 否定", forms: VERB_FORMS.N5.slice(0, 4) },
+  te: { label: "て / で形", forms: ["te"] },
+  ta: { label: "た / だ形", forms: ["ta"] },
+  te_ta: { label: "て / た混练", forms: ["te", "ta"] },
+  nai: { label: "ない / なかった", forms: ["nai", "nakatta"] },
+  n4_forms: { label: "N4 进阶", forms: VERB_FORMS.N4, level: "N4" },
+  n3_forms: { label: "N3 复合", forms: VERB_FORMS.N3, level: "N3" },
+  adj: { label: "形容词" },
+};
+export const VERB_CLASS_LABELS = {
+  godan: "一类（五段）", ichidan: "二类（一段）", irregular: "三类（する / くる）",
+};
+export const RAPID_CLASSES = {
+  all: "全部词类", ...VERB_CLASS_LABELS, irregular: "三类（する/くる）",
+  pseudo_ichidan: "伪二类陷阱", voiced: "浊音で/だ组", sokuon: "促音って/った组", i_onbin: "い音便（く/ぐ）",
+};
 export const FORM_LABELS = {
   dict: "原形", masu_stem: "ます词干", masu: "ます形", masu_negative: "ます否定", masu_past: "ます过去",
   masu_past_negative: "ます过去否定", te: "て形", ta: "过去形", nai: "ない形",
@@ -76,7 +96,7 @@ export const FORM_LABELS = {
   hajimeru: "〜始める", owaru: "〜終わる", tsuzukeru: "〜続ける", desu: "です形", plain: "普通体",
   imperative: "命令形", prohibitive: "禁止形", honorific: "尊敬语", humble: "自谦语",
   adverbial: "副词形", attributive: "连体形", desu_negative: "礼貌否定",
-  desu_past: "礼貌过去", desu_past_negative: "礼貌过去否定",
+  desu_past: "礼貌过去", desu_past_negative: "礼貌过去否定", class: "动词分类",
 };
 
 export function verbClassBucket(word) {
@@ -91,19 +111,71 @@ export function conjugationTag(targetForm, word) {
   return `verb_${targetForm}__${verbClassBucket(word)}`;
 }
 
-export function buildRapidItems(lexemes) {
-  const items = [];
+export function verbClass(word) {
+  return word.pos === "kuru" || word.pos === "suru" ? "irregular" : word.pos;
+}
+
+export function classificationTag(word) {
+  return `verb_class__${isPseudoIchidan(word) ? "pseudo_ichidan" : verbClass(word)}`;
+}
+
+export function matchesRapidClass(word, slice) {
+  if (slice === "all" || slice === verbClass(word)) return true;
+  if (slice === "pseudo_ichidan") return isPseudoIchidan(word);
+  const group = verbTeGroup(word);
+  // ぐ belongs to both the voiced and the く/ぐ contrast slices.
+  return group === slice || (slice === "i_onbin" && group === "voiced" && word.reading.endsWith("ぐ"));
+}
+
+export function buildClassifyItems(lexemes) {
+  const categories = ["pseudo", "ichidan", "godan", "irregular"];
+  const levels = new Map(["N5", "N4", "N3"].map((level) => [level, categories.map(() => [])]));
   for (const word of lexemes.values()) {
-    const forms = verbClassBucket(word) === "adj" ? ADJECTIVE_FORMS : VERB_FORMS[word.level] || [];
+    const category = isPseudoIchidan(word) ? "pseudo" : verbClass(word);
+    const bucket = levels.get(word.level)?.[categories.indexOf(category)];
+    if (!bucket) continue;
+    bucket.push({
+      id: `classify_${word.id}`, level: word.level, classify: true, scenario: "动词分类",
+      verb_slot: { base_id: word.id, target_form: "class", display_hint: "判断动词分类" },
+    });
+  }
+  function interleave(groups) {
+    const result = [];
+    const length = Math.max(...groups.map((group) => group.length));
+    for (let index = 0; index < length; index += 1) {
+      for (const group of groups) if (group[index]) result.push(group[index]);
+    }
+    return result;
+  }
+  return interleave([...levels.values()].map(interleave));
+}
+
+export function buildRapidItems(lexemes, slice = "all") {
+  const items = [];
+  const focus = RAPID_FORMS[slice];
+  for (const word of lexemes.values()) {
+    const adjective = verbClassBucket(word) === "adj";
+    const defaults = adjective ? ADJECTIVE_FORMS : VERB_FORMS[word.level] || [];
+    let forms = defaults;
+    if (slice === "adj") {
+      if (!adjective) continue;
+      forms = ALL_ADJECTIVE_FORMS;
+    } else if (focus.forms) {
+      if (adjective || (focus.level && word.level !== focus.level)) continue;
+      forms = focus.forms;
+    }
     const valid = new Map();
-    for (const form of forms) {
+    const candidates = slice === "all" ? forms : new Set([...forms, ...defaults, ...VERB_FORMS.N5]);
+    for (const form of candidates) {
       try {
         valid.set(form, conjugate(word, form).text);
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
       }
     }
-    for (const [target, answer] of valid) {
+    for (const target of forms) {
+      if (!valid.has(target)) continue;
+      const answer = valid.get(target);
       const seen = new Set([answer]);
       const distractors = [];
       for (const [form, text] of valid) {
@@ -136,7 +208,9 @@ export function practiceTag(item, category) {
   return item.grammar_tags[0];
 }
 
-export function makeCatalog(items, dialogues, levels, register = "all", { lexemes, rapidItems = [] } = {}) {
+export function makeCatalog(items, dialogues, levels, register = "all", {
+  lexemes, rapidItems = [], classifyItems = [],
+} = {}) {
   const catalog = new Map();
   const eligible = (item) => levels.has(item.level) && (register === "all" || item.register === register);
 
@@ -165,6 +239,10 @@ export function makeCatalog(items, dialogues, levels, register = "all", { lexeme
   }
   for (const item of rapidItems) {
     if (levels.has(item.level)) addVerb(item);
+  }
+  for (const item of classifyItems) {
+    const word = lexemes?.get(item.verb_slot.base_id);
+    if (word && levels.has(item.level)) add(item, "conjugation", "conjugation", classificationTag(word));
   }
   return catalog;
 }

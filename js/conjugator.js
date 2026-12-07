@@ -53,6 +53,33 @@ function irregularTag(text, pos) {
   return Object.hasOwn(EXCEPTIONS, pos) ? EXCEPTIONS[pos].get(text) : undefined;
 }
 
+function verbTag(word) {
+  return word.irregular_tag || irregularTag(word.dict_form, word.pos);
+}
+
+export function isPseudoIchidan(word) {
+  return word.pos === "godan" && /[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/.test(word.reading);
+}
+
+export function verbTeGroup(word) {
+  if (word.pos !== "godan") return Object.hasOwn(VERB_FORMS, word.pos) ? word.pos : undefined;
+  const ending = word.reading.at(-1);
+  if (verbTag(word) === "iku_te") return "sokuon";
+  if ("むぶぬぐ".includes(ending)) return "voiced";
+  if ("うつる".includes(ending)) return "sokuon";
+  if (ending === "く") return "i_onbin";
+  return word.pos;
+}
+
+function teTaStep(ending, form, suffix) {
+  const label = `${form === "te" ? "て" : "た"}形`;
+  const start = `一类（五段）「${ending}」`;
+  if (ending === "す") return `${start}${label}变为「${suffix}」`;
+  const sound = "むぶぬ".includes(ending) ? "拨音变" : "うつる".includes(ending) ? "促音变" : "い音变";
+  const voice = /[でだ]$/.test(suffix) ? "浊音" : "清音";
+  return `${start}${sound}，${label}用${voice}「${suffix}」`;
+}
+
 function godanForms(base, tag) {
   const ending = base.reading.at(-1);
   const row = GODAN[ending];
@@ -70,8 +97,8 @@ function godanForms(base, tag) {
     imperative: change(e),
     prohibitive: addEnding(base, "な"),
     volitional: addEnding(change(o), "う"),
-    te: change(te, `五段「${ending}」的て形词尾变为「${te}」`),
-    ta: change(ta, `五段「${ending}」的た形词尾变为「${ta}」`),
+    te: change(te, teTaStep(ending, "te", te)),
+    ta: change(ta, teTaStep(ending, "ta", ta)),
   };
 
   if (tag === "aru_nai") {
@@ -90,11 +117,11 @@ function godanForms(base, tag) {
   forms.potential = addEnding(change(e), "る");
 
   if (tag === "iku_te") {
-    forms.te = change("って", "这个词的て形用促音「って」");
-    forms.ta = change("った", "这个词的た形用促音「った」");
+    forms.te = change("って", `「${base.text}」是特例一类动词，て形用促音「って」（不是「いて」）`);
+    forms.ta = change("った", `「${base.text}」是特例一类动词，た形用促音「った」（不是「いた」）`);
   } else if (tag === "tou_te") {
-    forms.te = change("うて", "这个词的て形保留「う」，接「て」");
-    forms.ta = change("うた", "这个词的た形保留「う」，接「た」");
+    forms.te = change("うて", "一类（五段）特例，て形保留「う」，接清音「て」");
+    forms.ta = change("うた", "一类（五段）特例，た形保留「う」，接清音「た」");
   }
   return { forms, masuStem };
 }
@@ -103,7 +130,7 @@ function ichidanForms(base) {
   if (!base.text.endsWith("る") || !base.reading.endsWith("る")) {
     throw new RangeError(`一段动词词尾无效：${base.text}（${base.reading}）`);
   }
-  const masuStem = changeEnding(base, 1, "", "", "一段动词去掉词尾「る」");
+  const masuStem = changeEnding(base, 1, "", "", "二类（一段）动词去掉词尾「る」");
   const forms = {
     ...addEndings(masuStem, {
       ...MASU_ENDINGS,
@@ -121,7 +148,7 @@ function kuruForms(base) {
   if ((!usesKanji && !base.text.endsWith("くる")) || !base.reading.endsWith("くる")) {
     throw new RangeError(`カ变动词词尾无效：${base.text}（${base.reading}）`);
   }
-  const stem = (kana) => changeEnding(base, 2, usesKanji ? "来" : kana, kana, `「くる」的词干在这里读「${kana}」`);
+  const stem = (kana) => changeEnding(base, 2, usesKanji ? "来" : kana, kana, `三类（くる）的词干在这里读「${kana}」`);
   const masuStem = stem("き");
   const forms = {
     ...addEndings(masuStem, { ...MASU_ENDINGS, te: "て", ta: "た" }),
@@ -139,7 +166,7 @@ function suruForms(base) {
   if (!base.text.endsWith("する") || !base.reading.endsWith("する")) {
     throw new RangeError(`サ变动词词尾无效：${base.text}（${base.reading}）`);
   }
-  const stem = (kana) => changeEnding(base, 2, kana, kana, `把「する」改成「${kana}」`);
+  const stem = (kana) => changeEnding(base, 2, kana, kana, `三类（する）把「する」改成「${kana}」`);
   const masuStem = stem("し");
   const forms = {
     ...addEndings(masuStem, {
@@ -199,7 +226,7 @@ function compoundForms(masuStem, teForm) {
 function honorificForms(base, pos, masuStem, prefix) {
   if ((prefix !== "お" && prefix !== "ご") || pos === "kuru") return {};
   const nominal = pos === "suru";
-  const stem = nominal ? changeEnding(base, 2, "", "", "サ变动词保留「する」前的名词") : masuStem;
+  const stem = nominal ? changeEnding(base, 2, "", "", "三类（する）动词保留「する」前的名词") : masuStem;
   if (stem.reading.replace(/[ゃゅょ]/g, "").length < (nominal ? 1 : 2)) return {};
 
   const text = prefix + stem.text;
@@ -213,12 +240,12 @@ function honorificForms(base, pos, masuStem, prefix) {
  * words chosen for those patterns in the exercise. Unknown/inapplicable forms throw RangeError.
  */
 export function conjugate(word, targetForm, { honorificPrefix } = {}) {
-  const { dict_form: text, reading, pos, irregular_tag: explicitTag } = word;
+  const { dict_form: text, reading, pos } = word;
   if (typeof text !== "string" || !text || typeof reading !== "string" || !reading) {
     throw new TypeError("词条必须提供 dict_form 和 reading");
   }
   const base = { text, reading, steps: [] };
-  const tag = explicitTag || irregularTag(text, pos);
+  const tag = verbTag(word);
   let forms;
 
   if (Object.hasOwn(VERB_FORMS, pos)) {
@@ -239,4 +266,105 @@ export function conjugate(word, targetForm, { honorificPrefix } = {}) {
   if (targetForm === "dict") return { ...base, steps: ["保留词条原形"] };
   if (Object.hasOwn(forms, targetForm)) return forms[targetForm];
   throw new RangeError(`「${text}」没有可用的 ${targetForm} 形态`);
+}
+
+function mistakenTeTa(word, past) {
+  const [plain, sokuon, nasal, clear, voiced, shi] = past
+    ? ["た", "った", "んだ", "いた", "いだ", "した"]
+    : ["て", "って", "んで", "いて", "いで", "して"];
+  const ending = word.reading.at(-1);
+  if (word.pos === "ichidan") return [sokuon, nasal, clear];
+  if (ending === "ぐ") return [clear, sokuon, nasal];
+  if (ending === "く") return [voiced, verbTag(word) === "iku_te" ? clear : sokuon, nasal];
+  if ("むぶぬ".includes(ending)) return [sokuon, clear, plain];
+  if (ending === "る") return [plain, nasal, clear];
+  if (ending === "す") return [sokuon, clear, nasal];
+  // 問う can also be written with a 促音 in current usage.
+  if (verbTag(word) === "tou_te") return [nasal, clear, voiced];
+  return [nasal, clear, shi];
+}
+
+const COMPOUND_TE_ENDINGS = { te_oku: "おく", te_shimau: "しまう", te_miru: "みる" };
+const COMPOUND_MISTAKES = { te_oku: "をく", te_shimau: "しもう", te_miru: "みいる" };
+const ADVANCED_MISTAKES = {
+  potential: ["る", "られる", "される"],
+  passive: ["られる", "られる", "れる"],
+  causative: ["せる", "させる", "せる"],
+  causative_passive: ["せられる", "させられる", "せられる"],
+  conditional_ba: ["ば", "れば", "えば"],
+  volitional: ["う", "よう", "ろう"],
+};
+
+/** Create three rapid-practice mistakes when possible, using the same spelling as the prompt. */
+export function mistakeDistractors(word, targetForm, options = {}) {
+  const target = conjugate(word, targetForm, options);
+  const { dict_form: text, reading, pos } = word;
+  const seenText = new Set([target.text]);
+  const seenReading = new Set([target.reading]);
+  const mistakes = [];
+  function add(written, kana) {
+    if (mistakes.length === 3 || seenText.has(written) || seenReading.has(kana)) return;
+    seenText.add(written);
+    seenReading.add(kana);
+    mistakes.push({ text: written, reading: kana });
+  }
+  function addSuffixes(count, suffixes) {
+    for (const suffix of suffixes) add(text.slice(0, text.length - count) + suffix,
+      reading.slice(0, reading.length - count) + suffix);
+  }
+
+  const ending = reading.at(-1);
+  const row = pos === "godan" ? GODAN[ending] : null;
+  const negative = { nai: "ない", nakatta: "なかった" }[targetForm];
+  const masu = MASU_ENDINGS[targetForm];
+  const compound = COMPOUND_TE_ENDINGS[targetForm];
+  if (targetForm === "te" || targetForm === "ta" || compound) {
+    const past = targetForm === "ta";
+    const plain = past ? "た" : "て";
+    const regular = (row && verbTag(word) !== "aru_nai") || pos === "ichidan";
+    const suffixes = regular ? mistakenTeTa(word, past)
+      : pos === "kuru" ? [`くっ${plain}`, `こ${plain}`, `くり${plain}`]
+      : pos === "suru" ? [`すっ${plain}`, `さし${plain}`, `す${plain}`] : [];
+    const count = pos === "kuru" || pos === "suru" ? 2 : 1;
+    if (compound && suffixes.length) {
+      const te = conjugate(word, "te", options);
+      addSuffixes(count, suffixes.slice(0, 2).map((suffix) => suffix + compound));
+      add(te.text + COMPOUND_MISTAKES[targetForm], te.reading + COMPOUND_MISTAKES[targetForm]);
+    } else {
+      addSuffixes(count, suffixes);
+    }
+  } else if (negative || masu) {
+    const suffix = negative || masu;
+    let stems = [];
+    if (row) {
+      stems = negative
+        ? [ending === "る" ? "" : ending === "う" ? "あ" : row[1], row[2], row[1], ending]
+        : [ending === "る" ? "" : row[2], row[0], row[3]];
+    } else if (pos === "ichidan") {
+      stems = negative ? ["ら", "わ", "る"] : ["り", "れ", "る"];
+    } else if (pos === "kuru" || pos === "suru") {
+      stems = pos === "kuru" ? (negative ? ["き", "く", "くる"] : ["こ", "く", "くる"])
+        : negative ? ["さ", "す", "する"] : ["す", "さ", "する"];
+    }
+    addSuffixes(pos === "kuru" || pos === "suru" ? 2 : 1, stems.map((stem) => stem + suffix));
+  } else if (Object.hasOwn(ADVANCED_MISTAKES, targetForm)) {
+    const [suffix, ichidanEnding, errorEnding] = ADVANCED_MISTAKES[targetForm];
+    if (row) addSuffixes(1, [ichidanEnding, row[1] + suffix, row[0] + ichidanEnding, row[3] + suffix]);
+    if (pos === "ichidan") {
+      // A dropped ら can be a valid colloquial potential (e.g. 食べれる).
+      const mistakenGodan = { potential: "り", conditional_ba: "れ", volitional: "ろ" }[targetForm] || "ら";
+      addSuffixes(1, [mistakenGodan + suffix, errorEnding, `り${suffix}`, `る${ichidanEnding}`]);
+    }
+  }
+
+  for (const form of [...(options.distractorForms || []), "masu", "nai", "ta", "te", "dict", "desu", "nakatta"]) {
+    if (mistakes.length === 3) break;
+    try {
+      const candidate = conjugate(word, form, options);
+      add(candidate.text, candidate.reading);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
+  return mistakes;
 }

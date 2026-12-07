@@ -79,6 +79,7 @@
       </fieldset>
     </div>
 
+    <div class="submodes" id="submodes" hidden></div>
     <section class="card-surface empty-panel" id="empty-panel" aria-live="polite">
       <h1 id="load-message">正在载入练习…</h1>
       <button class="btn btn-primary" id="session-again" type="button" hidden>再来一轮</button>
@@ -94,7 +95,6 @@
         </div>
         <span class="question-position" id="position" aria-label="题目进度"></span>
       </div>
-      <div class="submodes" id="submodes" hidden></div>
       <div id="prompt" class="prompt">
         <div class="speech-row" id="dialogue-row">
           <p class="jp-text dialogue" lang="ja" id="dialogue"></p>
@@ -169,6 +169,44 @@
       <button class="btn dialog-close" type="button" data-close aria-label="关闭答案详解">关闭</button>
     </div>
     <div id="details-content"></div>
+  </dialog>
+
+  <dialog class="dialog-surface study-dialog" id="verb-guide-dialog" aria-labelledby="verb-guide-title">
+    <div class="dialog-header">
+      <h2 id="verb-guide-title">动词变形速查</h2>
+      <button class="btn" type="button" data-close autofocus>关闭</button>
+    </div>
+    <table class="verb-guide-table">
+      <caption>怎么分一类、二类、三类？</caption>
+      <tbody>
+        <tr><th scope="row">三类</th><td lang="ja">する・来る（くる）</td></tr>
+        <tr><th scope="row">二类</th><td>词尾为 i/e 段 + <span lang="ja">る</span>，伪二类除外</td></tr>
+        <tr><th scope="row">一类</th><td>其余动词，含这 12 个伪二类<br>
+          <span lang="ja">帰る・入る・走る・知る・切る・減る・要る・滑る・喋る・焦る・握る・限る</span></td></tr>
+      </tbody>
+    </table>
+    <table class="verb-guide-table">
+      <caption>一类的て形和た形</caption>
+      <tbody>
+        <tr><th scope="row">清音</th><td lang="ja">う・つ・る → って／った<br>く → いて／いた　す → して／した</td></tr>
+        <tr><th scope="row">浊音</th><td lang="ja">む・ぶ・ぬ → んで／んだ<br>ぐ → いで／いだ</td></tr>
+        <tr><th scope="row">特例</th><td lang="ja">行く → 行って／行った</td></tr>
+      </tbody>
+    </table>
+    <table class="verb-guide-table">
+      <caption>常用形态干嘛用？</caption>
+      <tbody>
+        <tr><th scope="row" lang="ja">ます</th><td>礼貌地说 <span lang="ja">食べる → 食べます</span></td></tr>
+        <tr><th scope="row" lang="ja">ない</th><td>说「不做」 <span lang="ja">食べる → 食べない</span></td></tr>
+        <tr><th scope="row" lang="ja">て・で</th><td>接下一动作 <span lang="ja">食べる → 食べて</span></td></tr>
+        <tr><th scope="row" lang="ja">た・だ</th><td>说「做过了」 <span lang="ja">食べる → 食べた</span></td></tr>
+        <tr><th scope="row">可能</th><td>说「能做」 <span lang="ja">読む → 読める</span></td></tr>
+        <tr><th scope="row">被动</th><td>说「被怎样」 <span lang="ja">呼ぶ → 呼ばれる</span></td></tr>
+        <tr><th scope="row">使役</th><td>让别人做 <span lang="ja">読む → 読ませる</span></td></tr>
+        <tr><th scope="row">意向</th><td>说「一起做吧」 <span lang="ja">行く → 行こう</span></td></tr>
+        <tr><th scope="row">ば形</th><td>说「如果……」 <span lang="ja">行く → 行けば</span></td></tr>
+      </tbody>
+    </table>
   </dialog>
 
   <dialog class="dialog-surface study-dialog" id="library-dialog" aria-labelledby="library-title">
