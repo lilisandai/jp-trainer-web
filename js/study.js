@@ -112,8 +112,8 @@ export function setupLibrary({ items, startPractice, el, button }) {
 }
 
 export function setupStudy({
-  storage, el, button, catalog, startFocus, startCustom, onCustom, onRestore,
-  resolveMistake, startMistake, canStartMistake, openGrammar,
+  storage, el, button, catalog, startFocus, startSingleWeakness, startCustom, onCustom, onRestore,
+  resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -124,22 +124,32 @@ export function setupStudy({
   const focus = $("study-focus");
   const mistakeSummary = $("mistakes-summary");
   const mistakeList = $("mistakes-list");
+  const mistakeBar = $("mistakes-bar");
+  const mistakeRetryAll = $("mistakes-retry-all");
   let loading = false;
   let busy = false;
   let backup;
   let pendingCustom;
   let focusKeys = [];
+  let pendingMistakes = [];
 
   function setBusy(value) {
     busy = value;
+    const canStart = !value && canStartMistake();
     for (const id of ["study-close", "custom-save", "study-export", "study-import", "backup-restore", "backup-cancel"]) {
       $(id).disabled = value;
     }
-    for (const control of $("custom-list").querySelectorAll("button")) control.disabled = value;
-    for (const control of mistakeList.querySelectorAll('[data-action="retry-mistake"]')) {
-      control.disabled = value || !canStartMistake();
+    for (const control of $("custom-list").querySelectorAll("button")) {
+      control.disabled = control.dataset.action === "practice" ? !canStart : value;
     }
-    focus.disabled = value || focusKeys.length === 0;
+    for (const control of mistakeList.querySelectorAll('[data-action="retry-mistake"]')) {
+      control.disabled = !canStart;
+    }
+    for (const control of dialog.querySelectorAll(".study-weak-practice")) {
+      control.disabled = !canStart;
+    }
+    mistakeRetryAll.disabled = !canStart || !pendingMistakes.length;
+    focus.disabled = !canStart || focusKeys.length === 0;
   }
 
   function renderStats(stats) {
@@ -161,13 +171,36 @@ export function setupStudy({
     const day = new Date(`${stats.today}T00:00:00Z`);
     day.setUTCDate(day.getUTCDate() - 13);
     const days = [];
+    const activityDetail = $("study-activity-detail");
+    const todayCount = activity.get(stats.today) || 0;
+    if (activityDetail) {
+      activityDetail.textContent = todayCount
+        ? `今天（${stats.today.slice(5)}）已作答 ${todayCount} 次 · 点任意日期可看当天统计`
+        : "点任意日期可看当天作答次数";
+    }
     for (let i = 0; i < 14; i += 1) {
       const date = day.toISOString().slice(0, 10);
       const count = activity.get(date) || 0;
-      const tile = el("li", "", date.slice(5));
+      const level = count >= 16 ? "3" : count >= 6 ? "2" : count > 0 ? "1" : "0";
+      const tile = el("li");
       tile.dataset.active = String(count > 0);
+      tile.dataset.level = level;
+      tile.dataset.date = date;
       tile.title = `${date}，作答 ${count} 次`;
       tile.setAttribute("aria-label", tile.title);
+      tile.tabIndex = 0;
+      tile.setAttribute("role", "button");
+      tile.append(el("span", "activity-day", date.slice(5)), el("small", "activity-count", count ? String(count) : "·"));
+      const showDetail = () => {
+        if (activityDetail) activityDetail.textContent = `${date} · 作答 ${count} 次`;
+      };
+      tile.addEventListener("click", showDetail);
+      tile.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          showDetail();
+        }
+      });
       days.push(tile);
       day.setUTCDate(day.getUTCDate() + 1);
     }
@@ -175,6 +208,7 @@ export function setupStudy({
 
     const entries = [...catalog().values()].map(([entry]) => entry);
     const groups = [];
+    const canStart = !busy && canStartMistake();
     for (const [category, id] of [["particle", "study-particles"], ["conjugation", "study-verbs"]]) {
       const rows = stats.weak_by_category[category];
       const list = el("ol", "study-weak-list");
@@ -182,10 +216,26 @@ export function setupStudy({
       for (const row of rows.slice(0, 5)) {
         const matches = entries.filter((entry) => entry.tag === row.tag && entry.category === category);
         const label = weaknessLabel(row, matches[0]);
+        const rowKeys = [...new Set(matches.map(({ key }) => key))];
         const line = el("li");
-        line.append(el("span", "", label), el("span", "", `错 ${row.misses} / ${row.attempts}`));
+        const info = el("div", "study-weak-info");
+        info.append(el("span", "", label), el("small", "", `错 ${row.misses} / ${row.attempts}`));
+        line.append(info);
+        if (rowKeys.length && startSingleWeakness) {
+          const drill = button("专项练", "btn study-weak-practice");
+          drill.disabled = !canStart;
+          drill.setAttribute("aria-label", `专项练：${label}`);
+          drill.addEventListener("click", async () => {
+            setBusy(true);
+            const started = await startSingleWeakness(rowKeys, label);
+            setBusy(false);
+            if (started) dialog.close();
+            else $("study-status").textContent = "暂时无法开始专项练习，请重试。";
+          });
+          line.append(drill);
+        }
         list.append(line);
-        keys.push(matches.map(({ key }) => key));
+        keys.push(rowKeys);
       }
       $(id).replaceChildren(rows.length ? list : el("p", "", "暂无错题。"));
       groups.push(keys);
@@ -197,7 +247,7 @@ export function setupStudy({
       }
     }
     focusKeys = [...new Set([...ranked.map(([first]) => first), ...ranked.flat()])].slice(0, 8);
-    focus.disabled = busy || !focusKeys.length;
+    focus.disabled = !canStart || !focusKeys.length;
   }
 
   function renderItems(rows) {
@@ -214,7 +264,7 @@ export function setupStudy({
       const actions = el("div", "custom-actions");
       const practice = button("练这句");
       practice.dataset.action = "practice";
-      practice.disabled = busy;
+      practice.disabled = busy || !canStartMistake();
       practice.addEventListener("click", () => {
         if (startCustom(item)) dialog.close();
       });
@@ -261,9 +311,11 @@ export function setupStudy({
       (state.latestCorrect ? resolved : pending).push(state);
     }
     const candidates = [...pending, ...resolved].slice(0, 20);
+    pendingMistakes = [];
     const rows = candidates.map(({ lastWrong: review, latestCorrect }) => {
       const mistake = resolveMistake(review);
       const { item, prompt, card, entry } = mistake;
+      if (!latestCorrect && entry) pendingMistakes.push(mistake);
       const row = el("li");
       row.dataset.itemId = review.item_id;
       row.dataset.category = review.category;
@@ -313,8 +365,19 @@ export function setupStudy({
       mistakeSummary.textContent = `待订正 ${pendingCount} 道`
         + (resolvedCount ? ` · 已订正 ${resolvedCount} 道` : "");
     }
+    const batchCount = Math.min(pendingMistakes.length, 12);
+    mistakeBar.hidden = batchCount === 0 || !startMistakes;
+    if (batchCount) {
+      mistakeRetryAll.textContent = `集中订正待错题（${batchCount} 道）`;
+      mistakeRetryAll.disabled = busy || !canStartMistake();
+    }
     mistakeList.replaceChildren(...rows);
   }
+
+  mistakeRetryAll.addEventListener("click", () => {
+    if (busy || !pendingMistakes.length || !startMistakes) return;
+    if (startMistakes(pendingMistakes.slice(0, 12))) dialog.close();
+  });
 
   async function refresh() {
     if (loading) return;

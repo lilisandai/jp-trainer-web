@@ -3,8 +3,14 @@ import { conjugate, isPseudoIchidan, verbTeGroup } from "./conjugator.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RECENT_COOLDOWN_DAYS = 7;
 
+function localDayKey(value = Date.now()) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function buildRecentHistory(reviews = []) {
-  const history = { byCategory: new Map(), byItem: new Map(), byParticleSlot: new Map() };
+  const history = { byCategory: new Map(), byItem: new Map(), byParticleSlot: new Map(), todayDay: localDayKey(), todayKeys: new Set() };
   for (const review of reviews) recordRecentAnswer(history, review);
   return history;
 }
@@ -42,6 +48,20 @@ export function recordRecentAnswer(history, review) {
   const item = history.byItem.get(item_id) || { ...initialState(), wrongCategories: 0 };
   item.wrongCategories += Number(scoped.latestCorrect === false) - Number(wasWrong);
   history.byItem.set(item_id, updateRecentState(item, at, sequence, submission_id, correct));
+  const currentDay = localDayKey();
+  if (history.todayDay !== currentDay) {
+    history.todayDay = currentDay;
+    history.todayKeys = new Set();
+  }
+  if (at > 0 && localDayKey(at) === currentDay) {
+    const token = submission_id || (id != null ? `id:${id}` : `${at}:${category}:${item_id}:${sequence}`);
+    history.todayKeys.add(token);
+  }
+}
+
+export function todayReviewCount(history) {
+  if (!history?.todayKeys || history.todayDay !== localDayKey()) return 0;
+  return history.todayKeys.size;
 }
 
 export function itemFreshness(history, itemId, category, { now = Date.now(), cooldownDays = RECENT_COOLDOWN_DAYS } = {}) {

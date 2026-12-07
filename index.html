@@ -82,9 +82,14 @@
     <div class="submodes" id="submodes" hidden></div>
     <section class="card-surface empty-panel" id="empty-panel" aria-live="polite">
       <h1 id="load-message">正在载入练习…</h1>
-      <button class="btn btn-primary" id="session-again" type="button" hidden>再来一轮</button>
-      <button class="btn" type="button" id="retry-load" hidden>重试</button>
-      <a id="open-local-service" href="http://localhost:8765/" hidden>打开本地练习页</a>
+      <div id="session-summary" class="session-summary" hidden></div>
+      <div class="empty-actions">
+        <button class="btn btn-primary" id="session-again" type="button" hidden>再来一轮</button>
+        <button class="btn" id="session-retry-wrong" type="button" hidden>只重练本轮错题</button>
+        <button class="btn" id="session-return" type="button" hidden>返回普通练习</button>
+        <button class="btn" type="button" id="retry-load" hidden>重试</button>
+        <a id="open-local-service" href="http://localhost:8765/" hidden>打开本地练习页</a>
+      </div>
     </section>
 
     <form id="practice" class="card-surface question" hidden>
@@ -119,7 +124,10 @@
     </form>
 
     <footer class="page-footer">
-      <span id="practice-count"></span>
+      <div class="footer-left">
+        <span id="practice-count"></span>
+        <span id="today-count" class="today-count" hidden></span>
+      </div>
       <div class="footer-right">
         <span id="local-status"></span>
         <span id="offline-ready" hidden>离线就绪</span>
@@ -284,6 +292,7 @@
       <p id="study-streak"></p>
       <div id="study-progress" class="study-progress"></div>
       <ol id="study-activity" class="study-activity" aria-label="最近 14 天练习记录"></ol>
+      <p id="study-activity-detail" class="study-activity-detail" role="status"></p>
     </section>
     <section class="study-section" aria-labelledby="weak-title">
       <div class="study-line">
@@ -300,6 +309,9 @@
         <strong>最近错题回顾</strong>
         <span id="mistakes-summary" class="study-mistakes-summary" role="status"></span>
       </summary>
+      <div id="mistakes-bar" class="study-line study-mistakes-bar" hidden>
+        <button class="btn btn-primary" id="mistakes-retry-all" type="button">集中订正待错题</button>
+      </div>
       <ol id="mistakes-list" class="study-mistakes-list"></ol>
     </details>
     <section class="study-section" aria-labelledby="custom-title">

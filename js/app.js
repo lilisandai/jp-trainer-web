@@ -8,6 +8,7 @@ import { setupSpeech } from "./tts.js";
 import {
   advanceReview, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
   makeCatalog, matchesRapidClass, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant,
+  todayReviewCount,
 } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
@@ -87,6 +88,14 @@ let customItems = [];
 let recentHistory = buildRecentHistory();
 let historyRefresh;
 
+function paintTodayCount() {
+  const count = todayReviewCount(recentHistory);
+  const badge = $("today-count");
+  if (!badge) return;
+  badge.hidden = count <= 0;
+  badge.textContent = count > 0 ? `今日 ${count} 题` : "";
+}
+
 function refreshRecentHistory(signal = timeoutSignal(1500)) {
   const refresh = { savedAnswers: [] };
   historyRefresh = refresh;
@@ -95,6 +104,7 @@ function refreshRecentHistory(signal = timeoutSignal(1500)) {
     const history = buildRecentHistory(reviews);
     for (const review of refresh.savedAnswers) recordRecentAnswer(history, review);
     recentHistory = history;
+    paintTodayCount();
   }).catch(() => {}).finally(() => {
     if (historyRefresh === refresh) historyRefresh = undefined;
   });
@@ -167,6 +177,8 @@ function updateNavigation() {
   $("random-grammar").hidden = Boolean(session);
   $("random-grammar").disabled = !pack?.grammarLinks?.length || busy || loadingTrack || failedTrack;
   $("session-again").disabled = busy;
+  $("session-retry-wrong").disabled = busy;
+  $("session-return").disabled = busy;
   grammar.updateNavigation();
   $("leave-review").disabled = busy;
   for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
@@ -414,6 +426,50 @@ function resetLeaveReview() {
   leave.textContent = session && !reviewEntry() ? "返回练习" : "退出复习";
 }
 
+function renderSessionSummary(activeSession) {
+  const box = $("session-summary");
+  box.replaceChildren();
+  const stats = activeSession?.stats;
+  if (!stats || !stats.firstAttempts) {
+    box.hidden = true;
+    return;
+  }
+  const pct = Math.round((stats.firstCorrect / stats.firstAttempts) * 100);
+  const scoreRow = el("div", "summary-score");
+  const meter = el("meter");
+  meter.max = stats.firstAttempts;
+  meter.value = stats.firstCorrect;
+  meter.setAttribute("aria-label", "本轮首答正确率");
+  scoreRow.append(
+    el("strong", "", `首答正确 ${stats.firstCorrect} / ${stats.firstAttempts} 题（${pct}%）`),
+    meter,
+  );
+  box.append(scoreRow);
+  if (stats.wrongEntries.length) {
+    box.append(el("p", "summary-wrong-title", `本轮需要巩固（${stats.wrongEntries.length} 项）`));
+    const list = el("ul", "summary-mistakes");
+    for (const wrong of stats.wrongEntries.slice(0, 6)) {
+      const li = el("li");
+      const info = el("div", "summary-mistake-info");
+      info.append(el("small", "", wrong.scenario), el("span", "", wrong.prompt));
+      li.append(info);
+      if (wrong.card) {
+        const open = button(wrong.card.title, "btn grammar-chip");
+        open.lang = "ja";
+        open.dataset.grammarId = wrong.card.id;
+        open.setAttribute("aria-haspopup", "dialog");
+        open.addEventListener("click", () => grammar.open(wrong.card.id, open));
+        li.append(open);
+      }
+      list.append(li);
+    }
+    box.append(list);
+  } else {
+    box.append(el("p", "summary-perfect", "本轮全部一次答对，节奏很稳！"));
+  }
+  box.hidden = false;
+}
+
 function showQuestion() {
   if (!pack || (!session && (loadingTrack || failedTrack))) return;
   const scope = selectedScope();
@@ -433,6 +489,16 @@ function showQuestion() {
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
   $("session-again").hidden = Boolean(available.length || !session?.randomGrammar);
+  const completedSession = Boolean(session && !available.length);
+  const wrongCount = completedSession ? (session.stats?.wrongEntries.length || 0) : 0;
+  $("session-retry-wrong").hidden = !wrongCount;
+  if (wrongCount) $("session-retry-wrong").textContent = `只重练本轮错题（${wrongCount}）`;
+  $("session-return").hidden = !completedSession;
+  if (completedSession) renderSessionSummary(session);
+  else {
+    $("session-summary").hidden = true;
+    $("session-summary").replaceChildren();
+  }
   form.hidden = available.length === 0;
   $("mode-picker").hidden = Boolean(session);
   $("practice-filters").hidden = Boolean(session);
@@ -710,6 +776,7 @@ async function saveReview() {
         const saved = await storage.recordSrsReview(review, schedule, card?.updated_at ?? null, submissionId, practice);
         const answer = saved.review || review;
         recordRecentAnswer(recentHistory, answer);
+        paintTodayCount();
         historyRefresh?.savedAnswers.push(answer);
         if (saved.card) cards.set(review.card_key, saved.card);
         if (practice) {
@@ -763,6 +830,24 @@ form.addEventListener("submit", (event) => {
   const category = modes[currentMode()].category;
   const tag = entry?.tag || result.tag || practiceTag(current, category);
   const key = entry?.key || cardKey(current.level, category, tag);
+  if (session?.stats && entry && !entry.retry) {
+    session.stats.firstAttempts += 1;
+    if (result.correct) {
+      session.stats.firstCorrect += 1;
+    } else {
+      const seenKey = `${key}\0${current.id}`;
+      if (!session.stats.wrongEntries.some((item) => item.seenKey === seenKey)) {
+        const grammarItem = pack.byId.get(current.id) || current;
+        const [card] = current.classify ? [] : relatedGrammar(pack.grammarLinks, grammarItem, category);
+        const prompt = current.rapid || current.classify
+          ? `${pack.lexemes.get(current.verb_slot.base_id).dict_form} · ${current.verb_slot.display_hint}`
+          : current.rounds ? current.rounds[0].target_zh : (current.target_zh || current.scenario);
+        session.stats.wrongEntries.push({
+          seenKey, entry, prompt, scenario: `${current.level} · ${current.scenario}`, card: card || null,
+        });
+      }
+    }
+  }
   pendingSave = {
     // getRandomValues is available when a phone opens the HTTP LAN address.
     submissionId: makePracticeId(""),
@@ -816,7 +901,10 @@ $("next-question").addEventListener("click", async () => {
 });
 
 function showReview(prepared, catalog, label = "") {
-  session = { ...prepared, catalog, label, cursor: 0, initialCount: prepared.queue.length };
+  session = {
+    ...prepared, catalog, label, cursor: 0, initialCount: prepared.queue.length,
+    stats: { firstAttempts: 0, firstCorrect: 0, wrongEntries: [] },
+  };
   showQuestion();
 }
 
@@ -870,6 +958,30 @@ $("session-again").addEventListener("click", async () => {
   if (await startRandomGrammar(links, count, label, register, true)) $("leave-review").focus({ preventScroll: true });
 });
 
+$("session-retry-wrong").addEventListener("click", () => {
+  if (!session || reviewEntry() || pendingSave || startingReview) return;
+  const wrongQueue = (session.stats?.wrongEntries || []).map(({ entry }) => ({ ...entry, retry: false }));
+  if (!wrongQueue.length) return;
+  const catalog = session.catalog || fullCatalog();
+  if (focusedReview(catalog, [], "本轮错题重练", wrongQueue)) $("leave-review").focus({ preventScroll: true });
+});
+
+function exitReviewSession() {
+  session = undefined;
+  $("review-status").textContent = "";
+  if (historyOnlyPractice()) {
+    index = nextFreshIndex(practicePool(mode, selectedScope()), index, modes[mode].category, true);
+  }
+  showQuestion();
+  refreshDueSummary();
+  $("start-review").focus({ preventScroll: true });
+}
+
+$("session-return").addEventListener("click", () => {
+  if (pendingSave || !session || reviewEntry()) return;
+  exitReviewSession();
+});
+
 $("start-review").addEventListener("click", async () => {
   if (startingReview || pendingSave || !pack || loadingTrack || failedTrack) return;
   const { levels, register } = selectedScope();
@@ -911,14 +1023,7 @@ $("leave-review").addEventListener("click", () => {
     leaveReviewTimer = setTimeout(resetLeaveReview, 4500);
     return;
   }
-  session = undefined;
-  $("review-status").textContent = "";
-  if (historyOnlyPractice()) {
-    index = nextFreshIndex(practicePool(mode, selectedScope()), index, modes[mode].category, true);
-  }
-  showQuestion();
-  refreshDueSummary();
-  $("start-review").focus({ preventScroll: true });
+  exitReviewSession();
 });
 
 for (const control of modeButtons) {
@@ -1387,7 +1492,8 @@ async function loadPack(preferencesReady) {
 setupLibrary({
   el, button, items: () => [...pack.items, ...pack.dialogues],
   startPractice(item) {
-    if (session || pendingSave) return false;
+    if (!canStartFocusedReview()) return false;
+    if (result) advancePractice();
     practiceTouched = true;
     const catalog = makeCatalog(item.rounds ? [] : [item], item.rounds ? [item] : [], new Set([item.level]), "all",
       { lexemes: pack.lexemes });
@@ -1453,23 +1559,70 @@ setupStudy({
   resolveMistake, canStartMistake: canStartFocusedReview, openGrammar: grammar.open,
   startMistake({ entry, catalog }) {
     if (!entry || !canStartFocusedReview()) return false;
-    if (result) index += 1;
+    if (result) advancePractice();
     practiceTouched = true;
     return focusedReview(catalog, [], "错题重练", [entry]);
+  },
+  startMistakes(mistakes) {
+    if (!mistakes?.length || !canStartFocusedReview()) return false;
+    const merged = new Map();
+    const queue = [];
+    for (const { entry, catalog } of mistakes) {
+      if (!entry) continue;
+      queue.push(entry);
+      for (const [k, v] of catalog) {
+        if (!merged.has(k)) merged.set(k, v);
+      }
+    }
+    if (!queue.length) return false;
+    if (result) advancePractice();
+    practiceTouched = true;
+    return focusedReview(merged, [], "错题集中订正", queue);
   },
   onCustom(items) {
     customItems = items;
     refreshDueSummary();
   },
   async startFocus(keys) {
+    if (!canStartFocusedReview()) return false;
     try {
       cards = new Map((await storage.getSrsCards()).map((card) => [card.card_key, card]));
+      if (result) advancePractice();
+      practiceTouched = true;
       return focusedReview(fullCatalog(), keys, "薄弱考点专项");
     } catch {
       return false;
     }
   },
+  async startSingleWeakness(keys, label) {
+    if (!keys?.length || !canStartFocusedReview()) return false;
+    try {
+      cards = new Map((await storage.getSrsCards()).map((card) => [card.card_key, card]));
+      const catalog = fullCatalog();
+      const now = Date.now();
+      const seen = new Set();
+      const candidates = [];
+      for (const key of keys) {
+        for (const entry of catalog.get(key) || []) {
+          if (seen.has(entry.item.id)) continue;
+          seen.add(entry.item.id);
+          candidates.push({ entry, ...itemFreshness(recentHistory, entry.item.id, entry.category, { now }), tie: Math.random() });
+        }
+      }
+      candidates.sort((a, b) => a.tier - b.tier || a.lastPracticedAt - b.lastPracticedAt || a.tie - b.tie);
+      const queue = candidates.slice(0, 6).map(({ entry }) => entry);
+      if (!queue.length) return false;
+      if (result) advancePractice();
+      practiceTouched = true;
+      return focusedReview(catalog, [], `弱点直练 · ${label}`, queue);
+    } catch {
+      return false;
+    }
+  },
   startCustom(item) {
+    if (!canStartFocusedReview()) return false;
+    if (result) advancePractice();
+    practiceTouched = true;
     const catalog = makeCatalog([item], [], new Set([item.level]));
     return focusedReview(catalog, [...catalog.keys()], "自建句练习");
   },
@@ -1491,6 +1644,7 @@ function reloadRestoredProgress(count) {
   cards.clear();
   cardsLoaded = false;
   recentHistory = buildRecentHistory();
+  paintTodayCount();
   index = 0;
   poolKey = "";
   $("review-status").textContent = "";
