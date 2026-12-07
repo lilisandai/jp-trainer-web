@@ -76,6 +76,14 @@ export const RAPID_FORMS = {
   ta: { label: "た / だ形", forms: ["ta"] },
   te_ta: { label: "て / た混练", forms: ["te", "ta"] },
   nai: { label: "ない / なかった", forms: ["nai", "nakatta"] },
+  potential: { label: "可能形", forms: ["potential"] },
+  passive: { label: "被动形", forms: ["passive"] },
+  causative: { label: "使役 / 使役被动", forms: ["causative", "causative_passive"] },
+  conditional_ba: { label: "ば条件形", forms: ["conditional_ba"] },
+  volitional: { label: "意向形", forms: ["volitional"] },
+  imperative: { label: "命令 / 禁止", forms: ["imperative", "prohibitive"] },
+  te_compounds: { label: "て复合", forms: ["te_oku", "te_shimau", "te_miru"] },
+  aspect: { label: "始 / 续 / 完", forms: ["hajimeru", "tsuzukeru", "owaru"] },
   n4_forms: { label: "N4 进阶", forms: VERB_FORMS.N4, level: "N4" },
   n3_forms: { label: "N3 复合", forms: VERB_FORMS.N3, level: "N3" },
   adj: { label: "形容词" },
@@ -85,7 +93,8 @@ export const VERB_CLASS_LABELS = {
 };
 export const RAPID_CLASSES = {
   all: "全部词类", ...VERB_CLASS_LABELS, irregular: "三类（する/くる）",
-  pseudo_ichidan: "伪二类陷阱", voiced: "浊音で/だ组", sokuon: "促音って/った组", i_onbin: "い音便（く/ぐ）",
+  pseudo_ichidan: "伪二类陷阱", voiced: "浊音で/だ组", sokuon: "促音って/った组",
+  i_onbin: "い音便（く/ぐ）", s_onbin: "す → して/した组",
 };
 export const FORM_HINTS = {
   dict: "词典原形（简体现在）", masu_stem: "接续词干（ます前部分）", masu: "礼貌现在／将来",
@@ -136,6 +145,7 @@ export function classificationTag(word) {
 export function matchesRapidClass(word, slice) {
   if (slice === "all" || slice === verbClass(word)) return true;
   if (slice === "pseudo_ichidan") return isPseudoIchidan(word);
+  if (slice === "s_onbin") return word.pos === "godan" && word.reading.endsWith("す");
   const group = verbTeGroup(word);
   // ぐ belongs to both the voiced and the く/ぐ contrast slices.
   return group === slice || (slice === "i_onbin" && group === "voiced" && word.reading.endsWith("ぐ"));

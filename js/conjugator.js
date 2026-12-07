@@ -286,6 +286,11 @@ function mistakenTeTa(word, past) {
 
 const COMPOUND_TE_ENDINGS = { te_oku: "おく", te_shimau: "しまう", te_miru: "みる" };
 const COMPOUND_MISTAKES = { te_oku: "をく", te_shimau: "しもう", te_miru: "みいる" };
+const ASPECT_ENDINGS = {
+  hajimeru: ["始める", "はじめる"],
+  tsuzukeru: ["続ける", "つづける"],
+  owaru: ["終わる", "おわる"],
+};
 const ADVANCED_MISTAKES = {
   potential: ["る", "られる", "される"],
   passive: ["られる", "られる", "れる"],
@@ -318,6 +323,7 @@ export function mistakeDistractors(word, targetForm, options = {}) {
   const negative = { nai: "ない", nakatta: "なかった" }[targetForm];
   const masu = MASU_ENDINGS[targetForm];
   const compound = COMPOUND_TE_ENDINGS[targetForm];
+  const aspect = ASPECT_ENDINGS[targetForm];
   if (targetForm === "te" || targetForm === "ta" || compound) {
     const past = targetForm === "ta";
     const plain = past ? "た" : "て";
@@ -347,6 +353,23 @@ export function mistakeDistractors(word, targetForm, options = {}) {
         : negative ? ["さ", "す", "する"] : ["す", "さ", "する"];
     }
     addSuffixes(pos === "kuru" || pos === "suru" ? 2 : 1, stems.map((stem) => stem + suffix));
+  } else if (targetForm === "imperative") {
+    if (row) addSuffixes(1, [`${row[2]}ろ`, row[1], row[3], `${row[2]}よ`]);
+    else if (pos === "ichidan") addSuffixes(1, ["れ", "い", "よ", "るろ"]);
+    else if (pos === "kuru") addSuffixes(2, ["きろ", "くれ", "こよ", "くろ"]);
+    else if (pos === "suru") addSuffixes(2, ["すれ", "すろ", "しよ", "さい"]);
+  } else if (targetForm === "prohibitive") {
+    if (row) addSuffixes(1, [`${row[0]}な`, `${row[1]}な`, `${row[2]}な`]);
+    else if (pos === "ichidan") addSuffixes(1, ["な", "ないな", "てな"]);
+    else if (pos === "kuru") addSuffixes(2, ["こな", "きな", "こないな"]);
+    else if (pos === "suru") addSuffixes(2, ["しな", "さないな", "せな"]);
+  } else if (aspect) {
+    const [suffixText, suffixReading] = aspect;
+    const te = conjugate(word, "te", options);
+    add(text + suffixText, reading + suffixReading);
+    add(te.text + suffixText, te.reading + suffixReading);
+    if (row) add(text.slice(0, -1) + row[0] + suffixText, reading.slice(0, -1) + row[0] + suffixReading);
+    else if (pos === "ichidan") add(text.slice(0, -1) + "り" + suffixText, reading.slice(0, -1) + "り" + suffixReading);
   } else if (Object.hasOwn(ADVANCED_MISTAKES, targetForm)) {
     const [suffix, ichidanEnding, errorEnding] = ADVANCED_MISTAKES[targetForm];
     if (row) addSuffixes(1, [ichidanEnding, row[1] + suffix, row[0] + ichidanEnding, row[3] + suffix]);
