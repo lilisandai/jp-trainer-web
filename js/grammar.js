@@ -100,7 +100,8 @@ const contrastAliases = new Map([
   ["とたんに", "たとたんに"],
 ]);
 
-function contrastLink(links, current, { other, diff }) {
+function contrastLink(links, current, { card_id, other, diff }) {
+  if (card_id) return links.find(({ card }) => card.id === card_id && card.id !== current.id) ?? null;
   const exact = normalize(other).replace(/[〜～\s]/gu, "");
   const word = contrastKeys(other)[0];
   const key = contrastAliases.get(word) || word;
@@ -346,9 +347,10 @@ export function setupGrammar({
     table.createCaption().textContent = "易混对比";
     const tbody = table.createTBody();
     const comparisons = new Map();
-    for (const { other, diff } of card.contrast) {
+    for (const row of card.contrast) {
+      const { other, diff } = row;
       const label = el("th");
-      const target = contrastLink(links(), card, { other, diff });
+      const target = contrastLink(links(), card, row);
       if (target) {
         comparisons.set(target.card.id, target);
         const open = button(other, "btn grammar-contrast-link");

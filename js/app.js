@@ -6,7 +6,7 @@ import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import {
-  advanceReview, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
+  advanceReview, balanceByGrammar, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
   makeCatalog, matchesRapidClass, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant,
   todayReviewCount,
 } from "./srs.js";
@@ -354,7 +354,12 @@ function orderedPool(available, savedOrder) {
   const key = historyOnlyPractice() ? [verbVariant, rapidForm, rapidClass, ...scope.levels].join(":") : practiceTrackKey(scope);
   const byId = new Map(available.map((item) => [item.id, item]));
   if (key !== poolKey || poolOrder.length !== available.length || poolOrder.some((id) => !byId.has(id))) {
-    const remembered = new Set((savedOrder || (key === poolKey ? poolOrder : [])).filter((id) => byId.has(id)));
+    const sentences = scope.category !== "dialogue"
+      && !(scope.category === "conjugation" && verbVariant !== "sentence");
+    const priorOrder = savedOrder || (key === poolKey ? poolOrder : []);
+    // A pre-v15 queue still contains retired drills. Rebuild it against the current catalog.
+    const retiredDrills = sentences && priorOrder.some((id) => id.includes("_drill_") && !byId.has(id));
+    const remembered = new Set(retiredDrills ? [] : priorOrder.filter((id) => byId.has(id)));
     const now = Date.now();
     const retryIds = [], freshIds = [], cooled = [];
     for (const id of byId.keys()) {
@@ -365,7 +370,10 @@ function orderedPool(available, savedOrder) {
       else freshIds.push(id);
     }
     poolKey = key;
-    poolOrder = [...remembered, ...shuffle(retryIds), ...shuffle(freshIds),
+    const freshOrder = sentences
+      ? balanceByGrammar(freshIds.map((id) => byId.get(id)), { shuffle }).map(({ id }) => id)
+      : shuffle(freshIds);
+    poolOrder = [...remembered, ...shuffle(retryIds), ...freshOrder,
       ...cooled.sort((a, b) => a.at - b.at).map(({ id }) => id)];
   }
   return poolOrder.map((id) => byId.get(id));
@@ -403,7 +411,7 @@ function practicePool(activeMode, { levels, register }, savedOrder) {
   if (activeMode === "conjugation" && verbVariant === "classify") {
     return orderedPool(pack.classifyItems.filter((item) => levels.has(item.level)), savedOrder);
   }
-  const source = activeMode === "dialogue" ? pack.dialogues : allItems();
+  const source = activeMode === "dialogue" ? pack.dialogues : [...pack.practiceItems, ...customItems];
   const available = source.filter((item) => levels.has(item.level)
     && (register === "all" || item.register === register)
     && (activeMode !== "particles" || item.particle_slots?.length)
@@ -1468,6 +1476,7 @@ async function loadPack(preferencesReady) {
     ];
     pack = {
       items: allBuiltInItems,
+      practiceItems: interleavePacks(packs.map((items) => balanceByGrammar(items, { leading: 4 }))),
       grammar: grammarCards,
       lexemes: new Map(lexemes.map((word) => [word.id, word])),
       dialogues: allDialogues,

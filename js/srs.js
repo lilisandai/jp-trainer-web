@@ -252,6 +252,81 @@ export function practiceTag(item, category) {
   return item.grammar_tags[0];
 }
 
+export function grammarBucket(item) {
+  const tags = item.grammar_tags ?? [];
+  return tags.find((tag) => tag.startsWith("syntax_") && tag !== "syntax_block_order")
+    || tags.find((tag) => tag !== "syntax_block_order") || "syntax_block_order";
+}
+
+export function balanceByGrammar(items, { leading = 0, shuffle } = {}) {
+  const output = items.slice(0, leading);
+  const groups = new Map();
+  for (const item of items.slice(leading)) {
+    const tag = grammarBucket(item);
+    if (!groups.has(tag)) groups.set(tag, []);
+    groups.get(tag).push(item);
+  }
+  let tags = [...groups.keys()];
+  if (shuffle) {
+    tags = shuffle(tags);
+    for (const tag of tags) groups.set(tag, shuffle(groups.get(tag)));
+  } else {
+    // Give recently added core patterns a place in the first round.
+    const introTags = new Set(output.map(grammarBucket));
+    const newTags = tags.filter((tag) => tag.startsWith("syntax_v15_"));
+    tags = tags.filter((tag) => !introTags.has(tag) && !tag.startsWith("syntax_v15_"));
+    for (const [index, tag] of newTags.entries()) tags.splice(2 + index * 3, 0, tag);
+    tags.push(...[...introTags].filter((tag) => groups.has(tag) && !newTags.includes(tag)));
+  }
+  const offsets = new Map(tags.map((tag) => [tag, 0]));
+  while (tags.length) {
+    const round = [...tags];
+    const head = (tag) => groups.get(tag)[offsets.get(tag)];
+    const scenes = new Map();
+    if (shuffle) {
+      for (const tag of round) {
+        const { scenario } = head(tag);
+        scenes.set(scenario, (scenes.get(scenario) ?? 0) + 1);
+      }
+    }
+    while (round.length) {
+      const previous = output.at(-1);
+      let next = 0;
+      if (shuffle) {
+        const lastTag = previous && grammarBucket(previous);
+        const differentTag = round.findIndex((tag) => tag !== lastTag);
+        next = Math.max(0, differentTag);
+        // Spend repeated scenes while there are still other scenes to put between them.
+        let most = 0;
+        for (const [index, tag] of round.entries()) {
+          const { scenario } = head(tag);
+          if (tag !== lastTag && scenario !== previous?.scenario && scenes.get(scenario) > most) {
+            most = scenes.get(scenario);
+            next = index;
+          }
+        }
+      }
+      const [tag] = round.splice(next, 1);
+      const offset = offsets.get(tag);
+      const itemsInGroup = groups.get(tag);
+      const { scenario } = itemsInGroup[offset];
+      if (shuffle) {
+        scenes.set(scenario, scenes.get(scenario) - 1);
+        if (previous?.scenario === scenario) {
+          const alternative = itemsInGroup.findIndex((item, i) => i > offset && item.scenario !== scenario);
+          if (alternative >= 0) {
+            [itemsInGroup[offset], itemsInGroup[alternative]] = [itemsInGroup[alternative], itemsInGroup[offset]];
+          }
+        }
+      }
+      output.push(itemsInGroup[offset]);
+      offsets.set(tag, offset + 1);
+    }
+    tags = tags.filter((tag) => offsets.get(tag) < groups.get(tag).length);
+  }
+  return output;
+}
+
 export function makeCatalog(items, dialogues, levels, register = "all", {
   lexemes, rapidItems = [], classifyItems = [],
 } = {}) {
