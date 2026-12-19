@@ -37,6 +37,7 @@ export function setupSpeech({
   const listeners = new Set();
   let utterance;
   let activeButton = null;
+  let sequenceId = 0;
   let autoSpeak = false;
   let preferredVoiceName = "";
 
@@ -91,6 +92,7 @@ export function setupSpeech({
   function speak(text, rate = 1, { interactive = true, sourceButton = null } = {}) {
     const voice = refresh();
     if (!voice || !text) return false;
+    sequenceId += 1;
     clearSpeaking();
     synth.cancel();
 
@@ -129,6 +131,55 @@ export function setupSpeech({
     return true;
   }
 
+  function speakSequence(lines, rate = 1, { interactive = true, sourceButton = null } = {}) {
+    const queue = (lines || []).filter(Boolean);
+    const voice = refresh();
+    if (!voice || !queue.length) return false;
+    const run = ++sequenceId;
+    clearSpeaking();
+    synth.cancel();
+    if (sourceButton) {
+      activeButton = sourceButton;
+      sourceButton.dataset.speaking = "true";
+    }
+
+    function playAt(idx, selected) {
+      if (run !== sequenceId) return;
+      if (idx >= queue.length) {
+        clearSpeaking();
+        return;
+      }
+      const current = new SpeechSynthesisUtterance(queue[idx]);
+      current.lang = "ja-JP";
+      current.voice = selected;
+      current.rate = rate;
+      current.addEventListener("end", () => {
+        if (run !== sequenceId || utterance !== current) return;
+        playAt(idx + 1, selected);
+      });
+      current.addEventListener("error", (event) => {
+        if (run !== sequenceId || utterance !== current || event.error === "canceled" || event.error === "interrupted") return;
+        const local = !selected.localService && VOICE_ERRORS.has(event.error)
+          ? pickJapaneseVoice({ localOnly: true, preferredName: preferredVoiceName }) : null;
+        if (local) {
+          status.textContent = "正在改用本机日语声音。";
+          playAt(idx, local);
+          return;
+        }
+        clearSpeaking();
+        status.textContent = !selected.localService && VOICE_ERRORS.has(event.error)
+          ? "在线朗读失败。" + missingVoiceMessage()
+          : "这次未能朗读。请检查媒体音量，然后点「试音」重试。";
+        if (interactive && !dialog.open) dialog.showModal();
+      });
+      utterance = current;
+      synth.speak(current);
+    }
+
+    playAt(0, voice);
+    return true;
+  }
+
   if (voiceSelect) {
     voiceSelect.addEventListener("change", () => {
       preferredVoiceName = voiceSelect.value;
@@ -155,6 +206,7 @@ export function setupSpeech({
 
   return {
     speak,
+    speakSequence,
     refresh,
     hasVoice: () => Boolean(supported && pickJapaneseVoice({ preferredName: preferredVoiceName })),
     isAutoSpeak: () => autoSpeak,

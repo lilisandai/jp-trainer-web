@@ -1,6 +1,6 @@
 import { mountAssembly } from "./modes/assembly.js";
 import { mountParticles } from "./modes/particles.js";
-import { mountConjugation } from "./modes/conjugation.js";
+import { buildConjugationTable, mountConjugation } from "./modes/conjugation.js";
 import { mountDialogue } from "./modes/dialogue.js";
 import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
@@ -767,6 +767,25 @@ function renderFeedback(answer, { isRedo = false } = {}) {
       $("details-dialog").showModal();
     });
     actions.append(open);
+  }
+  if (answer.dialogueLines?.length) {
+    const playAll = button("听完整对话");
+    playAll.dataset.action = "speak-dialogue";
+    playAll.addEventListener("click", () => {
+      if (!speech.speakSequence(answer.dialogueLines, 1, { sourceButton: playAll })) {
+        speech.refresh();
+        $("tts-dialog").showModal();
+      }
+    });
+    const playAllSlow = button("慢速听完整对话");
+    playAllSlow.dataset.action = "speak-dialogue-slow";
+    playAllSlow.addEventListener("click", () => {
+      if (!speech.speakSequence(answer.dialogueLines, 0.72, { sourceButton: playAllSlow })) {
+        speech.refresh();
+        $("tts-dialog").showModal();
+      }
+    });
+    actions.append(playAll, playAllSlow);
   }
   if (current.classify) {
     if (actions.children.length) feedback.append(actions);
@@ -1634,8 +1653,50 @@ async function loadPack(preferencesReady) {
   }
 }
 
+const WORD_DRILL_FORM_PRIORITY = [
+  "masu", "te", "ta", "nai", "potential", "volitional", "passive", "causative",
+  "conditional_ba", "desu", "plain", "nakatta",
+];
+
 setupLibrary({
-  el, button, items: () => [...pack.items, ...pack.dialogues],
+  el, button, japanese, speakButton: makeSpeakButton,
+  items: () => [...pack.items, ...pack.dialogues],
+  lexemes: () => [...(pack?.lexemes?.values() || [])],
+  openWordTable(word) {
+    const wrap = el("div");
+    const row = el("div", "speech-row");
+    row.append(
+      japanese({ text: word.dict_form, ruby: word.reading }, "verb-word"),
+      makeSpeakButton(() => word.dict_form, `朗读 ${word.dict_form}`, 1),
+      makeSpeakButton(() => word.dict_form, `慢速朗读 ${word.dict_form}`, 0.72),
+    );
+    wrap.append(row, buildConjugationTable(word, el, japanese));
+    $("details-title").textContent = `${word.dict_form} · 常用变形`;
+    $("details-content").replaceChildren(wrap);
+    $("details-dialog").showModal();
+  },
+  startWordDrill(word) {
+    if (!canStartFocusedReview()) return false;
+    const allForWord = pack.rapidCatalogItems.filter((item) => item.verb_slot?.base_id === word.id);
+    if (!allForWord.length) return false;
+    const rank = (form) => {
+      const idx = WORD_DRILL_FORM_PRIORITY.indexOf(form);
+      return idx === -1 ? 99 : idx;
+    };
+    const chosen = [...allForWord].sort((a, b) => rank(a.verb_slot.target_form) - rank(b.verb_slot.target_form)).slice(0, 6);
+    if (result) advancePractice();
+    practiceTouched = true;
+    const catalog = makeCatalog([], [], new Set(["N5", "N4", "N3"]), "all", { lexemes: pack.lexemes, rapidItems: chosen });
+    const byId = new Map();
+    for (const entries of catalog.values()) {
+      for (const entry of entries) {
+        if (!entry.legacy && !byId.has(entry.item.id)) byId.set(entry.item.id, entry);
+      }
+    }
+    const queue = chosen.map((item) => byId.get(item.id)).filter(Boolean);
+    if (!queue.length) return false;
+    return focusedReview(catalog, [], `词条速刷 · ${word.dict_form}`, queue);
+  },
   startPractice(item, preferredMode = "") {
     if (!canStartFocusedReview()) return false;
     if (result) advancePractice();

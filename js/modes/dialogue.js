@@ -11,6 +11,19 @@ export function mountDialogue(root, item, ui) {
     const round = item.rounds[turn];
     const area = el("div", "dialogue-turn");
     area.append(el("p", "option-label", `第 ${turn + 1} / ${item.rounds.length} 轮`));
+    if (turn > 0) {
+      const history = el("div", "dialogue-history");
+      history.setAttribute("aria-label", "前文对话");
+      for (let i = 0; i < turn; i += 1) {
+        const prev = item.rounds[i];
+        const lineA = el("p", "dialogue-history-line");
+        lineA.append(el("span", "dialogue-speaker", "对方："), japanese({ text: prev.prompt.jp, ruby: prev.prompt.ruby, parts: prev.prompt.parts }));
+        const lineB = el("p", "dialogue-history-line dialogue-history-reply");
+        lineB.append(el("span", "dialogue-speaker", "你："), japanese(prev.answer));
+        history.append(lineA, lineB);
+      }
+      area.append(history);
+    }
     const promptRow = el("div", "speech-row");
     const question = el("p", "dialogue jp-text");
     question.append(japanese({ text: round.prompt.jp, ruby: round.prompt.ruby, parts: round.prompt.parts }));
@@ -180,6 +193,7 @@ export function mountDialogue(root, item, ui) {
           ...(index ? [{ text: " ／ " }] : []),
           round.answer,
         ]),
+        dialogueLines: item.rounds.flatMap((round) => [round.prompt.jp, round.answer.text]),
       };
     },
   };

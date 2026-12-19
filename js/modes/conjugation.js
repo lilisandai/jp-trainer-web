@@ -55,7 +55,7 @@ function conjugationRuleHint(word, form) {
 const VERB_TABLE_FORMS = ["masu", "nai", "te", "ta", "potential", "passive", "causative", "volitional", "conditional_ba"];
 const ADJ_TABLE_FORMS = ["desu", "nai", "te", "ta", "nakatta", "conditional_ba", "adverbial"];
 
-function buildConjugationTable(word, el, japanese) {
+export function buildConjugationTable(word, el, japanese) {
   const isAdj = word.pos === "i_adj" || word.pos === "na_adj";
   const formList = isAdj ? ADJ_TABLE_FORMS : VERB_TABLE_FORMS;
   const table = el("table", "verb-table");

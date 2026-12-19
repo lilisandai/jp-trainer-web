@@ -1,5 +1,6 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
-import { FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES } from "./srs.js";
+import { isPseudoIchidan } from "./conjugator.js";
+import { FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, VERB_CLASS_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -21,7 +22,15 @@ function weaknessLabel(row, entry) {
   return `${entry.slot.answer} · ${context}`;
 }
 
-export function setupLibrary({ items, startPractice, el, button }) {
+function lexemeClassLabel(word) {
+  if (word.pos === "i_adj") return "い形容词";
+  if (word.pos === "na_adj") return "な形容词";
+  if (word.pos === "godan") return VERB_CLASS_LABELS.godan;
+  if (word.pos === "ichidan") return VERB_CLASS_LABELS.ichidan;
+  return VERB_CLASS_LABELS.irregular;
+}
+
+export function setupLibrary({ items, lexemes, startPractice, startWordDrill, openWordTable, speakButton, japanese, el, button }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("library-dialog");
   const search = $("library-search");
@@ -32,6 +41,7 @@ export function setupLibrary({ items, startPractice, el, button }) {
   const next = $("library-next");
   const pageSize = 12;
   let entries = [];
+  let lexemeEntries = [];
   let page = 0;
 
   function normalize(text) {
@@ -40,52 +50,91 @@ export function setupLibrary({ items, startPractice, el, button }) {
 
   function render() {
     const query = normalize(search.value.trim());
-    const matches = entries.filter(({ item, kind, terms }) =>
-      (!level.value || item.level === level.value) && (!type.value || kind === type.value)
-      && (!textbook.value || item.textbook_tags?.includes(textbook.value))
+    const lexemeMode = type.value === "lexeme";
+    textbook.disabled = lexemeMode;
+    const source = lexemeMode ? lexemeEntries : entries;
+    const matches = source.filter(({ item, kind, terms }) =>
+      (!level.value || item.level === level.value)
+      && (lexemeMode || !type.value || kind === type.value)
+      && (lexemeMode || !textbook.value || item.textbook_tags?.includes(textbook.value))
       && (!query || terms.includes(query)));
     const pages = Math.ceil(matches.length / pageSize);
     page = Math.max(0, Math.min(page, pages - 1));
     const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
-    $("library-results").textContent = matches.length ? `符合条件 ${matches.length} 项` : "当前筛选没有匹配的题目。";
+    $("library-results").textContent = matches.length
+      ? `符合条件 ${matches.length} ${lexemeMode ? "词" : "项"}`
+      : (lexemeMode ? "当前筛选没有匹配的词条。" : "当前筛选没有匹配的题目。");
     $("library-pages").hidden = pages <= 1;
     $("library-page").textContent = `第 ${page + 1} / ${pages} 页`;
     prev.disabled = page === 0;
     next.disabled = page + 1 >= pages;
 
-    const rows = visible.map(({ item, kind }) => {
-      const summary = el("div");
-      const register = item.register === "formal" ? "正式" : "日常";
-      const label = kind === "dialogue" ? "情景对话" : "情景题";
-      const meta = [item.level, register, label, ...(item.textbook_tags || [])];
-      summary.append(el("small", "", meta.join(" · ")), el("strong", "", item.scenario),
-        el("span", "", item.target_zh || item.rounds[0].target_zh));
-      const actions = el("div", "library-actions");
-      const launch = (modeName, text, aria) => {
-        const control = button(text, modeName ? "btn library-mode-btn" : "btn");
-        if (modeName) control.dataset.libraryMode = modeName;
-        control.setAttribute("aria-label", aria);
-        control.addEventListener("click", () => {
-          if (startPractice(item, modeName)) {
-            dialog.close();
-            $("leave-review").focus({ preventScroll: true });
+    const rows = lexemeMode
+      ? visible.map(({ item: word, classLabel, pseudo }) => {
+        const summary = el("div");
+        const meta = el("small", "lexeme-meta");
+        meta.append(`${word.level} · ${classLabel}`);
+        if (pseudo) meta.append(" ", el("span", "lexeme-pseudo", "伪二类"));
+        const head = el("div", "lexeme-head");
+        head.append(japanese({ text: word.dict_form, ruby: word.reading }, "lexeme-word"));
+        if (speakButton) head.append(speakButton(() => word.dict_form, `朗读 ${word.dict_form}`, 1));
+        summary.append(meta, head, el("span", "", word.meaning));
+        const actions = el("div", "library-actions");
+        if (openWordTable) {
+          const tableBtn = button("变形表", "btn library-mode-btn");
+          tableBtn.dataset.wordTable = word.id;
+          tableBtn.setAttribute("aria-haspopup", "dialog");
+          tableBtn.addEventListener("click", () => openWordTable(word));
+          actions.append(tableBtn);
+        }
+        if (startWordDrill) {
+          const drillBtn = button("速刷这词");
+          drillBtn.dataset.wordDrill = word.id;
+          drillBtn.addEventListener("click", () => {
+            if (startWordDrill(word)) {
+              dialog.close();
+              $("leave-review").focus({ preventScroll: true });
+            }
+          });
+          actions.append(drillBtn);
+        }
+        const row = el("li");
+        row.append(summary, actions);
+        return row;
+      })
+      : visible.map(({ item, kind }) => {
+        const summary = el("div");
+        const register = item.register === "formal" ? "正式" : "日常";
+        const label = kind === "dialogue" ? "情景对话" : "情景题";
+        const meta = [item.level, register, label, ...(item.textbook_tags || [])];
+        summary.append(el("small", "", meta.join(" · ")), el("strong", "", item.scenario),
+          el("span", "", item.target_zh || item.rounds[0].target_zh));
+        const actions = el("div", "library-actions");
+        const launch = (modeName, text, aria) => {
+          const control = button(text, modeName ? "btn library-mode-btn" : "btn");
+          if (modeName) control.dataset.libraryMode = modeName;
+          control.setAttribute("aria-label", aria);
+          control.addEventListener("click", () => {
+            if (startPractice(item, modeName)) {
+              dialog.close();
+              $("leave-review").focus({ preventScroll: true });
+            }
+          });
+          return control;
+        };
+        actions.append(launch("", "练这题", `练这题：${item.level} ${item.scenario}（${register}）`));
+        if (kind === "sentence") {
+          if (item.particle_slots?.length) {
+            actions.append(launch("particles", "助词", `按助词卡扣练：${item.level} ${item.scenario}（${register}）`));
           }
-        });
-        return control;
-      };
-      actions.append(launch("", "练这题", `练这题：${item.level} ${item.scenario}（${register}）`));
-      if (kind === "sentence") {
-        if (item.particle_slots?.length) {
-          actions.append(launch("particles", "助词", `按助词卡扣练：${item.level} ${item.scenario}（${register}）`));
+          if (item.verb_slot) {
+            actions.append(launch("conjugation", "活用", `按动词活用练：${item.level} ${item.scenario}（${register}）`));
+          }
         }
-        if (item.verb_slot) {
-          actions.append(launch("conjugation", "活用", `按动词活用练：${item.level} ${item.scenario}（${register}）`));
-        }
-      }
-      const row = el("li");
-      row.append(summary, actions);
-      return row;
-    });
+        const row = el("li");
+        row.append(summary, actions);
+        return row;
+      });
     $("library-list").replaceChildren(...rows);
   }
 
@@ -118,8 +167,22 @@ export function setupLibrary({ items, startPractice, el, button }) {
       terms: normalize([item.scenario, item.target_zh, item.target_jp, ...(item.textbook_tags || []),
         ...itemReadings(item)].filter(Boolean).join(" ")),
     }));
+    lexemeEntries = (lexemes?.() || []).map((word) => {
+      const classLabel = lexemeClassLabel(word);
+      const pseudo = isPseudoIchidan(word);
+      return {
+        item: word,
+        kind: "lexeme",
+        classLabel,
+        pseudo,
+        terms: normalize([word.dict_form, word.reading, word.meaning, word.pos, classLabel,
+          pseudo ? "伪二类 陷阱" : ""].filter(Boolean).join(" ")),
+      };
+    });
     const sentenceCount = entries.filter(({ kind }) => kind === "sentence").length;
-    $("library-total").textContent = `${sentenceCount} 道情景题 · ${entries.length - sentenceCount} 套情景对话`;
+    const totalParts = [`${sentenceCount} 道情景题`, `${entries.length - sentenceCount} 套情景对话`];
+    if (lexemeEntries.length) totalParts.push(`${lexemeEntries.length} 个动词与形容词`);
+    $("library-total").textContent = totalParts.join(" · ");
     const selectedTextbook = textbook.value;
     const tags = [...new Set(entries.flatMap(({ item }) => item.textbook_tags || []))];
     textbook.replaceChildren(new Option("全部教材", ""), ...tags.map((tag) => new Option(tag, tag)));
