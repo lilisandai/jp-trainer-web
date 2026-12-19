@@ -1,19 +1,23 @@
-import { cardKey, PARTICLE_CONTEXT, particleSlotFreshness, particleTag } from "../srs.js";
+import { cardKey, matchesParticleSlot, PARTICLE_CONTEXT, particleSlotFreshness, particleTag } from "../srs.js";
 
-function preferredSlot(item, { cards, recentHistory, variant }) {
+function preferredSlot(item, { cards, recentHistory, variant, particleFocus = "all" }) {
   const now = Date.now();
-  const slots = item.particle_slots.map((slot, index) => {
+  const allSlots = item.particle_slots.map((slot, index) => {
     const key = cardKey(item.level, "particle", particleTag(item, slot, index));
     const card = cards?.get(key);
     const due = Boolean(card && Date.parse(card.due_at) <= now);
     const recent = particleSlotFreshness(recentHistory, item.id, key, now);
-    return { index, card, due, recent };
+    return { index, slot, card, due, recent };
   });
+  const matched = particleFocus === "all"
+    ? allSlots
+    : allSlots.filter(({ slot }) => matchesParticleSlot(slot, particleFocus));
+  const slots = matched.length ? matched : allSlots;
   const first = slots[0];
   if (variant === "single") {
     const mastered = first.card?.repetitions >= 3 && first.card.interval_days >= 7;
-    if (first.recent.needsRetry || !(mastered || first.recent.cooled)) return 0;
-    return slots.slice(1).find(({ card, due, recent }) => !card || due || recent.needsRetry)?.index ?? 0;
+    if (first.recent.needsRetry || !(mastered || first.recent.cooled)) return first.index;
+    return slots.slice(1).find(({ card, due, recent }) => !card || due || recent.needsRetry)?.index ?? first.index;
   }
   slots.sort((a, b) => Number(b.due) - Number(a.due)
     || Number(Boolean(a.card)) - Number(Boolean(b.card))
@@ -23,14 +27,14 @@ function preferredSlot(item, { cards, recentHistory, variant }) {
 }
 
 export function mountParticles(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, variant, onHintReset } = ui;
+  const { el, button, japanese, shuffle, changed, variant, onHintReset, particleFocus = "all" } = ui;
   const preferred = item.particle_slots.length > 1 ? preferredSlot(item, ui) : 0;
   const slots = variant === "single" ? [item.particle_slots[preferred]] : item.particle_slots;
   const tagFor = (slot) => particleTag(item, slot, item.particle_slots.indexOf(slot));
   const options = slots.map((slot) => shuffle([slot.answer, ...slot.distractors]));
   const answers = slots.map(() => "");
   let slotStates = [];
-  let active = 0;
+  let active = variant === "multi" && particleFocus !== "all" ? Math.max(0, slots.indexOf(item.particle_slots[preferred])) : 0;
   let locked = false;
   const sentence = el("div", "sentence jp-text");
   sentence.lang = "ja";

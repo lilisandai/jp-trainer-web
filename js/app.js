@@ -7,8 +7,8 @@ import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import {
   advanceReview, balanceByGrammar, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
-  makeCatalog, matchesRapidClass, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant,
-  todayReviewCount,
+  makeCatalog, matchesParticleSlot, matchesRapidClass, PARTICLE_FOCUSES, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer,
+  scheduleAnswer, selectVariant, todayReviewCount,
 } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
@@ -43,6 +43,9 @@ let mode = "assembly";
 let particleVariant = "single";
 let particleVariantTouched = false;
 let particleVariantWrites = Promise.resolve();
+let particleFocus = "all";
+let particleFocusTouched = false;
+let particleFocusWrites = Promise.resolve();
 let verbVariant = "sentence";
 let rapidForm = "all";
 let rapidClass = "all";
@@ -145,9 +148,13 @@ function currentMode() {
   return reviewEntry()?.mode || mode;
 }
 
-function historyOnlyPractice() {
+function isSpecialVerbPractice() {
   return mode === "conjugation" && (verbVariant === "classify"
     || (verbVariant === "rapid" && (rapidForm !== "all" || rapidClass !== "all")));
+}
+
+function historyOnlyPractice() {
+  return isSpecialVerbPractice() || (mode === "particles" && particleFocus !== "all");
 }
 
 function writeVerbPreference(key, value) {
@@ -155,7 +162,7 @@ function writeVerbPreference(key, value) {
 }
 
 function rememberSpecialVerbView() {
-  const active = historyOnlyPractice();
+  const active = isSpecialVerbPractice();
   if (active || specialVerbView) {
     writeVerbPreference("verb_special_view", active ? { variant: verbVariant, levels: [...selectedScope().levels] } : null);
   }
@@ -302,12 +309,28 @@ function showSubmodes() {
   }
 
   if (mode === "particles") {
-    group(submodes, "填空方式", [["single", "单空"], ["multi", "多空"]], particleVariant,
+    const row = el("div", "verb-mode-row");
+    group(row, "填空方式", [["single", "单空"], ["multi", "多空"]], particleVariant,
       (value) => {
         particleVariant = value;
         particleVariantTouched = true;
         particleVariantWrites = particleVariantWrites.then(() => storage.setMeta("particle_variant", value)).catch(() => {});
       });
+    const guide = button("助词速查");
+    guide.id = "particle-guide-open";
+    guide.setAttribute("aria-haspopup", "dialog");
+    guide.addEventListener("click", () => {
+      guide.focus({ preventScroll: true });
+      $("particle-guide-dialog").showModal();
+    });
+    row.append(guide);
+    submodes.append(row);
+    group(submodes, "助词聚焦", Object.entries(PARTICLE_FOCUSES).map(([key, { label }]) => [key, label]), particleFocus,
+      (value) => {
+        particleFocus = value;
+        particleFocusTouched = true;
+        particleFocusWrites = particleFocusWrites.then(() => storage.setMeta("particle_focus", value)).catch(() => {});
+      }, true, "rapid-slice");
   }
   if (mode === "conjugation") {
     const row = el("div", "verb-mode-row");
@@ -357,7 +380,11 @@ function updateCheckButton() {
 function orderedPool(available, savedOrder) {
   if (practiceOrder !== "random") return available;
   const scope = trackScope();
-  const key = historyOnlyPractice() ? [verbVariant, rapidForm, rapidClass, ...scope.levels].join(":") : practiceTrackKey(scope);
+  const key = historyOnlyPractice()
+    ? (mode === "particles"
+      ? ["particles", particleFocus, ...scope.levels, scope.register].join(":")
+      : [verbVariant, rapidForm, rapidClass, ...scope.levels].join(":"))
+    : practiceTrackKey(scope);
   const byId = new Map(available.map((item) => [item.id, item]));
   if (key !== poolKey || poolOrder.length !== available.length || poolOrder.some((id) => !byId.has(id))) {
     const sentences = scope.category !== "dialogue"
@@ -420,13 +447,16 @@ function practicePool(activeMode, { levels, register }, savedOrder) {
   const source = activeMode === "dialogue" ? pack.dialogues : [...pack.practiceItems, ...customItems];
   const available = source.filter((item) => levels.has(item.level)
     && (register === "all" || item.register === register)
-    && (activeMode !== "particles" || item.particle_slots?.length)
+    && (activeMode !== "particles" || item.particle_slots?.some((slot) => matchesParticleSlot(slot, particleFocus)))
     && (activeMode !== "conjugation" || item.verb_slot));
   return orderedPool(available, savedOrder);
 }
 
 function emptyPracticeMessage(levels) {
   if (!levels.size) return "请先选一个级别。";
+  if (mode === "particles" && particleFocus !== "all") {
+    return `当前筛选下暂无「${PARTICLE_FOCUSES[particleFocus].label}」助词题，换个级别或语体试试。`;
+  }
   if (mode !== "conjugation" || verbVariant !== "rapid") return "这个筛选下暂无练习。";
   const { label, level } = RAPID_FORMS[rapidForm];
   if (level && !levels.has(level)) return `当前级别下没有「${label}」变形，勾上 ${level} 即可开练。`;
@@ -514,6 +544,7 @@ function mountCurrentExercise(activeMode) {
     },
     variant: activeMode === "particles" ? (session ? "single" : particleVariant)
       : classify ? "classify" : rapid ? "rapid" : "sentence",
+    particleFocus: session ? "all" : particleFocus,
     inputMode,
     lexemes: pack.lexemes,
     cards,
@@ -1223,15 +1254,20 @@ function loadPreferences({ remount = false } = {}) {
   const signal = timeoutSignal(1500);
   return Promise.allSettled([
     storage.getMeta("particle_variant", { signal }),
+    storage.getMeta("particle_focus", { signal }),
     storage.getMeta("verb_input_mode", { signal }),
     storage.getMeta("verb_rapid_form", { signal }),
     storage.getMeta("verb_rapid_class", { signal }),
-  ]).then(([particle, verb, formFocus, classFocus]) => {
+  ]).then(([particle, pFocus, verb, formFocus, classFocus]) => {
     if (request !== submodePreferenceRequest) return;
     const previousParticle = particleVariant;
+    const previousParticleFocus = particleFocus;
     const previousInput = inputMode;
     if (!particleVariantTouched && particle.status === "fulfilled") {
       particleVariant = particle.value === "multi" ? "multi" : "single";
+    }
+    if (!particleFocusTouched && pFocus.status === "fulfilled") {
+      particleFocus = Object.hasOwn(PARTICLE_FOCUSES, pFocus.value) ? pFocus.value : "all";
     }
     if (!inputModeTouched && verb.status === "fulfilled") {
       inputMode = verb.value === "typing" ? "typing" : "choice";
@@ -1245,8 +1281,9 @@ function loadPreferences({ remount = false } = {}) {
     if (!touchedRapidPreferences.has("class") && classFocus.status === "fulfilled") {
       rapidClass = Object.hasOwn(RAPID_CLASSES, classFocus.value) ? classFocus.value : "all";
     }
-    if (remount && !session && !result && mode === "conjugation" && verbVariant === "rapid"
-        && (rapidForm !== previousForm || rapidClass !== previousClass)) return switchTrack();
+    if (remount && !session && !result && ((mode === "conjugation" && verbVariant === "rapid"
+        && (rapidForm !== previousForm || rapidClass !== previousClass))
+        || (mode === "particles" && particleFocus !== previousParticleFocus))) return switchTrack();
     if (remount && !session && !result
         && ((mode === "particles" && particleVariant !== previousParticle)
           || (mode === "conjugation" && inputMode !== previousInput))) showQuestion();
@@ -1583,10 +1620,10 @@ async function loadPack(preferencesReady) {
     } else if (mode === "conjugation" && position?.item_id?.startsWith("classify_")) {
       verbVariant = "classify";
     }
-    specialVerbView = historyOnlyPractice();
+    specialVerbView = isSpecialVerbPractice();
     await switchTrack(practiceTrackKey(position) ? undefined : position);
     if (request !== packRequest) return;
-    if (!practiceTouched && !specialVerbView) void jumpToSyncedResume();
+    if (!practiceTouched && !historyOnlyPractice()) void jumpToSyncedResume();
     refreshDueSummary();
   } catch {
     if (request !== packRequest) return;
@@ -1766,6 +1803,7 @@ function reloadRestoredProgress(count) {
   $("review-status").textContent = "";
   furiganaTouched = false;
   particleVariantTouched = false;
+  particleFocusTouched = false;
   inputModeTouched = false;
   touchedRapidPreferences.clear();
   void loadPack(loadPreferences());

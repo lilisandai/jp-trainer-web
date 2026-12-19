@@ -128,6 +128,24 @@ export const PARTICLE_CONTEXT = {
   concession: "让步", purpose: "目的", result: "自然结果", basis: "依情况而异",
   perspective: "立场", role: "身份", context: "承接条件", cause: "因果",
 };
+const CORE_PARTICLES = new Set([
+  "は", "が", "には", "に", "で", "へ", "を", "から", "まで", "までに",
+  "と", "の", "も", "より", "だけ", "しか",
+]);
+export const PARTICLE_FOCUSES = {
+  all: { label: "全部助词" },
+  wa_ga: { label: "は / が", answers: ["は", "が", "には"] },
+  ni_de_e: { label: "に / で / へ", answers: ["に", "で", "へ"] },
+  wo: { label: "を", answers: ["を"] },
+  kara_made: { label: "から / まで", answers: ["から", "まで", "までに"] },
+  to_no_mo: { label: "と / の / も / より", answers: ["と", "の", "も", "より", "だけ", "しか"] },
+  connection: { label: "接续与复合" },
+};
+export function matchesParticleSlot(slot, focus = "all") {
+  if (!slot || focus === "all") return true;
+  if (focus === "connection") return !CORE_PARTICLES.has(slot.answer);
+  return Boolean(PARTICLE_FOCUSES[focus]?.answers?.includes(slot.answer));
+}
 export const FORM_HINTS = {
   dict: "词典原形（简体现在）", masu_stem: "接续词干（ます前部分）", masu: "礼貌现在／将来",
   masu_negative: "礼貌否定（不做）", masu_past: "礼貌过去（做过了）",

@@ -906,11 +906,12 @@
   .pill span { padding-inline: 8px; }
   .submodes { margin-bottom: 10px; gap: 6px; }
   .question, .empty-panel, .dialog-surface { padding: var(--space-3); }
-  #verb-guide-dialog { padding: 12px 14px; }
-  #verb-guide-dialog .verb-guide-table { font-size: 0.78rem; line-height: 1.34; }
-  #verb-guide-dialog .verb-guide-table caption { padding-block: 5px 2px; }
-  #verb-guide-dialog .verb-guide-table th, #verb-guide-dialog .verb-guide-table td { padding: 2px 0; }
-  #verb-guide-dialog .verb-guide-table th { padding-inline-end: 8px; }
+  #verb-guide-dialog, #particle-guide-dialog { padding: 12px 14px; }
+  #verb-guide-dialog .verb-guide-table, #particle-guide-dialog .verb-guide-table { font-size: 0.78rem; line-height: 1.34; }
+  #verb-guide-dialog .verb-guide-table caption, #particle-guide-dialog .verb-guide-table caption { padding-block: 5px 2px; }
+  #verb-guide-dialog .verb-guide-table th, #verb-guide-dialog .verb-guide-table td,
+  #particle-guide-dialog .verb-guide-table th, #particle-guide-dialog .verb-guide-table td { padding: 2px 0; }
+  #verb-guide-dialog .verb-guide-table th, #particle-guide-dialog .verb-guide-table th { padding-inline-end: 8px; }
   .prompt { margin-block: 14px 16px; padding-inline-start: 12px; }
   .question-actions { flex-direction: column; align-items: stretch; }
   .study-section > .study-columns { grid-template-columns: 1fr; }
