@@ -1,6 +1,56 @@
-import { conjugate, isPseudoIchidan, mistakeDistractors } from "../conjugator.js";
+import { conjugate, isPseudoIchidan, mistakeDistractors, verbTeGroup } from "../conjugator.js";
 import { romajiToHiragana } from "../romaji.js";
 import { classificationTag, conjugationTag, FORM_HINTS, FORM_LABELS, verbClass, VERB_CLASS_LABELS } from "../srs.js";
+
+const GODAN_FORM_CUES = {
+  masu: "把词尾假名移到「い段」再接「ます」",
+  masu_negative: "把词尾移到「い段」再接「ません」",
+  masu_past: "把词尾移到「い段」再接「ました」",
+  masu_past_negative: "把词尾移到「い段」再接「ませんでした」",
+  masu_stem: "把词尾移到「い段」即为ます词干",
+  nai: "把词尾移到「あ段」再接「ない」（注意词尾「う」改「わ」）",
+  nakatta: "先变ない形，再把「い」改成「かった」",
+  potential: "把词尾移到「え段」再接「る」",
+  passive: "把词尾移到「あ段」再接「れる」（词尾「う」改「わ」）",
+  causative: "把词尾移到「あ段」再接「せる」（词尾「う」改「わ」）",
+  causative_passive: "把词尾移到「あ段」再接「せられる」",
+  conditional_ba: "把词尾移到「え段」再接「ば」",
+  volitional: "把词尾移到「お段」再接「う」",
+  imperative: "直接把词尾移到「え段」",
+  prohibitive: "保留词典原形，直接加「な」",
+  te_oku: "先变て形，再接「おく」",
+  te_shimau: "先变て形，再接「しまう」",
+  te_miru: "先变て形，再接「みる」",
+  hajimeru: "先变ます词干（い段），再接「始める」",
+  tsuzukeru: "先变ます词干（い段），再接「続ける」",
+  owaru: "先变ます词干（い段），再接「終わる」",
+  honorific: "お／ご ＋ ます词干 ＋ になる",
+  humble: "お／ご ＋ ます词干 ＋ する",
+};
+
+function conjugationRuleHint(word, form) {
+  if (word.pos === "i_adj") return `「${word.dict_form}」是い形容词：去掉词尾「い」变形（特例「いい」用词干「よ」）。`;
+  if (word.pos === "na_adj") return `「${word.dict_form}」是な形容词：直接用词干接对应结尾（修饰名词加「な」，副词加「に」）。`;
+  if (word.pos === "kuru") return `「${word.dict_form}」是三类不规则动词：ます／て／た用「き」，ない／被动／可能用「こ」，ば形用「く」。`;
+  if (word.pos === "suru") return `「${word.dict_form}」是三类（する）动词：ます／て／た／ない用「し」，被动／使役用「さ」，可能形直接是「できる」。`;
+  if (word.pos === "ichidan") {
+    if (form === "prohibitive") return `「${word.dict_form}」是二类（一段）动词，禁止形保留原形直接加「な」。`;
+    return `「${word.dict_form}」是二类（一段）动词：去掉词尾「る」直接接对应后缀。`;
+  }
+  const ending = word.reading.at(-1);
+  const pseudo = isPseudoIchidan(word) ? "（注意：它是伪二类陷阱！）" : "";
+  if (form === "te" || form === "ta") {
+    const group = verbTeGroup(word);
+    const teCue = word.irregular_tag === "iku_te" || word.dict_form.endsWith("行く")
+      ? "特例：不走い音变，直接促音变「って／った」"
+      : ending === "す" ? "词尾「す」变为「して／した」"
+      : group === "voiced" ? (ending === "ぐ" ? "词尾「ぐ」い音变且读浊音「いで／いだ」" : "「む・ぶ・ぬ」拨音变且读浊音「んで／んだ」")
+      : group === "sokuon" ? "「う・つ・る」促音变清音「って／った」"
+      : "词尾「く」い音变清音「いて／いた」";
+    return `「${word.dict_form}」是一类（五段）动词${pseudo}，${teCue}。`;
+  }
+  return `「${word.dict_form}」是一类（五段）动词${pseudo}：${GODAN_FORM_CUES[form] || "按五段音变规则接续"}。`;
+}
 
 const VERB_TABLE_FORMS = ["masu", "nai", "te", "ta", "potential", "passive", "causative", "volitional", "conditional_ba"];
 const ADJ_TABLE_FORMS = ["desu", "nai", "te", "ta", "nakatta", "conditional_ba", "adverbial"];
@@ -154,6 +204,26 @@ export function mountConjugation(root, item, ui) {
 
   return {
     ready: () => input ? !composing && Boolean(input.value.trim()) : choice !== null,
+    hint(step) {
+      if (locked) return null;
+      if (classify) {
+        if (step > 0) return null;
+        return {
+          text: word.reading.endsWith("る")
+            ? "看「る」前一个假名的元音：不是 i/e 段肯定是一类；若是 i/e 段，再排除 12 个伪二类（帰る・入る・走る・知る・切る等）与三类（する・来る）。"
+            : "先看是不是三类（する・来る）；其余不以「る」结尾的动词一律属于一类（五段）。",
+          more: false,
+        };
+      }
+      if (step === 0) {
+        const hasStemStep = target.steps.length >= 2;
+        return { text: conjugationRuleHint(word, slot.target_form), more: hasStemStep };
+      }
+      if (target.steps.length >= 2) {
+        return { text: `第一步词干变化：${target.steps[0]}`, more: false };
+      }
+      return null;
+    },
     keyboard(event) {
       if (locked || input || event.altKey || event.ctrlKey || event.metaKey || !/^[1-4]$/.test(event.key)) return;
       const index = Number(event.key) - 1;

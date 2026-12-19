@@ -1,5 +1,5 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
-import { FORM_LABELS, RAPID_CLASSES } from "./srs.js";
+import { FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -9,17 +9,6 @@ const VERB_BUCKET_LABELS = {
   pseudo_ichidan: RAPID_CLASSES.pseudo_ichidan, adj: "形容词",
 };
 const MISTAKE_CATEGORIES = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
-const PARTICLE_CONTEXT = {
-  time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
-  location: "存在地点", exists: "存在主体", subject: "主语", topic: "主题",
-  object: "对象", means: "手段", start: "起点", end: "终点", list: "列举",
-  companion: "同行者", relation: "修饰关系", quotation: "引用", route: "经过的路线",
-  giver: "施惠者", recipient: "接收者", causee: "受使役者", helper: "帮忙的人",
-  affected: "受影响的部位", response: "回应对象", addition: "也", seat: "落座位置",
-  reason: "原因", contrast: "逆接", sequence: "先后顺序", listing: "罗列理由",
-  concession: "让步", purpose: "目的", result: "自然结果", basis: "依情况而异",
-  perspective: "立场", role: "身份", context: "承接条件", cause: "因果",
-};
 
 function weaknessLabel(row, entry) {
   if (row.category === "conjugation") {

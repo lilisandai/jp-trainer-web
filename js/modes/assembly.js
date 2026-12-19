@@ -377,6 +377,28 @@ export function mountAssembly(root, item, ui) {
   return {
     ready: () => !slots.includes(null),
     keyboard,
+    hint(step) {
+      if (locked) return null;
+      const preferred = orders.find((order) => slots.every((tile, pos) => tile === null || order[pos] === tile)) || orders[0];
+      if (step === 0) {
+        if (item.custom) {
+          return { text: "先找句尾核心动作，再按时间、地点、对象依次排到前面。", more: slots.includes(null) };
+        }
+        const firstRole = ROLE_LABELS[blocks[preferred[0]].role] || "语块";
+        const lastRole = ROLE_LABELS[blocks[preferred.at(-1)].role] || "谓语";
+        return {
+          text: `日语常把核心动作放句尾：可先试着以「${firstRole}」类语块开头，把「${lastRole}」放最后。`,
+          more: slots.includes(null),
+        };
+      }
+      const nextEmpty = slots.indexOf(null);
+      if (nextEmpty === -1) return null;
+      const targetTile = preferred[nextEmpty];
+      return {
+        text: `第 ${nextEmpty + 1} 格可以放「${blocks[targetTile].text}」（${ROLE_LABELS[blocks[targetTile].role] || "语块"}）。`,
+        more: false,
+      };
+    },
     check() {
       locked = true;
       selected = null;

@@ -68,6 +68,9 @@ let dueRequest = 0;
 let current;
 let mounted;
 let result;
+let initialResultCorrect = null;
+let redoOnly = false;
+let hintStep = 0;
 let started;
 let session;
 let leaveReviewTimer;
@@ -181,6 +184,9 @@ function updateNavigation() {
   $("session-return").disabled = busy;
   grammar.updateNavigation();
   $("leave-review").disabled = busy;
+  $("show-hint").disabled = busy;
+  const redoBtn = $("feedback").querySelector('[data-action="redo-current"]');
+  if (redoBtn) redoBtn.disabled = busy;
   for (const control of [...modeButtons, ...levelInputs, ...registerInputs, ...orderInputs]) control.disabled = busy;
   for (const control of $("submodes").querySelectorAll("button")) control.disabled = busy;
 }
@@ -478,6 +484,50 @@ function renderSessionSummary(activeSession) {
   box.hidden = false;
 }
 
+function resetHint() {
+  hintStep = 0;
+  const box = $("hint-box");
+  box.hidden = true;
+  box.replaceChildren();
+  const btn = $("show-hint");
+  btn.textContent = "思路提示";
+  const available = !result && Boolean(mounted?.hint) && (mounted.canHint ? mounted.canHint() : true);
+  btn.hidden = !available;
+}
+
+function mountCurrentExercise(activeMode) {
+  const classify = Boolean(current.classify);
+  const rapid = Boolean(current.rapid);
+  const content = el("div");
+  exercise.replaceChildren(content);
+  mounted = modes[activeMode].mount(content, current, {
+    el, button, japanese, shuffle,
+    changed: updateCheckButton,
+    onHintReset: resetHint,
+    speakButton: makeSpeakButton,
+    autoSpeak,
+    promptGrammar: renderPromptGrammar,
+    neutralHints,
+    onToggleHints(next) {
+      neutralHints = next;
+      void storage.setMeta("assembly_neutral_hints", next).catch(() => {});
+    },
+    variant: activeMode === "particles" ? (session ? "single" : particleVariant)
+      : classify ? "classify" : rapid ? "rapid" : "sentence",
+    inputMode,
+    lexemes: pack.lexemes,
+    cards,
+    recentHistory,
+  });
+  started = performance.now();
+  resetHint();
+  updateCheckButton();
+  if (activeMode === "conjugation" && inputMode === "typing"
+      && window.matchMedia?.("(pointer: fine)")?.matches && !document.querySelector("dialog[open]")) {
+    exercise.querySelector("#verb-answer")?.focus({ preventScroll: true });
+  }
+}
+
 function showQuestion() {
   if (!pack || (!session && (loadingTrack || failedTrack))) return;
   const scope = selectedScope();
@@ -487,6 +537,9 @@ function showQuestion() {
 
   mounted = null;
   result = null;
+  initialResultCorrect = null;
+  redoOnly = false;
+  resetHint();
   $("jump-to-resume").hidden = !syncedResume || Boolean(session || pendingSave);
   $("feedback").hidden = true;
   $("feedback").replaceChildren();
@@ -565,32 +618,7 @@ function showQuestion() {
 
   try {
     // Each exercise owns its listeners and state until the next question is mounted.
-    const content = el("div");
-    exercise.replaceChildren(content);
-    mounted = modes[activeMode].mount(content, current, {
-      el, button, japanese, shuffle,
-      changed: updateCheckButton,
-      speakButton: makeSpeakButton,
-      autoSpeak,
-      promptGrammar: renderPromptGrammar,
-      neutralHints,
-      onToggleHints(next) {
-        neutralHints = next;
-        void storage.setMeta("assembly_neutral_hints", next).catch(() => {});
-      },
-      variant: activeMode === "particles" ? (session ? "single" : particleVariant)
-        : classify ? "classify" : rapid ? "rapid" : "sentence",
-      inputMode,
-      lexemes: pack.lexemes,
-      cards,
-      recentHistory,
-    });
-    started = performance.now();
-    updateCheckButton();
-    if (activeMode === "conjugation" && inputMode === "typing"
-        && window.matchMedia?.("(pointer: fine)")?.matches && !document.querySelector("dialog[open]")) {
-      exercise.querySelector("#verb-answer")?.focus({ preventScroll: true });
-    }
+    mountCurrentExercise(activeMode);
   } catch (error) {
     console.error("Unable to render exercise", error);
     form.hidden = true;
@@ -659,10 +687,13 @@ function buildPairComparison(pair) {
   return box;
 }
 
-function renderFeedback(answer) {
+function renderFeedback(answer, { isRedo = false } = {}) {
   const feedback = $("feedback");
   feedback.dataset.correct = String(answer.correct);
-  const title = el("h2", "", answer.correct ? "答对了" : "再看一眼");
+  const titleText = isRedo
+    ? (answer.correct ? "订正通过！" : "再试一次")
+    : (answer.correct ? "答对了" : "再看一眼");
+  const title = el("h2", "", titleText);
   const answerText = answer.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   const sentenceRow = el("div", "speech-row");
   const sentence = el("p", "jp-text feedback-sentence");
@@ -676,6 +707,25 @@ function renderFeedback(answer) {
   if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
 
   const actions = el("div", "feedback-actions");
+  if (!answer.correct) {
+    const redo = button("趁热重做一遍");
+    redo.dataset.action = "redo-current";
+    redo.addEventListener("click", () => {
+      if (pendingSave || startingReview || !current) return;
+      redoOnly = true;
+      result = null;
+      $("feedback").hidden = true;
+      $("feedback").replaceChildren();
+      $("next-question").hidden = true;
+      $("retry-save").hidden = true;
+      $("check-answer").hidden = false;
+      $("check-answer").textContent = currentMode() === "dialogue" ? "确认最后一句" : "检查答案";
+      $("save-status").textContent = "趁热巩固（不改本次复习排程）";
+      mountCurrentExercise(currentMode());
+      updateNavigation();
+    });
+    actions.append(redo);
+  }
   if (answer.details) {
     const open = button(answer.detailTitle);
     open.dataset.action = "details";
@@ -829,11 +879,42 @@ async function saveReview() {
   }
 }
 
+$("show-hint").addEventListener("click", () => {
+  if (result || !mounted?.hint) return;
+  const next = mounted.hint(hintStep);
+  if (!next?.text) {
+    $("show-hint").hidden = true;
+    return;
+  }
+  const box = $("hint-box");
+  box.append(el("p", "", `提示 ${hintStep + 1}：${next.text}`));
+  box.hidden = false;
+  hintStep += 1;
+  if (next.more) {
+    $("show-hint").textContent = "再给一步提示";
+  } else {
+    $("show-hint").hidden = true;
+  }
+});
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (result || startingReview || !mounted?.ready()) return;
   result = mounted.check();
+  $("show-hint").hidden = true;
   $("jump-to-resume").hidden = true;
+  if (redoOnly) {
+    renderFeedback(result, { isRedo: true });
+    $("check-answer").hidden = true;
+    $("next-question").hidden = false;
+    $("next-question").disabled = false;
+    $("save-status").textContent = result.correct ? "已巩固 · 后续复习仍会再回炉" : "可再趁热重做，或直接点下一题";
+    $("next-question").focus({ preventScroll: true });
+    $("next-question").scrollIntoView({ block: "nearest" });
+    updateNavigation();
+    return;
+  }
+  initialResultCorrect = result.correct;
   renderFeedback(result);
   const entry = reviewEntry();
   const category = modes[currentMode()].category;
@@ -894,7 +975,7 @@ $("next-question").addEventListener("click", async () => {
     if (answer !== result || session) return;
   }
   if (session?.randomGrammar) session.cursor += 1;
-  else if (session) advanceReview(session, result.correct);
+  else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
   showQuestion();
   const heading = currentMode() === "dialogue" ? exercise.querySelector(".dialogue-target") : $("target");

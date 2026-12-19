@@ -116,6 +116,18 @@ export const RAPID_CLASSES = {
   pseudo_ichidan: "伪二类陷阱", voiced: "浊音で/だ组", sokuon: "促音って/った组",
   i_onbin: "い音便（く/ぐ）", s_onbin: "す → して/した组",
 };
+export const PARTICLE_CONTEXT = {
+  time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
+  location: "存在地点", exists: "存在主体", subject: "主语", topic: "主题",
+  object: "对象", means: "手段", start: "起点", end: "终点", list: "列举",
+  companion: "同行者", relation: "修饰关系", quotation: "引用", route: "经过的路线",
+  giver: "施惠者", recipient: "接收者", target: "目标", agent: "施动者",
+  causee: "受使役者", helper: "帮忙的人", affected: "受影响的部位", response: "回应对象",
+  addition: "也", also: "也", seat: "落座位置",
+  reason: "原因", contrast: "逆接", sequence: "先后顺序", listing: "罗列理由",
+  concession: "让步", purpose: "目的", result: "自然结果", basis: "依情况而异",
+  perspective: "立场", role: "身份", context: "承接条件", cause: "因果",
+};
 export const FORM_HINTS = {
   dict: "词典原形（简体现在）", masu_stem: "接续词干（ます前部分）", masu: "礼貌现在／将来",
   masu_negative: "礼貌否定（不做）", masu_past: "礼貌过去（做过了）",

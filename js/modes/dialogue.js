@@ -1,5 +1,5 @@
 export function mountDialogue(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, speakButton, autoSpeak, promptGrammar } = ui;
+  const { el, button, japanese, shuffle, changed, speakButton, autoSpeak, promptGrammar, onHintReset } = ui;
   const choices = item.rounds.map((round) => shuffle([round.answer, ...round.distractors]));
   const answers = [];
   let turn = 0;
@@ -69,6 +69,7 @@ export function mountDialogue(root, item, ui) {
           if (selected === round.answer) autoSpeak?.(round.answer.text);
         }
         render();
+        onHintReset?.();
         const focus = checked ? root.querySelector("#dialogue-advance") : root.querySelector(".dialogue-target");
         if (focus) {
           focus.tabIndex = checked ? 0 : -1;
@@ -113,6 +114,20 @@ export function mountDialogue(root, item, ui) {
   return {
     ready: () => turn === item.rounds.length - 1 && Boolean(selected) && !checked,
     hidesCheckButton: () => turn < item.rounds.length - 1,
+    canHint: () => !checked,
+    hint(step) {
+      if (checked) return null;
+      const round = item.rounds[turn];
+      if (step === 0) {
+        const regCue = item.register === "formal"
+          ? "当前是「正式 / 敬体」场合，优先看带礼貌结尾（ます／です）且贴合目标意图的接话。"
+          : "当前是「日常 / 朋友简体」场合，优先看自然简体且符合双方关系的接话。";
+        return { text: regCue, more: Boolean(round.distractors.some((d) => d.feedback)) };
+      }
+      const wrong = round.distractors.find((d) => d.feedback);
+      if (!wrong) return null;
+      return { text: `先排除「${wrong.text}」：${wrong.feedback}`, more: false };
+    },
     keyboard(event) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (!checked && /^[1-4]$/.test(event.key)) {

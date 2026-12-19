@@ -1,4 +1,4 @@
-import { cardKey, particleSlotFreshness, particleTag } from "../srs.js";
+import { cardKey, PARTICLE_CONTEXT, particleSlotFreshness, particleTag } from "../srs.js";
 
 function preferredSlot(item, { cards, recentHistory, variant }) {
   const now = Date.now();
@@ -23,7 +23,7 @@ function preferredSlot(item, { cards, recentHistory, variant }) {
 }
 
 export function mountParticles(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, variant } = ui;
+  const { el, button, japanese, shuffle, changed, variant, onHintReset } = ui;
   const preferred = item.particle_slots.length > 1 ? preferredSlot(item, ui) : 0;
   const slots = variant === "single" ? [item.particle_slots[preferred]] : item.particle_slots;
   const tagFor = (slot) => particleTag(item, slot, item.particle_slots.indexOf(slot));
@@ -68,7 +68,10 @@ export function mountParticles(root, item, ui) {
       if (locked && slotStates[slotIndex]) slot.dataset.state = slotStates[slotIndex];
       slot.disabled = locked;
       slot.addEventListener("click", () => {
-        active = slotIndex;
+        if (active !== slotIndex) {
+          active = slotIndex;
+          onHintReset?.();
+        }
         render();
       });
       sentence.append(slot);
@@ -107,7 +110,10 @@ export function mountParticles(root, item, ui) {
   function pick(value, focusNext = false) {
     answers[active] = value;
     const next = answers.findIndex((answer, index) => index > active && !answer);
-    if (next !== -1) active = next;
+    if (next !== -1) {
+      active = next;
+      onHintReset?.();
+    }
     render();
     if (focusNext && next !== -1) choices.querySelector("button")?.focus({ preventScroll: true });
   }
@@ -115,6 +121,26 @@ export function mountParticles(root, item, ui) {
   render();
   return {
     ready: () => answers.every(Boolean),
+    hint(step) {
+      if (locked) return null;
+      const slot = slots[active];
+      const tag = tagFor(slot);
+      const suffix = tag.split("_").at(-1);
+      const role = PARTICLE_CONTEXT[suffix];
+      const prefix = slots.length > 1 ? `第 ${active + 1} 空` : "这个空位";
+      if (step === 0) {
+        const text = role
+          ? `${prefix}要表达「${role}」，结合前后词义选择最贴切的助词。`
+          : `${prefix}重在连接前后语义（因果 / 转折 / 条件 / 目的 / 范围），先读整句逻辑再选。`;
+        return { text, more: Boolean(slot.distractors.some((d) => slot.wrong_feedback?.[d])) };
+      }
+      const distractor = slot.distractors.find((d) => slot.wrong_feedback?.[d]);
+      if (!distractor) return null;
+      return {
+        text: `先排除「${distractor}」：${slot.wrong_feedback[distractor]}`,
+        more: false,
+      };
+    },
     keyboard(event) {
       if (locked || event.altKey || event.ctrlKey || event.metaKey || !/^[1-4]$/.test(event.key)) return;
       const option = options[active][Number(event.key) - 1];

@@ -115,10 +115,12 @@
         <h1 id="target"></h1>
       </div>
       <div id="exercise"></div>
+      <div class="hint-box" id="hint-box" role="status" hidden></div>
       <div class="feedback" id="feedback" aria-live="polite" hidden></div>
       <div class="question-actions">
         <p class="save-status" id="save-status" role="status"></p>
         <div class="action-buttons">
+          <button class="btn" id="show-hint" type="button" hidden>思路提示</button>
           <button class="btn btn-primary" id="check-answer" type="submit" disabled>检查答案</button>
           <button class="btn btn-primary" id="next-question" type="button" hidden>下一题</button>
           <button class="btn" id="retry-save" type="button" hidden>重试保存</button>
