@@ -15,6 +15,7 @@ import { setupLibrary, setupStudy } from "./study.js";
 import {
   detectSurfaceGrammar, grammarQueue, linkGrammar, randomGrammarQueue, relatedGrammar, setupGrammar,
 } from "./grammar.js";
+import { setupCurriculum } from "./curriculum.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
@@ -239,6 +240,7 @@ function updateNavigation() {
   $("jump-to-resume").disabled = busy;
   $("study-open").disabled = !pack || busy || loadingTrack || failedTrack;
   $("library-open").disabled = !pack || busy || loadingTrack || failedTrack || Boolean(session);
+  $("path-open").disabled = !pack?.grammarLinks?.length || loadingTrack || failedTrack;
   $("grammar-open").disabled = !pack?.grammarLinks?.length || loadingTrack || failedTrack;
   $("random-grammar").hidden = Boolean(session);
   $("random-grammar").disabled = !pack?.grammarLinks?.length || busy || loadingTrack || failedTrack;
@@ -248,6 +250,7 @@ function updateNavigation() {
   $("session-retry-wrong").disabled = busy;
   $("session-return").disabled = busy;
   grammar.updateNavigation();
+  curriculum?.updateNavigation();
   $("leave-review").disabled = busy;
   $("show-hint").disabled = busy;
   const redoBtn = $("feedback").querySelector('[data-action="redo-current"]');
@@ -1027,6 +1030,7 @@ async function saveReview() {
     refreshCount();
     refreshDueSummary();
     void grammar.refresh();
+    void curriculum?.refresh();
   } catch {
     $("save-status").textContent = "这次作答尚未确认保存，请重试。";
     $("next-question").hidden = true;
@@ -2035,7 +2039,7 @@ const grammar = setupGrammar({
       await waitForRecentHistory();
       startingReview = false;
       updateNavigation();
-      if (pack !== currentPack || !$("grammar-dialog").open || !canStartFocusedReview()) return false;
+      if (pack !== currentPack || (!$("grammar-dialog").open && !$("path-dialog").open) || !canStartFocusedReview()) return false;
     }
     if (progress) cards = progress;
     const queue = grammarQueue(catalog, cards, { history: recentHistory, modeFilter });
@@ -2046,6 +2050,33 @@ const grammar = setupGrammar({
     if (started && $("study-dialog").open) $("study-dialog").close();
     return started;
   },
+});
+
+const curriculum = setupCurriculum({
+  el, button,
+  links: () => pack?.grammarLinks || [],
+  getProgress: readGrammarProgress,
+  canStart: canStartFocusedReview,
+  openCard: (id, opener) => grammar.open(id, opener),
+  startCardPractice: async (entry, progress) => {
+    if (!canStartFocusedReview()) return false;
+    if (historyRefresh) await waitForRecentHistory();
+    if (progress) cards = progress;
+    const queue = grammarQueue(entry.catalog, cards, { history: recentHistory });
+    if (!queue.length) return false;
+    if (result) advancePractice();
+    practiceTouched = true;
+    return focusedReview(entry.catalog, [], `路径学习 · ${entry.card.title}`, queue);
+  },
+  startStagePractice: async (stage, stageLinks, modeFilter = "") => {
+    const suffix = modeFilter === "particles" ? "（助词/介词）" : modeFilter === "conjugation" ? "（活用）" : "";
+    return startRandomGrammar(stageLinks, 8, `${stage.level} 第${stage.order}阶${suffix}`, selectedScope().register, false, modeFilter);
+  },
+});
+
+$("path-open").addEventListener("click", () => {
+  const activeLevels = [...selectedScope().levels];
+  curriculum.open(activeLevels[0] || "N5");
 });
 
 function resolveMistake(review) {

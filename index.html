@@ -41,6 +41,7 @@
       <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
       <button class="btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
       <button class="btn" id="library-open" type="button" aria-haspopup="dialog" disabled>内置题库</button>
+      <button class="btn" id="path-open" type="button" aria-haspopup="dialog" disabled>学习路径</button>
       <button class="btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled>语法卡</button>
       <button class="btn" id="random-grammar" type="button" disabled>随机语法</button>
       <button class="btn" id="register-drill" type="button" disabled>语体互译</button>
@@ -247,26 +248,26 @@
         <tr><th scope="row" lang="ja">は / が</th><td><span lang="ja">は</span> 提大话题・对比；<span lang="ja">が</span> 点出新信息・主语・好恶能力对象</td></tr>
         <tr><th scope="row" lang="ja">に / で</th><td><span lang="ja">に</span> 存在地点・落脚点・时间点；<span lang="ja">で</span> 动作场所・工具手段</td></tr>
         <tr><th scope="row" lang="ja">に / へ</th><td><span lang="ja">に</span> 强调到达目标与接触点；<span lang="ja">へ</span> 强调朝向的方向感</td></tr>
-        <tr><th scope="row" lang="ja">まで / までに</th><td><span lang="ja">まで</span> 持续到某时；<span lang="ja">までに</span> 最晚截止期限前完成</td></tr>
-        <tr><th scope="row" lang="ja">だけ / しか</th><td><span lang="ja">だけ</span> 接肯定（仅仅）；<span lang="ja">しか</span> 必配否定（只…而已）</td></tr>
+        <tr><th scope="row" lang="ja">まで / までに</th><td><span lang="ja">まで</span> 持续到某时；<span lang="ja">までに</span> 截止前完成；<span lang="ja">ごろ</span>时刻/<span lang="ja">ぐらい</span>时长</td></tr>
+        <tr><th scope="row" lang="ja">だけ / しか</th><td><span lang="ja">だけ</span> 肯定限定；<span lang="ja">しか</span> 配否定；<span lang="ja">ほど</span> 不如…；<span lang="ja">さえ</span> 连…都</td></tr>
       </tbody>
     </table>
     <table class="verb-guide-table">
       <caption>核心格助词速记</caption>
       <tbody>
         <tr><th scope="row" lang="ja">を</th><td>直接宾语（<span lang="ja">本を読む</span>）／经过或离开（<span lang="ja">公園を歩く・家を出る</span>）</td></tr>
-        <tr><th scope="row" lang="ja">と</th><td>共同伙伴（<span lang="ja">友達と行く</span>）／引用思考（<span lang="ja">雨だと思う</span>）</td></tr>
+        <tr><th scope="row" lang="ja">と / や</th><td><span lang="ja">と</span> 伙伴・完全列举・引用；<span lang="ja">や…など</span> 不完全举例</td></tr>
         <tr><th scope="row" lang="ja">の / も</th><td><span lang="ja">の</span> 名词修饰所属；<span lang="ja">も</span> 同类追加（也）</td></tr>
         <tr><th scope="row" lang="ja">から / より</th><td><span lang="ja">から</span> 时间空间起点・主观原因；<span lang="ja">より</span> 比较基准（比…）</td></tr>
       </tbody>
     </table>
     <table class="verb-guide-table">
-      <caption>高频接续与复合助词</caption>
+      <caption>高频接续与复合介词</caption>
       <tbody>
         <tr><th scope="row">原因</th><td><span lang="ja">ので</span><small>(客观)</small>・<span lang="ja">から</span><small>(主观)</small>・<span lang="ja">おかげで</span><small>(多亏)</small>・<span lang="ja">せいで</span><small>(都怪)</small></td></tr>
-        <tr><th scope="row">转折</th><td><span lang="ja">が/けど</span><small>(转折)</small>・<span lang="ja">のに</span><small>(竟然)</small>・<span lang="ja">ても</span><small>(即使)</small></td></tr>
-        <tr><th scope="row">条件</th><td><span lang="ja">たら</span><small>(完了/一次)</small>・<span lang="ja">ば</span><small>(一般假定)</small>・<span lang="ja">なら</span><small>(承接话题)</small></td></tr>
-        <tr><th scope="row">复合</th><td><span lang="ja">について</span><small>(关于)</small>・<span lang="ja">に対して</span><small>(针对)</small>・<span lang="ja">にとって</span><small>(对…而言)</small>・<span lang="ja">によって</span><small>(依据)</small></td></tr>
+        <tr><th scope="row">转折</th><td><span lang="ja">が/けど</span><small>(转折)</small>・<span lang="ja">のに</span><small>(竟然)</small>・<span lang="ja">ても</span><small>(即使)</small>・<span lang="ja">うえに</span><small>(而且)</small></td></tr>
+        <tr><th scope="row">条件</th><td><span lang="ja">たら</span><small>(完了)</small>・<span lang="ja">ば</span><small>(假定)</small>・<span lang="ja">なら</span><small>(承接)</small>・<span lang="ja">かどうか</span><small>(是否)</small></td></tr>
+        <tr><th scope="row">介词</th><td><span lang="ja">について</span><small>(关于)</small>・<span lang="ja">によると</span><small>(据)</small>・<span lang="ja">を通して</span><small>(通过)</small>・<span lang="ja">を中心に</span><small>(以…为中心)</small></td></tr>
       </tbody>
     </table>
   </dialog>
@@ -302,6 +303,17 @@
       <span id="library-page"></span>
       <button class="btn" type="button" id="library-next">下一页</button>
     </div>
+  </dialog>
+
+  <dialog class="dialog-surface study-dialog" id="path-dialog" aria-labelledby="path-title">
+    <div class="dialog-header">
+      <h2 id="path-title">学习路径（N5 → N4 → N3）</h2>
+      <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
+    </div>
+    <p class="utility-status">按循序渐进的 15 阶路线学语法与助词/介词：先看语法卡理解用法，再一键通关本阶练习。</p>
+    <div class="pills path-levels" id="path-levels" role="group" aria-label="选择学习级别"></div>
+    <div class="path-next-card" id="path-next-card" hidden></div>
+    <div class="path-stages" id="path-stages"></div>
   </dialog>
 
   <dialog class="dialog-surface study-dialog" id="grammar-dialog" aria-labelledby="grammar-title">

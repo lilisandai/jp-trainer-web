@@ -156,7 +156,12 @@ export const PARTICLE_CONTEXT = {
 };
 const CORE_PARTICLES = new Set([
   "は", "が", "には", "に", "で", "へ", "を", "から", "まで", "までに",
-  "と", "の", "も", "より", "だけ", "しか",
+  "と", "や", "など", "の", "も", "より", "だけ", "しか", "ほど", "ぐらい", "くらい", "ごろ", "さえ",
+]);
+const COMPOUND_POSTPOSITIONS = new Set([
+  "について", "によって", "に対して", "にとって", "として", "によると",
+  "を通して", "を通じて", "を中心に", "にかけて", "にわたって", "をはじめ",
+  "に限り", "を基に", "の代わりに", "に比べて", "に応じて", "につれて",
 ]);
 export const PARTICLE_FOCUSES = {
   all: { label: "全部助词" },
@@ -164,12 +169,15 @@ export const PARTICLE_FOCUSES = {
   ni_de_e: { label: "に / で / へ", answers: ["に", "で", "へ"] },
   wo: { label: "を", answers: ["を"] },
   kara_made: { label: "から / まで", answers: ["から", "まで", "までに"] },
-  to_no_mo: { label: "と / の / も / より", answers: ["と", "の", "も", "より", "だけ", "しか"] },
-  connection: { label: "接续与复合" },
+  to_no_mo: { label: "と / や / の / も / より", answers: ["と", "や", "など", "の", "も", "より"] },
+  degree_limit: { label: "程度与限定", answers: ["だけ", "しか", "ほど", "ぐらい", "くらい", "ごろ", "さえ"] },
+  compound_prep: { label: "复合介词" },
+  connection: { label: "接续与条件" },
 };
 export function matchesParticleSlot(slot, focus = "all") {
   if (!slot || focus === "all") return true;
-  if (focus === "connection") return !CORE_PARTICLES.has(slot.answer);
+  if (focus === "compound_prep") return COMPOUND_POSTPOSITIONS.has(slot.answer);
+  if (focus === "connection") return !CORE_PARTICLES.has(slot.answer) && !COMPOUND_POSTPOSITIONS.has(slot.answer);
   return Boolean(PARTICLE_FOCUSES[focus]?.answers?.includes(slot.answer));
 }
 export const FORM_HINTS = {

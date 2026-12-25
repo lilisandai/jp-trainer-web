@@ -502,8 +502,8 @@ export function setupStudy({
         setBusy(true);
         try {
           await storage.deleteCustomItem(item.id);
-          formStatus.textContent = "已删除该自建句。";
           await refresh();
+          formStatus.textContent = "已删除该自建句。";
         } catch {
           formStatus.textContent = "删除失败，请重试。";
         } finally {

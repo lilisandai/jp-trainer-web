@@ -786,6 +786,7 @@
 .dialog-surface::backdrop { background: color-mix(in srgb, var(--ink) 38%, transparent); }
 .dialog-header { justify-content: space-between; gap: 14px; }
 .dialog-header h2 { margin: 0; font-size: 1.1rem; }
+.dialog-close { flex-shrink: 0; white-space: nowrap; }
 .dialog-surface p, .utility-status { margin-block: 8px 12px; color: var(--ink-secondary); }
 .phone-actions { justify-content: center; flex-wrap: wrap; gap: 8px; }
 .phone-actions a {
@@ -1010,6 +1011,75 @@
 .grammar-example > .jp-text { display: block; font-size: 1.15rem; }
 .grammar-detail-actions { margin-top: var(--space-2); }
 .grammar-detail-actions .btn { flex: 1 1 auto; }
+
+.path-levels { margin-block: 6px 12px; }
+.path-levels .btn[aria-pressed="true"],
+.lexeme-filters .btn[aria-pressed="true"],
+.daily-goal-pills .btn[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+.path-next-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.path-next-head { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.path-next-head small { color: var(--accent); font-weight: 600; font-size: 0.78rem; }
+.path-next-head strong { font-size: 1.05rem; color: var(--ink); }
+.path-next-head span { font-size: 0.86rem; color: var(--ink-secondary); }
+.path-all-done { margin: 0; color: var(--ok); font-weight: 600; }
+.path-stages { display: grid; gap: 12px; }
+.path-stage {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-slot);
+}
+.path-stage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.path-stage-head h3 { margin: 0; font-size: 0.98rem; }
+.path-stage-goal { margin: 3px 0 0; font-size: 0.82rem; color: var(--ink-secondary); }
+.path-stage meter { width: 100%; height: 10px; }
+.path-card-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.path-card-chip {
+  padding-inline: 10px;
+  font-size: 0.82rem;
+  background: var(--bg-card);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.path-card-chip[data-status="已掌握"] {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+.path-card-chip[data-status="需加强"] {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+.path-card-chip[data-status="练习中"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.path-stage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 
 @media (max-width: 570px) {
   .shell { width: calc(100% - 24px); }
