@@ -1,6 +1,6 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
 import { isPseudoIchidan } from "./conjugator.js";
-import { FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
+import { forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -609,11 +609,20 @@ export function setupStudy({
     $("study-status").textContent = "正在读取学习记录…";
     mistakeSummary.textContent = "正在读取错题…";
     mistakeList.replaceChildren();
-    const [stats, items, reviews] = await Promise.allSettled([
-      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(200),
+    const [stats, items, reviews, srsCards] = await Promise.allSettled([
+      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(200), storage.getSrsCards(),
     ]);
     if (items.status === "fulfilled") renderItems(items.value);
     if (stats.status === "fulfilled") renderStats(stats.value);
+    if (srsCards.status === "fulfilled") {
+      const f = forecastReviews(srsCards.value);
+      const node = $("study-forecast");
+      if (node) {
+        node.textContent = f.total
+          ? `复习预报：今日到期 ${f.dueToday} · 明日 ${f.dueTomorrow} · 未来 7 天共 ${f.dueWeek} 项 · 已牢固掌握 ${f.mastered} 项`
+          : "开始练习后，这里会自动预测未来 7 天的艾宾浩斯复习负荷。";
+      }
+    }
     if (reviews.status === "fulfilled") renderMistakes(reviews.value);
     else mistakeSummary.textContent = "暂时无法读取错题记录，重新打开可重试。";
     $("study-status").textContent = stats.status === "fulfilled" && items.status === "fulfilled"

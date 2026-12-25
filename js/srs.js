@@ -442,25 +442,96 @@ export function selectVariant(variants, previousId) {
     || variants[0];
 }
 
-export function buildReviewQueue(catalog, cards, now = Date.now()) {
-  const due = cards.filter((card) => catalog.has(card.card_key) && Date.parse(card.due_at) <= now)
-    .sort((left, right) => Date.parse(left.due_at) - Date.parse(right.due_at))
+function interleaveByCategory(items) {
+  if (items.length <= 2) return items;
+  const buckets = new Map();
+  for (const item of items) {
+    if (!buckets.has(item.category)) buckets.set(item.category, []);
+    buckets.get(item.category).push(item);
+  }
+  if (buckets.size <= 1) return items;
+  const output = [];
+  const keys = [...buckets.keys()];
+  while (keys.length) {
+    for (let i = 0; i < keys.length; ) {
+      const group = buckets.get(keys[i]);
+      output.push(group.shift());
+      if (!group.length) keys.splice(i, 1);
+      else i += 1;
+    }
+  }
+  return output;
+}
+
+export function buildReviewQueue(catalog, cards, now = Date.now(), { earlyReviewKeys = new Set() } = {}) {
+  const isDue = (card) => Date.parse(card.due_at) <= now || earlyReviewKeys.has(card.card_key);
+  const dueCards = cards.filter((card) => catalog.has(card.card_key) && isDue(card))
+    .sort((left, right) => {
+      const lDue = Date.parse(left.due_at) <= now;
+      const rDue = Date.parse(right.due_at) <= now;
+      return Number(rDue) - Number(lDue) || Date.parse(left.due_at) - Date.parse(right.due_at);
+    })
     .slice(0, 12);
+  const due = interleaveByCategory(dueCards);
   const known = new Set(cards.map((card) => card.card_key));
   const candidates = [...catalog].filter(([key, [entry]]) => !known.has(key) && !entry.legacy).map(([key]) => key);
   const firstByLevel = new Map();
+  const firstByCategory = new Map();
   for (const key of candidates) {
-    const { level } = catalog.get(key)[0].item;
-    if (!firstByLevel.has(level)) firstByLevel.set(level, key);
+    const entry = catalog.get(key)[0];
+    if (!firstByLevel.has(entry.item.level)) firstByLevel.set(entry.item.level, key);
+    if (!firstByCategory.has(entry.category)) firstByCategory.set(entry.category, key);
   }
   const custom = candidates.find((key) => catalog.get(key)[0].item.custom);
-  const priority = custom ? [custom, ...firstByLevel.values()] : [...firstByLevel.values()];
+  const priority = custom
+    ? [custom, ...firstByLevel.values(), ...firstByCategory.values()]
+    : [...firstByLevel.values(), ...firstByCategory.values()];
   const fresh = [...new Set([...priority, ...candidates])].slice(0, 4);
   const queue = due.map((card) => selectVariant(catalog.get(card.card_key), card.last_item_id));
   for (const [index, key] of fresh.entries()) {
     queue.splice(Math.min(3 * index + 2, queue.length), 0, catalog.get(key)[0]);
   }
   return { queue, dueCount: due.length, newCount: fresh.length };
+}
+
+export function forecastReviews(cards = [], now = Date.now()) {
+  let dueToday = 0;
+  let dueTomorrow = 0;
+  let dueWeek = 0;
+  let mastered = 0;
+  const oneDay = now + DAY_MS;
+  const sevenDays = now + 7 * DAY_MS;
+  for (const card of cards) {
+    const due = Date.parse(card.due_at);
+    if (card.repetitions >= 3 && card.interval_days >= 7) mastered += 1;
+    if (Number.isNaN(due)) continue;
+    if (due <= now) {
+      dueToday += 1;
+      dueWeek += 1;
+    } else if (due <= oneDay) {
+      dueTomorrow += 1;
+      dueWeek += 1;
+    } else if (due <= sevenDays) {
+      dueWeek += 1;
+    }
+  }
+  return { dueToday, dueTomorrow, dueWeek, mastered, total: cards.length };
+}
+
+export function formatMemoryNote(schedule, { isCorrect, assisted = false, earlyPractice = false } = {}) {
+  if (!schedule) return "";
+  if (!isCorrect) return "已记入错题 · 本考点将立即回到待复习队列";
+  if (earlyPractice) return "提前巩固已记录 · 保持原记忆曲线排程";
+  const days = Number(schedule.interval_days) || 1;
+  const reps = Number(schedule.repetitions) || 1;
+  if (assisted) {
+    return days <= 1
+      ? "思路提示辅助答对 · 已安排明天独立巩固"
+      : `思路提示辅助答对 · 已缩短至 ${days} 天后独立巩固`;
+  }
+  if (days <= 1) return "记忆曲线 · 第 1 次答对，明天再次复习";
+  if (days === 6) return "记忆曲线 · 连续 2 次答对，6 天后复习";
+  return `记忆曲线 · 连续 ${reps} 次答对，${days} 天后复习`;
 }
 
 export function advanceReview(session, correct) {
@@ -471,7 +542,7 @@ export function advanceReview(session, correct) {
 
 // Adapt SM-2 to automatically graded answers. An open lapse is counted once until the learner passes.
 export function scheduleAnswer(card, review, now = Date.now()) {
-  const { card_key, level, category, tag, is_correct } = review;
+  const { card_key, level, category, tag, is_correct, assisted = false } = review;
   const last_reviewed_at = new Date(now).toISOString();
   const earlier = card || { interval_days: 0, repetitions: 0, lapses: 0, ease_factor: 2.5 };
   if (is_correct && Date.parse(earlier.due_at) > now) {
@@ -481,10 +552,13 @@ export function scheduleAnswer(card, review, now = Date.now()) {
   const openLapse = earlier.lapses > 0 && earlier.repetitions === 0 && earlier.interval_days === 0;
   const repetitions = is_correct ? earlier.repetitions + 1 : 0;
   const lapses = earlier.lapses + (is_correct || openLapse ? 0 : 1);
-  const change = is_correct ? (openLapse ? 0 : 0.1) : (openLapse ? 0 : -0.32);
+  const change = is_correct ? (openLapse || assisted ? 0 : 0.1) : (openLapse ? 0 : -0.32);
   const ease_factor = Math.max(1.3, Number((earlier.ease_factor + change).toFixed(2)));
-  const interval_days = repetitions < 2 ? repetitions : repetitions === 2 ? 6
+  let interval_days = repetitions < 2 ? repetitions : repetitions === 2 ? 6
     : Math.min(36500, Math.ceil(earlier.interval_days * ease_factor));
+  if (is_correct && assisted) {
+    interval_days = repetitions <= 2 ? 1 : Math.max(2, Math.floor(interval_days * 0.5));
+  }
   const due_at = new Date(now + interval_days * DAY_MS).toISOString();
   return { card_key, level, category, tag, repetitions, lapses, ease_factor, interval_days, due_at, last_reviewed_at };
 }

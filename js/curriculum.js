@@ -1,18 +1,18 @@
 import { grammarStatus } from "./grammar.js";
 
 export const CURRICULUM_STAGES = [
-  // ==================== N5 (5 stages, 46 cards) ====================
+  // ==================== N5 (5 stages, 49 cards) ====================
   {
     id: "n5_s1", level: "N5", order: 1, title: "句子骨架与基础格助词",
-    goal: "分清话题「は」、主语「が」、宾语「を」以及修饰、列举和存在表达。",
-    cards: ["n5_wa", "n5_ga", "n5_wo", "n5_no", "n5_mo", "n5_to", "n5_ya_nado", "n5_exist_place"],
+    goal: "分清话题「は」、主语「が」、宾语「を」、喜好对象与存在表达。",
+    cards: ["n5_wa", "n5_ga", "n5_wo", "n5_suki_kirai", "n5_no", "n5_mo", "n5_to", "n5_ya_nado", "n5_exist_place"],
   },
   {
     id: "n5_s2", level: "N5", order: 2, title: "时间・地点・方向与范围助词",
-    goal: "彻底理顺「に／で／へ」「から／まで」与大概时间/时长「ごろ／ぐらい」。",
+    goal: "彻底理顺「に／で／へ」「から／まで」、移动目的与原因范围「で」。",
     cards: [
-      "n5_ni_time", "n5_ni_location", "n5_ni_target", "n5_e", "n5_de_place",
-      "n5_de_means", "n5_kara", "n5_made", "n5_kara_made", "n5_goro_gurai",
+      "n5_ni_time", "n5_ni_location", "n5_ni_target", "n5_ni_iku", "n5_e", "n5_de_place",
+      "n5_de_means", "n5_de_reason_scope", "n5_kara", "n5_made", "n5_kara_made", "n5_goro_gurai",
     ],
   },
   {
@@ -40,12 +40,12 @@ export const CURRICULUM_STAGES = [
     ],
   },
 
-  // ==================== N4 (5 stages, 52 cards) ====================
+  // ==================== N4 (5 stages, 55 cards) ====================
   {
     id: "n4_s1", level: "N4", order: 1, title: "条件句与原因・转折・时间段",
-    goal: "攻克四大条件句「と／ば／たら／なら」，以及「ので／のに／ても／間に」。",
+    goal: "攻克四大条件句「と／ば／たら／なら」、祝愿建议「といい／ばいい」及转折时间段。",
     cards: [
-      "n4_to_condition", "n4_ba", "n4_tara", "n4_nara", "n4_node", "n4_noni",
+      "n4_to_condition", "n4_ba", "n4_to_ii", "n4_tara", "n4_nara", "n4_node", "n4_noni",
       "n4_temo", "n4_shi", "n4_tekara", "n4_atode", "n4_nagara_parallel", "n4_aida_ni",
     ],
   },
@@ -62,7 +62,7 @@ export const CURRICULUM_STAGES = [
     goal: "分清「あげる／くれる／もらう」人称视角，熟练使用引用与嵌入式是非疑问。",
     cards: [
       "n4_teageru", "n4_tekureru", "n4_temorau", "n4_te_hoshii",
-      "n4_te_kuru_iku", "n4_quotation", "n4_youni_iu", "n4_kadouka",
+      "n4_te_kuru_iku", "n4_quotation", "n4_to_iu", "n4_youni_iu", "n4_kadouka",
     ],
   },
   {
@@ -71,7 +71,7 @@ export const CURRICULUM_STAGES = [
     cards: [
       "n4_tearu", "n4_mama", "n4_naide", "n4_zuni", "n4_sugiru", "n4_yasui_nikui",
       "n4_tokoroda", "n4_decision_kotonisuru", "n4_rule_kotoninaru",
-      "n4_younisuru", "n4_youni_naru", "n4_koto_ga_aru_sometimes",
+      "n4_younisuru", "n4_youni_naru", "n4_naku_naru", "n4_koto_ga_aru_sometimes",
     ],
   },
   {
@@ -84,7 +84,7 @@ export const CURRICULUM_STAGES = [
     ],
   },
 
-  // ==================== N3 (5 stages, 56 cards) ====================
+  // ==================== N3 (5 stages, 60 cards) ====================
   {
     id: "n3_s1", level: "N3", order: 1, title: "核心复合助词（主题・对象・立场・手段）",
     goal: "精辨 N3 最高频书面与职场「高级介词」，理清关于、针对、立场、媒介与替代。",
@@ -105,26 +105,26 @@ export const CURRICULUM_STAGES = [
     id: "n3_s3", level: "N3", order: 3, title: "因果・目的与进阶转折让步",
     goal: "精准驾驭褒贬因果、可控/不可控目的，以及五组细微语感不同的转折让步。",
     cards: [
-      "n3_okagede", "n3_seide", "n3_tameni", "n3_youni", "n3_nagara_contrast",
-      "n3_monono", "n3_warini", "n3_kuseni", "n3_toshitemo", "n3_ippo_de",
+      "n3_okagede", "n3_seide", "n3_tameni", "n3_youni", "n3_kara_niwa", "n3_nagara_contrast",
+      "n3_monono", "n3_warini", "n3_kuseni", "n3_toshitemo", "n3_to_ittemo", "n3_ippo_de",
     ],
   },
   {
     id: "n3_s4", level: "N3", order: 4, title: "时间节点・伴随变化与复合动词",
-    goal: "拿捏「趁着・刚刚・每次・顺便・一……就」时间节点与高频复合动词体态。",
+    goal: "拿捏「趁着・刚刚・每次・顺便・正当此时」时间节点与高频复合动词体态。",
     cards: [
-      "n3_uchini", "n3_bakari", "n3_tabini", "n3_tsuideni", "n3_totanni", "n3_nitsurete",
+      "n3_uchini", "n3_bakari", "n3_tabini", "n3_tsuideni", "n3_totanni", "n3_tokoroni", "n3_nitsurete",
       "n3_teoku", "n3_teshimau", "n3_temiru", "n3_hajimeru", "n3_tsuzukeru",
       "n3_compound_verbs", "n3_kake",
     ],
   },
   {
     id: "n3_s5", level: "N3", order: 5, title: "倾向状态・判断推量与道理劝告",
-    goal: "掌握各类状态后缀与「はず／わけ／べき／しかない」等进阶逻辑判断表达。",
+    goal: "掌握各类状态后缀与「はず／わけ／べき／ことだ／しかない」等进阶逻辑判断表达。",
     cards: [
       "n3_ppanashi", "n3_darake", "n3_gachi", "n3_gimi", "n3_habit_kotonishiteiru",
       "n3_te_tamaranai", "n3_hazu", "n3_kamoshirenai", "n3_nichigainai", "n3_wakeda",
-      "n3_partial_negation", "n3_cannot_afford", "n3_beki", "n3_shika_nai", "n3_koto_wa_nai",
+      "n3_partial_negation", "n3_cannot_afford", "n3_beki", "n3_koto_da", "n3_shika_nai", "n3_koto_wa_nai",
     ],
   },
 ];

@@ -147,6 +147,8 @@
         <span id="local-status"></span>
         <span id="offline-ready" hidden>离线就绪</span>
         <span id="sw-check-status" role="status"></span>
+        <button class="btn footer-tool" id="theme-toggle" type="button" aria-pressed="false" title="切换和纸暖白 / 护眼夜读">夜读</button>
+        <button class="btn footer-tool" id="font-toggle" type="button" aria-pressed="false" title="切换标准 / 大字舒适字号">大字</button>
         <button class="btn footer-shortcuts" id="shortcuts-open" type="button" aria-haspopup="dialog" title="查看键盘快捷键 (?)">快捷键</button>
         <button class="btn footer-update" id="sw-check" type="button" hidden>检查更新</button>
         <button class="btn footer-update" id="sw-update" type="button" hidden>发现新版本，点此更新</button>
@@ -383,6 +385,7 @@
         </div>
         <meter id="daily-goal-meter" max="15" value="0" aria-label="今日学习目标进度"></meter>
       </div>
+      <p id="study-forecast" class="study-forecast"></p>
       <div id="study-progress" class="study-progress"></div>
       <ol id="study-activity" class="study-activity" aria-label="最近 14 天练习记录"></ol>
       <p id="study-activity-detail" class="study-activity-detail" role="status"></p>

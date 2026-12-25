@@ -6,9 +6,9 @@ import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import {
-  advanceReview, balanceByGrammar, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
-  makeCatalog, matchesParticleSlot, matchesRapidClass, PARTICLE_FOCUSES, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer,
-  scheduleAnswer, selectVariant, todayReviewCount, transitivePartner,
+  advanceReview, balanceByGrammar, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey,
+  formatMemoryNote, itemFreshness, makeCatalog, matchesParticleSlot, matchesRapidClass, PARTICLE_FOCUSES, practiceTag,
+  RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant, todayReviewCount, transitivePartner,
 } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
@@ -70,6 +70,15 @@ let blindListen = false;
 let blindListenTouched = false;
 let blindListenWrites = Promise.resolve();
 let promptRevealed = true;
+let themeMode = "light";
+let themeTouched = false;
+let themeWrites = Promise.resolve();
+let fontScale = "normal";
+let fontTouched = false;
+let fontWrites = Promise.resolve();
+let earlyReviewKeys = new Set();
+let earlyReviewTouched = false;
+let earlyReviewWrites = Promise.resolve();
 let savedCount = 0;
 let countRequest = 0;
 let dueRequest = 0;
@@ -332,6 +341,36 @@ function autoSpeak(text) {
 
 function autoListen(text) {
   if (blindListen && text && speech.hasVoice()) speech.speak(text, 1, { interactive: false });
+}
+
+function paintTheme() {
+  const dark = themeMode === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", dark ? "#181a1f" : "#f7f5f0");
+  const btn = $("theme-toggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", String(dark));
+    btn.textContent = dark ? "日间" : "夜读";
+    btn.setAttribute("aria-label", dark ? "当前护眼夜读，点击切回日间暖纸" : "当前日间暖纸，点击切换护眼夜读");
+  }
+}
+
+function paintFontScale() {
+  const large = fontScale === "large";
+  document.documentElement.dataset.font = large ? "large" : "normal";
+  const btn = $("font-toggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", String(large));
+    btn.textContent = large ? "标准字" : "大字";
+    btn.setAttribute("aria-label", large ? "当前大字模式，点击恢复标准字号" : "当前标准字号，点击切换大字模式");
+  }
+}
+
+function saveEarlyReviewKeys() {
+  earlyReviewTouched = true;
+  const list = [...earlyReviewKeys].slice(-120);
+  earlyReviewWrites = earlyReviewWrites.then(() => storage.setMeta("early_review_keys", list)).catch(() => {});
 }
 
 function paintBlindListen() {
@@ -973,7 +1012,7 @@ function refreshDueSummary() {
     cards = new Map(existing.map((card) => [card.card_key, card]));
     cardsLoaded = true;
     const catalog = practiceCatalog(levels, register);
-    const prepared = buildReviewQueue(catalog, existing);
+    const prepared = buildReviewQueue(catalog, existing, Date.now(), { earlyReviewKeys });
     if (!prepared.queue.length) {
       $("review-status").textContent = "今日暂无待复习";
     } else if (prepared.dueCount > 0) {
@@ -992,15 +1031,24 @@ async function saveReview() {
   $("retry-save").hidden = true;
   try {
     let card = cards.get(review.card_key);
+    let savedCard;
+    let earlyPractice = false;
     for (let attempts = 0; ; attempts += 1) {
       try {
-        const schedule = scheduleAnswer(card, review, Math.max(Date.parse(review.reviewed_at), Date.parse(card?.last_reviewed_at) || 0));
+        const nowTs = Math.max(Date.parse(review.reviewed_at), Date.parse(card?.last_reviewed_at) || 0);
+        earlyPractice = Boolean(review.is_correct && card && Date.parse(card.due_at) > nowTs);
+        const schedule = scheduleAnswer(card, review, nowTs);
         const saved = await storage.recordSrsReview(review, schedule, card?.updated_at ?? null, submissionId, practice);
         const answer = saved.review || review;
         recordRecentAnswer(recentHistory, answer);
         paintTodayCount();
         historyRefresh?.savedAnswers.push(answer);
+        savedCard = saved.card || schedule;
         if (saved.card) cards.set(review.card_key, saved.card);
+        if (earlyReviewKeys.has(review.card_key)) {
+          earlyReviewKeys.delete(review.card_key);
+          saveEarlyReviewKeys();
+        }
         if (practice) {
           const key = practiceTrackKey({ ...practice, category: review.category });
           if (saved.practice_resume) {
@@ -1023,6 +1071,41 @@ async function saveReview() {
     }
     pendingSave = undefined;
     $("save-status").textContent = "已保存";
+    const srsNoteText = formatMemoryNote(savedCard, {
+      isCorrect: review.is_correct,
+      assisted: Boolean(review.assisted),
+      earlyPractice,
+    });
+    if (srsNoteText && !$("feedback").hidden) {
+      const existingNote = $("feedback").querySelector("#feedback-srs-note");
+      const noteEl = existingNote || el("p", "feedback-srs");
+      noteEl.id = "feedback-srs-note";
+      noteEl.textContent = srsNoteText;
+      if (!existingNote) {
+        const actionsRow = $("feedback").querySelector(".feedback-actions");
+        if (actionsRow) $("feedback").insertBefore(noteEl, actionsRow);
+        else $("feedback").append(noteEl);
+      }
+      if (review.is_correct && !review.assisted && !earlyReviewKeys.has(review.card_key)
+          && !$("feedback").querySelector('[data-action="mark-shaky"]')) {
+        let actionsRow = $("feedback").querySelector(".feedback-actions");
+        if (!actionsRow) {
+          actionsRow = el("div", "feedback-actions");
+          noteEl.after(actionsRow);
+        }
+        const shakyBtn = button("记不太牢 · 提前再复习");
+        shakyBtn.dataset.action = "mark-shaky";
+        shakyBtn.addEventListener("click", () => {
+          earlyReviewKeys.add(review.card_key);
+          saveEarlyReviewKeys();
+          shakyBtn.disabled = true;
+          shakyBtn.textContent = "已加入优先复习";
+          noteEl.textContent = "已标记为薄弱记忆 · 下次「今日复习」将优先回炉";
+          refreshDueSummary();
+        });
+        actionsRow.append(shakyBtn);
+      }
+    }
     $("next-question").hidden = false;
     $("next-question").disabled = false;
     $("next-question").focus({ preventScroll: true });
@@ -1120,6 +1203,7 @@ form.addEventListener("submit", (event) => {
       category,
       tag,
       is_correct: result.correct,
+      assisted: hintStep > 0,
       chosen: result.chosen,
       expected: result.expected ?? result.answer.map((block) => block.text).join(""),
       duration_ms: Math.round(performance.now() - started),
@@ -1323,7 +1407,7 @@ $("start-review").addEventListener("click", async () => {
     customItems = custom;
     cards = new Map(existing.map((card) => [card.card_key, card]));
     const catalog = practiceCatalog(levels, register);
-    const prepared = buildReviewQueue(catalog, existing);
+    const prepared = buildReviewQueue(catalog, existing, Date.now(), { earlyReviewKeys });
     if (!prepared.queue.length) {
       $("review-status").textContent = "当前筛选下暂无到期或新题。";
       return;
@@ -1379,6 +1463,18 @@ for (const input of orderInputs) {
 
 $("bookmark-toggle").addEventListener("click", toggleCurrentBookmark);
 $("shortcuts-open").addEventListener("click", () => $("shortcuts-dialog").showModal());
+$("theme-toggle").addEventListener("click", () => {
+  themeTouched = true;
+  themeMode = themeMode === "dark" ? "light" : "dark";
+  paintTheme();
+  themeWrites = themeWrites.then(() => storage.setMeta("theme_mode", themeMode)).catch(() => {});
+});
+$("font-toggle").addEventListener("click", () => {
+  fontTouched = true;
+  fontScale = fontScale === "large" ? "normal" : "large";
+  paintFontScale();
+  fontWrites = fontWrites.then(() => storage.setMeta("font_scale", fontScale)).catch(() => {});
+});
 $("prompt-reveal").addEventListener("click", () => {
   promptRevealed = true;
   applyPromptBlindState(!$("dialogue-row").hidden);
@@ -1512,34 +1608,14 @@ function loadPreferences({ remount = false } = {}) {
 
   const request = ++submodePreferenceRequest;
   const signal = timeoutSignal(1500);
-  return Promise.allSettled([
+  const submodeReady = Promise.allSettled([
     storage.getMeta("particle_variant", { signal }),
     storage.getMeta("particle_focus", { signal }),
     storage.getMeta("verb_input_mode", { signal }),
     storage.getMeta("verb_rapid_form", { signal }),
     storage.getMeta("verb_rapid_class", { signal }),
-    storage.getMeta("daily_goal", { signal }),
-    storage.getMeta("bookmarked_items", { signal }),
-    storage.getMeta("blind_listen", { signal }),
-  ]).then(([particle, pFocus, verb, formFocus, classFocus, goalSaved, bookmarksSaved, blindSaved]) => {
+  ]).then(([particle, pFocus, verb, formFocus, classFocus]) => {
     if (request !== submodePreferenceRequest) return;
-    if (!blindListenTouched && blindSaved.status === "fulfilled" && typeof blindSaved.value === "boolean") {
-      blindListen = blindSaved.value;
-      paintBlindListen();
-    }
-    if (!dailyGoalTouched && goalSaved.status === "fulfilled") {
-      const n = Number(goalSaved.value);
-      if ([10, 15, 20, 30].includes(n)) {
-        dailyGoal = n;
-        paintTodayCount();
-      }
-    }
-    if (!bookmarksTouched && bookmarksSaved.status === "fulfilled" && Array.isArray(bookmarksSaved.value)) {
-      bookmarks = bookmarksSaved.value
-        .filter((entry) => entry && typeof entry.id === "string" && typeof entry.category === "string")
-        .slice(0, 120);
-      paintBookmarkButton();
-    }
     const previousParticle = particleVariant;
     const previousParticleFocus = particleFocus;
     const previousInput = inputMode;
@@ -1568,6 +1644,51 @@ function loadPreferences({ remount = false } = {}) {
         && ((mode === "particles" && particleVariant !== previousParticle)
           || (mode === "conjugation" && inputMode !== previousInput))) showQuestion();
   });
+
+  // Load comfort & secondary preferences after critical submode fetches so startup never starves HTTP/1.1 sockets.
+  void submodeReady.then(() => {
+    const comfortSignal = timeoutSignal(3000);
+    return Promise.allSettled([
+      storage.getMeta("daily_goal", { signal: comfortSignal }),
+      storage.getMeta("bookmarked_items", { signal: comfortSignal }),
+      storage.getMeta("blind_listen", { signal: comfortSignal }),
+      storage.getMeta("theme_mode", { signal: comfortSignal }),
+      storage.getMeta("font_scale", { signal: comfortSignal }),
+      storage.getMeta("early_review_keys", { signal: comfortSignal }),
+    ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, earlySaved]) => {
+      if (request !== submodePreferenceRequest) return;
+      if (!themeTouched && themeSaved.status === "fulfilled" && (themeSaved.value === "dark" || themeSaved.value === "light")) {
+        themeMode = themeSaved.value;
+        paintTheme();
+      }
+      if (!fontTouched && fontSaved.status === "fulfilled" && (fontSaved.value === "large" || fontSaved.value === "normal")) {
+        fontScale = fontSaved.value;
+        paintFontScale();
+      }
+      if (!earlyReviewTouched && earlySaved.status === "fulfilled" && Array.isArray(earlySaved.value)) {
+        earlyReviewKeys = new Set(earlySaved.value.filter((k) => typeof k === "string"));
+      }
+      if (!blindListenTouched && blindSaved.status === "fulfilled" && typeof blindSaved.value === "boolean") {
+        blindListen = blindSaved.value;
+        paintBlindListen();
+      }
+      if (!dailyGoalTouched && goalSaved.status === "fulfilled") {
+        const n = Number(goalSaved.value);
+        if ([10, 15, 20, 30].includes(n)) {
+          dailyGoal = n;
+          paintTodayCount();
+        }
+      }
+      if (!bookmarksTouched && bookmarksSaved.status === "fulfilled" && Array.isArray(bookmarksSaved.value)) {
+        bookmarks = bookmarksSaved.value
+          .filter((entry) => entry && typeof entry.id === "string" && typeof entry.category === "string")
+          .slice(0, 120);
+        paintBookmarkButton();
+      }
+    });
+  });
+
+  return submodeReady;
 }
 
 $("furigana-toggle").addEventListener("click", () => {
@@ -1874,12 +1995,14 @@ async function loadPack(preferencesReady) {
     const isSceneDialogue = (item) => item.id.startsWith("dialogue_scene_");
     const isV5Dialogue = (item) => item.id.startsWith("dialogue_v5_");
     const isV22Dialogue = (item) => item.id.startsWith("dialogue_v22_");
+    const isV26Dialogue = (item) => item.id.startsWith("dialogue_v26_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
       ...byLevel(dialogues.filter(isV22Dialogue)),
+      ...byLevel(dialogues.filter(isV26Dialogue)),
     ];
     pack = {
       items: allBuiltInItems,
@@ -2240,6 +2363,14 @@ function reloadRestoredProgress(count) {
   blindListenTouched = false;
   blindListen = false;
   paintBlindListen();
+  themeTouched = false;
+  themeMode = "light";
+  paintTheme();
+  fontTouched = false;
+  fontScale = "normal";
+  paintFontScale();
+  earlyReviewTouched = false;
+  earlyReviewKeys = new Set();
   particleVariantTouched = false;
   particleFocusTouched = false;
   inputModeTouched = false;

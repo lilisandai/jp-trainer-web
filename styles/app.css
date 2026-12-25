@@ -631,6 +631,11 @@
 .feedback h2 { font-size: 1rem; color: var(--ok); margin-bottom: 4px; }
 .feedback[data-correct="false"] h2 { color: var(--err); }
 .feedback-hint { margin-top: 6px; color: var(--ink-secondary); }
+.feedback-srs {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
 .feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .prompt-grammar-hints, .feedback-extra-grammar, .feedback-main-grammar {
   display: flex;
@@ -729,10 +734,22 @@
   color: var(--warn);
   font-weight: 650;
 }
-.footer-shortcuts {
+.footer-shortcuts,
+.footer-tool {
   min-height: var(--touch-min);
   font-size: 0.8rem;
   padding-inline: 10px;
+  color: var(--ink-secondary);
+}
+.footer-tool[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.study-forecast {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
   color: var(--ink-secondary);
 }
 .daily-goal {
