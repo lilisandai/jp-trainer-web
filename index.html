@@ -22,6 +22,9 @@
         <button class="btn tool-button" id="furigana-toggle" type="button" aria-label="振假名，目前全显示">
           注音 <span id="furigana-label">全显</span>
         </button>
+        <button class="btn tool-button" id="blind-listen-toggle" type="button" aria-pressed="false" aria-label="盲听模式，目前关闭" title="先听对方日语，点击再看原文">
+          盲听 <span id="blind-listen-label">关</span>
+        </button>
         <button class="btn tool-button" id="tts-open" type="button" aria-label="日语朗读" aria-haspopup="dialog" title="日语朗读设置">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
         </button>
@@ -106,6 +109,7 @@
       <div id="prompt" class="prompt">
         <div class="speech-row" id="dialogue-row">
           <p class="jp-text dialogue" lang="ja" id="dialogue"></p>
+          <button class="btn blind-cover" id="prompt-reveal" type="button" hidden>先听对方说什么 · 点此查看原文</button>
           <button class="btn speak-inline" id="prompt-speak" type="button" aria-label="朗读情景对话" title="朗读情景对话" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6"/></svg>
           </button>
@@ -280,6 +284,15 @@
         <label>内容 <select id="library-type"><option value="">全部内容</option><option value="sentence">情景题</option><option value="dialogue">情景对话</option><option value="lexeme">动词与形容词</option></select></label>
       </div>
       <label>教材 <select id="library-textbook"><option value="">全部教材</option></select></label>
+      <div class="rapid-slice lexeme-filters" id="library-lexeme-filters" role="group" aria-label="词条分类筛选" hidden>
+        <button class="btn" type="button" data-lexeme-filter="all" aria-pressed="true">全部词条</button>
+        <button class="btn" type="button" data-lexeme-filter="godan" aria-pressed="false">一类五段</button>
+        <button class="btn" type="button" data-lexeme-filter="ichidan" aria-pressed="false">二类一段</button>
+        <button class="btn" type="button" data-lexeme-filter="irregular" aria-pressed="false">三类</button>
+        <button class="btn" type="button" data-lexeme-filter="pseudo" aria-pressed="false">伪二类</button>
+        <button class="btn" type="button" data-lexeme-filter="trans_pair" aria-pressed="false">自他动词对</button>
+        <button class="btn" type="button" data-lexeme-filter="adj" aria-pressed="false">形容词</button>
+      </div>
     </div>
     <p id="library-results" role="status"></p>
     <ul class="study-custom-list" id="library-list"></ul>
@@ -484,6 +497,7 @@
         <tr><th scope="row"><kbd>H</kbd></th><td>展开一步不剧透的「思路提示」</td></tr>
         <tr><th scope="row"><kbd>B</kbd></th><td>收藏或取消收藏当前题目</td></tr>
         <tr><th scope="row"><kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd></th><td>常速 / 慢速朗读当前日语句</td></tr>
+        <tr><th scope="row"><kbd>V</kbd></th><td>盲听模式下揭晓对方原句</td></tr>
         <tr><th scope="row"><kbd>?</kbd></th><td>打开或查看本快捷键说明</td></tr>
       </tbody>
     </table>

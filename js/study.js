@@ -1,6 +1,6 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
 import { isPseudoIchidan } from "./conjugator.js";
-import { FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, VERB_CLASS_LABELS } from "./srs.js";
+import { FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -30,34 +30,52 @@ function lexemeClassLabel(word) {
   return VERB_CLASS_LABELS.irregular;
 }
 
-export function setupLibrary({ items, lexemes, startPractice, startWordDrill, openWordTable, speakButton, japanese, el, button }) {
+export function setupLibrary({ items, lexemes, lexemeMap, startPractice, startWordDrill, openWordTable, speakButton, japanese, el, button }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("library-dialog");
   const search = $("library-search");
   const level = $("library-level");
   const type = $("library-type");
   const textbook = $("library-textbook");
+  const lexemeFilterBar = $("library-lexeme-filters");
+  const lexemeFilterButtons = [...lexemeFilterBar.querySelectorAll("[data-lexeme-filter]")];
   const prev = $("library-prev");
   const next = $("library-next");
   const pageSize = 12;
   let entries = [];
   let lexemeEntries = [];
+  let lexemeFilter = "all";
   let page = 0;
 
   function normalize(text) {
     return text.normalize("NFKC").toLowerCase();
   }
 
+  function matchesLexemeFilter(entry) {
+    if (lexemeFilter === "all") return true;
+    const { item: word, pseudo, pair } = entry;
+    if (lexemeFilter === "godan") return word.pos === "godan";
+    if (lexemeFilter === "ichidan") return word.pos === "ichidan";
+    if (lexemeFilter === "irregular") return word.pos === "suru" || word.pos === "kuru";
+    if (lexemeFilter === "pseudo") return pseudo;
+    if (lexemeFilter === "trans_pair") return Boolean(pair);
+    if (lexemeFilter === "adj") return word.pos === "i_adj" || word.pos === "na_adj";
+    return true;
+  }
+
   function render() {
     const query = normalize(search.value.trim());
     const lexemeMode = type.value === "lexeme";
     textbook.disabled = lexemeMode;
+    lexemeFilterBar.hidden = !lexemeMode;
     const source = lexemeMode ? lexemeEntries : entries;
-    const matches = source.filter(({ item, kind, terms }) =>
-      (!level.value || item.level === level.value)
-      && (lexemeMode || !type.value || kind === type.value)
-      && (lexemeMode || !textbook.value || item.textbook_tags?.includes(textbook.value))
-      && (!query || terms.includes(query)));
+    const matches = source.filter((entry) => {
+      const { item, kind, terms } = entry;
+      return (!level.value || item.level === level.value)
+        && (lexemeMode ? matchesLexemeFilter(entry) : (!type.value || kind === type.value))
+        && (lexemeMode || !textbook.value || item.textbook_tags?.includes(textbook.value))
+        && (!query || terms.includes(query));
+    });
     const pages = Math.ceil(matches.length / pageSize);
     page = Math.max(0, Math.min(page, pages - 1));
     const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
@@ -70,11 +88,12 @@ export function setupLibrary({ items, lexemes, startPractice, startWordDrill, op
     next.disabled = page + 1 >= pages;
 
     const rows = lexemeMode
-      ? visible.map(({ item: word, classLabel, pseudo }) => {
+      ? visible.map(({ item: word, classLabel, pseudo, pair }) => {
         const summary = el("div");
         const meta = el("small", "lexeme-meta");
         meta.append(`${word.level} · ${classLabel}`);
         if (pseudo) meta.append(" ", el("span", "lexeme-pseudo", "伪二类"));
+        if (pair) meta.append(" ", el("span", "lexeme-pair-badge", `${pair.role} ↔ ${pair.partner.dict_form}`));
         const head = el("div", "lexeme-head");
         head.append(japanese({ text: word.dict_form, ruby: word.reading }, "lexeme-word"));
         if (speakButton) head.append(speakButton(() => word.dict_form, `朗读 ${word.dict_form}`, 1));
@@ -167,16 +186,21 @@ export function setupLibrary({ items, lexemes, startPractice, startWordDrill, op
       terms: normalize([item.scenario, item.target_zh, item.target_jp, ...(item.textbook_tags || []),
         ...itemReadings(item)].filter(Boolean).join(" ")),
     }));
+    const byId = lexemeMap?.() || new Map((lexemes?.() || []).map((w) => [w.id, w]));
     lexemeEntries = (lexemes?.() || []).map((word) => {
       const classLabel = lexemeClassLabel(word);
       const pseudo = isPseudoIchidan(word);
+      const pair = transitivePartner(byId, word.id);
       return {
         item: word,
         kind: "lexeme",
         classLabel,
         pseudo,
+        pair,
         terms: normalize([word.dict_form, word.reading, word.meaning, word.pos, classLabel,
-          pseudo ? "伪二类 陷阱" : ""].filter(Boolean).join(" ")),
+          pseudo ? "伪二类 陷阱" : "",
+          pair ? `自他 自他动词 ${pair.role} ${pair.partnerRole} ${pair.partner.dict_form} ${pair.partner.reading}` : "",
+        ].filter(Boolean).join(" ")),
       };
     });
     const sentenceCount = entries.filter(({ kind }) => kind === "sentence").length;
@@ -192,6 +216,14 @@ export function setupLibrary({ items, lexemes, startPractice, startWordDrill, op
   });
   for (const control of [search, level, type, textbook]) {
     control.addEventListener(control === search ? "input" : "change", () => {
+      page = 0;
+      render();
+    });
+  }
+  for (const btn of lexemeFilterButtons) {
+    btn.addEventListener("click", () => {
+      lexemeFilter = btn.dataset.lexemeFilter;
+      for (const b of lexemeFilterButtons) b.setAttribute("aria-pressed", String(b === btn));
       page = 0;
       render();
     });

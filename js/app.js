@@ -8,7 +8,7 @@ import { setupSpeech } from "./tts.js";
 import {
   advanceReview, balanceByGrammar, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey, itemFreshness,
   makeCatalog, matchesParticleSlot, matchesRapidClass, PARTICLE_FOCUSES, practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer,
-  scheduleAnswer, selectVariant, todayReviewCount,
+  scheduleAnswer, selectVariant, todayReviewCount, transitivePartner,
 } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
@@ -65,6 +65,10 @@ let poolOrder = [];
 let furigana = 0;
 let furiganaTouched = false;
 let furiganaWrites = Promise.resolve();
+let blindListen = false;
+let blindListenTouched = false;
+let blindListenWrites = Promise.resolve();
+let promptRevealed = true;
 let savedCount = 0;
 let countRequest = 0;
 let dueRequest = 0;
@@ -319,6 +323,31 @@ function makeSpeakButton(getTextFn, label = "朗读", rate = 1) {
 
 function autoSpeak(text) {
   if (speech.isAutoSpeak()) speech.speak(text, 1, { interactive: false });
+}
+
+function autoListen(text) {
+  if (blindListen && text && speech.hasVoice()) speech.speak(text, 1, { interactive: false });
+}
+
+function paintBlindListen() {
+  const btn = $("blind-listen-toggle");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", String(blindListen));
+  btn.setAttribute("aria-label", `盲听模式，目前${blindListen ? "开启" : "关闭"}`);
+  $("blind-listen-label").textContent = blindListen ? "开" : "关";
+}
+
+function applyPromptBlindState(hasPrompt) {
+  const activeMode = currentMode();
+  const hideForBlind = hasPrompt && activeMode !== "dialogue" && blindListen && !promptRevealed && !result;
+  $("dialogue").hidden = !hasPrompt || hideForBlind;
+  $("dialogue-meaning").hidden = !hasPrompt || hideForBlind;
+  $("prompt-reveal").hidden = !hideForBlind;
+  if (hideForBlind) {
+    $("prompt-grammar-hints").hidden = true;
+  } else if (hasPrompt && activeMode !== "dialogue") {
+    $("prompt-grammar-hints").hidden = !$("prompt-grammar-hints").children.length;
+  }
 }
 
 function showSubmodes() {
@@ -588,6 +617,8 @@ function mountCurrentExercise(activeMode) {
     onHintReset: resetHint,
     speakButton: makeSpeakButton,
     autoSpeak,
+    autoListen,
+    blindListen,
     promptGrammar: renderPromptGrammar,
     neutralHints,
     onToggleHints(next) {
@@ -696,8 +727,13 @@ function showQuestion() {
     const mainCards = hideDialogue ? [] : relatedGrammar(pack.grammarLinks, grammarItem, modes[activeMode].category,
       { limit: Infinity });
     renderPromptGrammar($("prompt-grammar-hints"), hideDialogue ? "" : prompt.jp, current.target_jp, mainCards);
+    promptRevealed = !blindListen || hideDialogue;
+    applyPromptBlindState(!hideDialogue);
+    if (!hideDialogue && blindListen) autoListen(prompt.jp);
     $("target").textContent = classify ? "判断这个动词属于哪一类"
       : rapid ? `请变成「${current.verb_slot.display_hint}」` : current.target_zh;
+  } else {
+    $("prompt-reveal").hidden = true;
   }
 
   try {
@@ -1004,6 +1040,10 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (result || startingReview || !mounted?.ready()) return;
   result = mounted.check();
+  if (!promptRevealed) {
+    promptRevealed = true;
+    applyPromptBlindState(!$("dialogue-row").hidden);
+  }
   $("show-hint").hidden = true;
   $("jump-to-resume").hidden = true;
   if (redoOnly) {
@@ -1248,6 +1288,27 @@ for (const input of orderInputs) {
 
 $("bookmark-toggle").addEventListener("click", toggleCurrentBookmark);
 $("shortcuts-open").addEventListener("click", () => $("shortcuts-dialog").showModal());
+$("prompt-reveal").addEventListener("click", () => {
+  promptRevealed = true;
+  applyPromptBlindState(!$("dialogue-row").hidden);
+});
+$("blind-listen-toggle").addEventListener("click", () => {
+  blindListenTouched = true;
+  blindListen = !blindListen;
+  paintBlindListen();
+  blindListenWrites = blindListenWrites.then(() => storage.setMeta("blind_listen", blindListen)).catch(() => {});
+  if (pack && current && !result) {
+    const activeMode = currentMode();
+    if (activeMode === "dialogue") {
+      mountCurrentExercise("dialogue");
+    } else {
+      const hasPrompt = !$("dialogue-row").hidden;
+      promptRevealed = !blindListen || !hasPrompt;
+      applyPromptBlindState(hasPrompt);
+      if (blindListen && hasPrompt && current.dialogue_prompt?.jp) autoListen(current.dialogue_prompt.jp);
+    }
+  }
+});
 
 document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
@@ -1272,6 +1333,17 @@ document.addEventListener("keydown", (event) => {
       if (current && !$("bookmark-toggle").hidden && !$("bookmark-toggle").disabled) {
         event.preventDefault();
         $("bookmark-toggle").click();
+      }
+      return;
+    }
+    if (event.key === "v" || event.key === "V") {
+      if (blindListen && !result) {
+        if (!$("prompt-reveal").hidden) {
+          event.preventDefault();
+          $("prompt-reveal").click();
+        } else if (mounted?.revealPrompt?.()) {
+          event.preventDefault();
+        }
       }
       return;
     }
@@ -1357,8 +1429,13 @@ function loadPreferences({ remount = false } = {}) {
     storage.getMeta("verb_rapid_class", { signal }),
     storage.getMeta("daily_goal", { signal }),
     storage.getMeta("bookmarked_items", { signal }),
-  ]).then(([particle, pFocus, verb, formFocus, classFocus, goalSaved, bookmarksSaved]) => {
+    storage.getMeta("blind_listen", { signal }),
+  ]).then(([particle, pFocus, verb, formFocus, classFocus, goalSaved, bookmarksSaved, blindSaved]) => {
     if (request !== submodePreferenceRequest) return;
+    if (!blindListenTouched && blindSaved.status === "fulfilled" && typeof blindSaved.value === "boolean") {
+      blindListen = blindSaved.value;
+      paintBlindListen();
+    }
     if (!dailyGoalTouched && goalSaved.status === "fulfilled") {
       const n = Number(goalSaved.value);
       if ([10, 15, 20, 30].includes(n)) {
@@ -1751,45 +1828,82 @@ const WORD_DRILL_FORM_PRIORITY = [
   "conditional_ba", "desu", "plain", "nakatta",
 ];
 
+function launchWordRapidDrill(words, title) {
+  if (!canStartFocusedReview()) return false;
+  const rank = (form) => {
+    const idx = WORD_DRILL_FORM_PRIORITY.indexOf(form);
+    return idx === -1 ? 99 : idx;
+  };
+  const perWord = words.length > 1 ? 3 : 6;
+  const buckets = words.map((word) => pack.rapidCatalogItems
+    .filter((item) => item.verb_slot?.base_id === word.id)
+    .sort((a, b) => rank(a.verb_slot.target_form) - rank(b.verb_slot.target_form))
+    .slice(0, perWord));
+  const chosen = interleavePacks(buckets);
+  if (!chosen.length) return false;
+  if (result) advancePractice();
+  practiceTouched = true;
+  const catalog = makeCatalog([], [], new Set(["N5", "N4", "N3"]), "all", { lexemes: pack.lexemes, rapidItems: chosen });
+  const byId = new Map();
+  for (const entries of catalog.values()) {
+    for (const entry of entries) {
+      if (!entry.legacy && !byId.has(entry.item.id)) byId.set(entry.item.id, entry);
+    }
+  }
+  const queue = chosen.map((item) => byId.get(item.id)).filter(Boolean);
+  if (!queue.length) return false;
+  return focusedReview(catalog, [], title, queue);
+}
+
+function showWordTableDialog(word) {
+  const wrap = el("div");
+  const row = el("div", "speech-row");
+  row.append(
+    japanese({ text: word.dict_form, ruby: word.reading }, "verb-word"),
+    makeSpeakButton(() => word.dict_form, `朗读 ${word.dict_form}`, 1),
+    makeSpeakButton(() => word.dict_form, `慢速朗读 ${word.dict_form}`, 0.72),
+  );
+  wrap.append(row);
+  const pair = transitivePartner(pack.lexemes, word.id);
+  if (pair) {
+    const bar = el("div", "word-partner-bar");
+    const info = el("div");
+    info.append(
+      el("strong", "", `${pair.role} ↔ ${pair.partnerRole}：`),
+      japanese({ text: pair.partner.dict_form, ruby: pair.partner.reading }),
+      `（${pair.partner.meaning}）`,
+    );
+    const barActions = el("div", "library-actions");
+    const jump = button(`看${pair.partner.dict_form}变形表`, "btn library-mode-btn");
+    jump.dataset.action = "jump-partner-table";
+    jump.addEventListener("click", () => showWordTableDialog(pair.partner));
+    const pairDrill = button("自他配对速刷", "btn btn-primary");
+    pairDrill.dataset.action = "start-pair-drill";
+    pairDrill.disabled = !canStartFocusedReview();
+    pairDrill.addEventListener("click", () => {
+      if (launchWordRapidDrill([word, pair.partner], `自他配对 · ${word.dict_form} / ${pair.partner.dict_form}`)) {
+        $("details-dialog").close();
+        if ($("library-dialog").open) $("library-dialog").close();
+        $("leave-review").focus({ preventScroll: true });
+      }
+    });
+    barActions.append(jump, pairDrill);
+    bar.append(info, barActions);
+    wrap.append(bar);
+  }
+  wrap.append(buildConjugationTable(word, el, japanese));
+  $("details-title").textContent = `${word.dict_form} · 常用变形`;
+  $("details-content").replaceChildren(wrap);
+  if (!$("details-dialog").open) $("details-dialog").showModal();
+}
+
 setupLibrary({
   el, button, japanese, speakButton: makeSpeakButton,
   items: () => [...pack.items, ...pack.dialogues],
   lexemes: () => [...(pack?.lexemes?.values() || [])],
-  openWordTable(word) {
-    const wrap = el("div");
-    const row = el("div", "speech-row");
-    row.append(
-      japanese({ text: word.dict_form, ruby: word.reading }, "verb-word"),
-      makeSpeakButton(() => word.dict_form, `朗读 ${word.dict_form}`, 1),
-      makeSpeakButton(() => word.dict_form, `慢速朗读 ${word.dict_form}`, 0.72),
-    );
-    wrap.append(row, buildConjugationTable(word, el, japanese));
-    $("details-title").textContent = `${word.dict_form} · 常用变形`;
-    $("details-content").replaceChildren(wrap);
-    $("details-dialog").showModal();
-  },
-  startWordDrill(word) {
-    if (!canStartFocusedReview()) return false;
-    const allForWord = pack.rapidCatalogItems.filter((item) => item.verb_slot?.base_id === word.id);
-    if (!allForWord.length) return false;
-    const rank = (form) => {
-      const idx = WORD_DRILL_FORM_PRIORITY.indexOf(form);
-      return idx === -1 ? 99 : idx;
-    };
-    const chosen = [...allForWord].sort((a, b) => rank(a.verb_slot.target_form) - rank(b.verb_slot.target_form)).slice(0, 6);
-    if (result) advancePractice();
-    practiceTouched = true;
-    const catalog = makeCatalog([], [], new Set(["N5", "N4", "N3"]), "all", { lexemes: pack.lexemes, rapidItems: chosen });
-    const byId = new Map();
-    for (const entries of catalog.values()) {
-      for (const entry of entries) {
-        if (!entry.legacy && !byId.has(entry.item.id)) byId.set(entry.item.id, entry);
-      }
-    }
-    const queue = chosen.map((item) => byId.get(item.id)).filter(Boolean);
-    if (!queue.length) return false;
-    return focusedReview(catalog, [], `词条速刷 · ${word.dict_form}`, queue);
-  },
+  lexemeMap: () => pack?.lexemes,
+  openWordTable: showWordTableDialog,
+  startWordDrill: (word) => launchWordRapidDrill([word], `词条速刷 · ${word.dict_form}`),
   startPractice(item, preferredMode = "") {
     if (!canStartFocusedReview()) return false;
     if (result) advancePractice();
@@ -1996,6 +2110,9 @@ function reloadRestoredProgress(count) {
   poolKey = "";
   $("review-status").textContent = "";
   furiganaTouched = false;
+  blindListenTouched = false;
+  blindListen = false;
+  paintBlindListen();
   particleVariantTouched = false;
   particleFocusTouched = false;
   inputModeTouched = false;

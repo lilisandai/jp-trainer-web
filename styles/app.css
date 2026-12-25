@@ -267,6 +267,23 @@
   background: var(--bg-card);
 }
 .speak-inline:hover:not(:disabled) { color: var(--accent); border-color: var(--accent-border); }
+.tool-button[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.blind-cover {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  text-align: start;
+  padding: 8px 12px;
+  border-style: dashed;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.92rem;
+}
+.blind-cover:hover:not(:disabled) { border-color: var(--accent); }
 .speak-inline[data-speaking="true"],
 .voice-actions .btn[data-speaking="true"] {
   border-color: var(--accent);
@@ -909,6 +926,31 @@
   font-size: 0.74rem;
   font-weight: 600;
 }
+.lexeme-pair-badge {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.lexeme-filters { margin-top: 2px; }
+.word-partner-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: 10px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  font-size: 0.86rem;
+}
+.word-partner-bar .library-actions { gap: 6px; }
 .grammar-schedule { font-size: 0.82rem; color: var(--ink-muted); }
 
 .grammar-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -972,10 +1014,11 @@
 
 @media (max-width: 570px) {
   .shell { width: calc(100% - 24px); }
-  .masthead { min-height: 58px; }
-  .brand { gap: 7px; font-size: 1.02rem; }
-  .brand-mark { width: 30px; height: 32px; font-size: 1rem; }
-  .utilities .tool-button { padding-inline: 9px; }
+  .masthead { min-height: 58px; gap: 6px; }
+  .brand { gap: 6px; font-size: 0.96rem; }
+  .brand-mark { width: 28px; height: 30px; font-size: 0.94rem; }
+  .utilities { gap: 5px; }
+  .utilities .tool-button { padding-inline: 7px; font-size: 0.8rem; gap: 3px; }
   .workspace { padding-top: 12px; }
   .review-strip { gap: 6px 8px; margin-bottom: 10px; }
   .review-strip .btn { padding-inline: 11px; font-size: 0.86rem; }

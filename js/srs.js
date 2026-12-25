@@ -116,6 +116,32 @@ export const RAPID_CLASSES = {
   pseudo_ichidan: "伪二类陷阱", voiced: "浊音で/だ组", sokuon: "促音って/った组",
   i_onbin: "い音便（く/ぐ）", s_onbin: "す → して/した组",
 };
+// 38 verified intransitive ↔ transitive verb pairs present in verbs_adjectives.json: [intransitiveId, transitiveId].
+export const TRANSITIVE_PAIRS = [
+  ["v_aku", "v_akeru"], ["v_shimaru", "v_shimeru"], ["v_kieru", "v_kesu"], ["v_hajimaru", "v_hajimeru"],
+  ["v_owaru", "v_oeru"], ["v_deru", "v_dasu"], ["v_ochiru", "v_otosu"], ["v_kowareru", "v_kowasu"],
+  ["v_narabu", "v_naraberu"], ["v_kimaru", "v_kimeru"], ["v_mitsukaru", "v_mitsukeru"], ["v_todoku", "v_todokeru"],
+  ["v_kawaru", "v_change_setting"], ["v_atsumaru", "v_atsumeru"], ["v_tomaru", "v_tomeru"], ["v_fueru", "v_fuyasu"],
+  ["v_heru", "v_herasu"], ["v_agaru", "v_ageru_raise"], ["v_sagaru", "v_sageru"], ["v_noru", "v_noseru"],
+  ["v_okiru", "v_okosu"], ["v_nokoru", "v_keep_long"], ["v_tsutawaru", "v_tsutaeru"], ["v_tsudzuku", "v_tsuzukeru"],
+  ["v_tatsu", "v_tateru"], ["v_naoru_fix", "v_naosu"], ["v_wareru", "v_waru"], ["v_oreru", "v_oru_long"],
+  ["v_yakeru", "v_yaku"], ["v_ugoku", "v_ugokasu"], ["v_mawaru", "v_mawasu"], ["v_kawaku", "v_kawakasu"],
+  ["v_nureru", "v_nurasu"], ["v_yogoreru", "v_yogosu"], ["v_waku", "v_wakasu"], ["v_hazureru", "v_hazusu"],
+  ["v_susumu", "v_susumeru"], ["v_tsuku_attach", "v_tsukeru"],
+];
+const TRANSITIVE_PAIR_INDEX = new Map(
+  TRANSITIVE_PAIRS.flatMap(([intr, tr]) => [
+    [intr, { role: "自动词", partnerRole: "他动词", partnerId: tr }],
+    [tr, { role: "他动词", partnerRole: "自动词", partnerId: intr }],
+  ]),
+);
+export function transitivePartner(lexemes, wordId) {
+  const info = TRANSITIVE_PAIR_INDEX.get(wordId);
+  if (!info) return null;
+  const partner = lexemes?.get?.(info.partnerId);
+  if (!partner) return null;
+  return { ...info, partner };
+}
 export const PARTICLE_CONTEXT = {
   time: "时间", arrival: "到达点", direction: "方向", place: "动作地点",
   location: "存在地点", exists: "存在主体", subject: "主语", topic: "主题",

@@ -1,10 +1,11 @@
 export function mountDialogue(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, speakButton, autoSpeak, promptGrammar, onHintReset } = ui;
+  const { el, button, japanese, shuffle, changed, speakButton, autoSpeak, promptGrammar, onHintReset, blindListen = false, autoListen } = ui;
   const choices = item.rounds.map((round) => shuffle([round.answer, ...round.distractors]));
   const answers = [];
   let turn = 0;
   let selected;
   let checked = false;
+  let revealed = !blindListen;
   let advanceBtn = null;
 
   function render() {
@@ -25,9 +26,20 @@ export function mountDialogue(root, item, ui) {
       area.append(history);
     }
     const promptRow = el("div", "speech-row");
-    const question = el("p", "dialogue jp-text");
-    question.append(japanese({ text: round.prompt.jp, ruby: round.prompt.ruby, parts: round.prompt.parts }));
-    promptRow.append(question);
+    const hidePrompt = blindListen && !revealed && !checked;
+    if (hidePrompt) {
+      const cover = button("先听对方说的话 · 点此查看原文", "btn blind-cover");
+      cover.dataset.action = "reveal-dialogue-prompt";
+      cover.addEventListener("click", () => {
+        revealed = true;
+        render();
+      });
+      promptRow.append(cover);
+    } else {
+      const question = el("p", "dialogue jp-text");
+      question.append(japanese({ text: round.prompt.jp, ruby: round.prompt.ruby, parts: round.prompt.parts }));
+      promptRow.append(question);
+    }
     if (speakButton) {
       promptRow.append(
         speakButton(() => round.prompt.jp, "朗读对方说的话", 1),
@@ -35,11 +47,14 @@ export function mountDialogue(root, item, ui) {
       );
     }
     const target = el("h2", "dialogue-target", round.target_zh);
-    area.append(promptRow, el("p", "dialogue-meaning", round.prompt.zh));
-    if (promptGrammar) {
-      const hints = el("div", "prompt-grammar-hints");
-      promptGrammar(hints, round.prompt.jp, round.answer.text);
-      area.append(hints);
+    area.append(promptRow);
+    if (!hidePrompt) {
+      area.append(el("p", "dialogue-meaning", round.prompt.zh));
+      if (promptGrammar) {
+        const hints = el("div", "prompt-grammar-hints");
+        promptGrammar(hints, round.prompt.jp, round.answer.text);
+        area.append(hints);
+      }
     }
     area.append(target);
     const options = el("div", "dialogue-options");
@@ -75,10 +90,13 @@ export function mountDialogue(root, item, ui) {
           turn += 1;
           selected = undefined;
           checked = false;
+          revealed = !blindListen;
+          if (blindListen) autoListen?.(item.rounds[turn].prompt.jp);
         } else {
           if (!selected) return;
           answers.push(selected);
           checked = true;
+          revealed = true;
           if (selected === round.answer) autoSpeak?.(round.answer.text);
         }
         render();
@@ -124,10 +142,17 @@ export function mountDialogue(root, item, ui) {
   }
 
   render();
+  if (blindListen) autoListen?.(item.rounds[0].prompt.jp);
   return {
     ready: () => turn === item.rounds.length - 1 && Boolean(selected) && !checked,
     hidesCheckButton: () => turn < item.rounds.length - 1,
     canHint: () => !checked,
+    revealPrompt() {
+      if (revealed) return false;
+      revealed = true;
+      render();
+      return true;
+    },
     hint(step) {
       if (checked) return null;
       const round = item.rounds[turn];
@@ -157,6 +182,10 @@ export function mountDialogue(root, item, ui) {
     check() {
       answers.push(selected);
       checked = true;
+      if (!revealed) {
+        revealed = true;
+        render();
+      }
       const finalRound = item.rounds[turn];
       for (const [i, option] of [...root.querySelectorAll("[data-dialogue-choice]")].entries()) {
         option.disabled = true;
