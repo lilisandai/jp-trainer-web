@@ -93,13 +93,65 @@ let cardsLoaded = false;
 let customItems = [];
 let recentHistory = buildRecentHistory();
 let historyRefresh;
+let dailyGoal = 15;
+let dailyGoalTouched = false;
+let dailyGoalWrites = Promise.resolve();
+let bookmarks = [];
+let bookmarksTouched = false;
+let bookmarkWrites = Promise.resolve();
 
 function paintTodayCount() {
   const count = todayReviewCount(recentHistory);
   const badge = $("today-count");
-  if (!badge) return;
-  badge.hidden = count <= 0;
-  badge.textContent = count > 0 ? `今日 ${count} 题` : "";
+  if (badge) {
+    badge.hidden = count <= 0;
+    badge.textContent = count > 0 ? `今日 ${count} 题` : "";
+  }
+  const goalBadge = $("today-goal-badge");
+  if (goalBadge) {
+    goalBadge.hidden = count <= 0;
+    const reached = count >= dailyGoal;
+    goalBadge.dataset.reached = String(reached);
+    goalBadge.textContent = count > 0
+      ? (reached ? `✓ 今日达标（${dailyGoal} 题）` : `目标 ${count}/${dailyGoal}`)
+      : "";
+  }
+}
+
+function isBookmarked(itemId, category) {
+  return bookmarks.some((entry) => entry.id === itemId && entry.category === category);
+}
+
+function paintBookmarkButton() {
+  const btn = $("bookmark-toggle");
+  if (!btn) return;
+  if (!current) {
+    btn.hidden = true;
+    return;
+  }
+  const category = modes[currentMode()].category;
+  const starred = isBookmarked(current.id, category);
+  btn.hidden = false;
+  btn.setAttribute("aria-pressed", String(starred));
+  btn.setAttribute("aria-label", starred ? "取消收藏本题" : "收藏本题");
+  btn.textContent = starred ? "★ 已收藏" : "☆ 收藏";
+}
+
+function saveBookmarks(next) {
+  bookmarks = next.slice(0, 120);
+  bookmarksTouched = true;
+  paintBookmarkButton();
+  bookmarkWrites = bookmarkWrites.then(() => storage.setMeta("bookmarked_items", bookmarks)).catch(() => {});
+}
+
+function toggleCurrentBookmark() {
+  if (!current) return;
+  const category = modes[currentMode()].category;
+  if (isBookmarked(current.id, category)) {
+    saveBookmarks(bookmarks.filter((entry) => !(entry.id === current.id && entry.category === category)));
+  } else {
+    saveBookmarks([{ id: current.id, category, saved_at: new Date().toISOString() }, ...bookmarks]);
+  }
 }
 
 function refreshRecentHistory(signal = timeoutSignal(1500)) {
@@ -617,6 +669,7 @@ function showQuestion() {
   current = entry?.slot ? { ...entry.item, particle_slots: [entry.slot] } : available[session ? 0 : index];
   $("scene").textContent = `${current.level} · ${current.scenario}`;
   $("position").textContent = session ? `${session.cursor + 1} / ${session.queue.length}` : `${index + 1} / ${available.length}`;
+  paintBookmarkButton();
   if (session) {
     $("review-status").textContent = entry.retry
       ? "错题回炉 · 再练一次"
@@ -1193,16 +1246,40 @@ for (const input of orderInputs) {
   });
 }
 
+$("bookmark-toggle").addEventListener("click", toggleCurrentBookmark);
+$("shortcuts-open").addEventListener("click", () => $("shortcuts-dialog").showModal());
+
 document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
   const inEditable = event.target instanceof Element && Boolean(event.target.closest("input, textarea, select, [contenteditable]"));
-  if (!inEditable && !event.altKey && !event.ctrlKey && !event.metaKey && (event.key === "r" || event.key === "R")) {
-    const text = readingText();
-    if (text && speech.hasVoice()) {
-      event.preventDefault();
-      speech.speak(text, event.shiftKey ? 0.72 : 1, { interactive: false });
+  if (!inEditable && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (event.key === "r" || event.key === "R") {
+      const text = readingText();
+      if (text && speech.hasVoice()) {
+        event.preventDefault();
+        speech.speak(text, event.shiftKey ? 0.72 : 1, { interactive: false });
+      }
+      return;
     }
-    return;
+    if (event.key === "h" || event.key === "H") {
+      if (!result && !$("show-hint").hidden && !$("show-hint").disabled) {
+        event.preventDefault();
+        $("show-hint").click();
+      }
+      return;
+    }
+    if (event.key === "b" || event.key === "B") {
+      if (current && !$("bookmark-toggle").hidden && !$("bookmark-toggle").disabled) {
+        event.preventDefault();
+        $("bookmark-toggle").click();
+      }
+      return;
+    }
+    if (event.key === "?") {
+      event.preventDefault();
+      $("shortcuts-dialog").showModal();
+      return;
+    }
   }
   const enter = event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.metaKey;
   if (result) {
@@ -1236,6 +1313,7 @@ for (const control of document.querySelectorAll("[data-close]")) {
 }
 
 $("verb-guide-dialog").addEventListener("close", () => $("verb-guide-open")?.focus({ preventScroll: true }));
+$("particle-guide-dialog").addEventListener("close", () => $("particle-guide-open")?.focus({ preventScroll: true }));
 
 function paintFurigana() {
   document.documentElement.classList.remove("furigana-all", "furigana-hard", "furigana-off");
@@ -1277,8 +1355,23 @@ function loadPreferences({ remount = false } = {}) {
     storage.getMeta("verb_input_mode", { signal }),
     storage.getMeta("verb_rapid_form", { signal }),
     storage.getMeta("verb_rapid_class", { signal }),
-  ]).then(([particle, pFocus, verb, formFocus, classFocus]) => {
+    storage.getMeta("daily_goal", { signal }),
+    storage.getMeta("bookmarked_items", { signal }),
+  ]).then(([particle, pFocus, verb, formFocus, classFocus, goalSaved, bookmarksSaved]) => {
     if (request !== submodePreferenceRequest) return;
+    if (!dailyGoalTouched && goalSaved.status === "fulfilled") {
+      const n = Number(goalSaved.value);
+      if ([10, 15, 20, 30].includes(n)) {
+        dailyGoal = n;
+        paintTodayCount();
+      }
+    }
+    if (!bookmarksTouched && bookmarksSaved.status === "fulfilled" && Array.isArray(bookmarksSaved.value)) {
+      bookmarks = bookmarksSaved.value
+        .filter((entry) => entry && typeof entry.id === "string" && typeof entry.category === "string")
+        .slice(0, 120);
+      paintBookmarkButton();
+    }
     const previousParticle = particleVariant;
     const previousParticleFocus = particleFocus;
     const previousInput = inputMode;
@@ -1768,9 +1861,49 @@ function resolveMistake(review) {
   return { item, prompt, card, entry, catalog };
 }
 
+function resolveBookmark({ id, category }) {
+  return resolveMistake({ item_id: id, category, card_key: "", chosen: "" });
+}
+
 setupStudy({
   storage, el, button, catalog: fullCatalog,
   resolveMistake, canStartMistake: canStartFocusedReview, openGrammar: grammar.open,
+  getDailyGoal: () => dailyGoal,
+  setDailyGoal(value) {
+    if (![10, 15, 20, 30].includes(value)) return;
+    dailyGoal = value;
+    dailyGoalTouched = true;
+    paintTodayCount();
+    dailyGoalWrites = dailyGoalWrites.then(() => storage.setMeta("daily_goal", value)).catch(() => {});
+  },
+  getTodayCount: () => todayReviewCount(recentHistory),
+  getBookmarks: () => bookmarks,
+  removeBookmark(id, category) {
+    saveBookmarks(bookmarks.filter((entry) => !(entry.id === id && entry.category === category)));
+  },
+  resolveBookmark,
+  startBookmark({ entry, catalog }) {
+    if (!entry || !canStartFocusedReview()) return false;
+    if (result) advancePractice();
+    practiceTouched = true;
+    return focusedReview(catalog, [], "收藏夹练习", [entry]);
+  },
+  startBookmarks(list) {
+    if (!list?.length || !canStartFocusedReview()) return false;
+    const merged = new Map();
+    const queue = [];
+    for (const { entry, catalog } of list) {
+      if (!entry) continue;
+      queue.push(entry);
+      for (const [k, v] of catalog) {
+        if (!merged.has(k)) merged.set(k, v);
+      }
+    }
+    if (!queue.length) return false;
+    if (result) advancePractice();
+    practiceTouched = true;
+    return focusedReview(merged, [], "收藏夹重练", queue);
+  },
   startMistake({ entry, catalog }) {
     if (!entry || !canStartFocusedReview()) return false;
     if (result) advancePractice();
@@ -1866,6 +1999,10 @@ function reloadRestoredProgress(count) {
   particleVariantTouched = false;
   particleFocusTouched = false;
   inputModeTouched = false;
+  dailyGoalTouched = false;
+  bookmarksTouched = false;
+  bookmarks = [];
+  dailyGoal = 15;
   touchedRapidPreferences.clear();
   void loadPack(loadPreferences());
 }

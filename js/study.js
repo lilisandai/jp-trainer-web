@@ -203,6 +203,8 @@ export function setupLibrary({ items, lexemes, startPractice, startWordDrill, op
 export function setupStudy({
   storage, el, button, catalog, startFocus, startSingleWeakness, startCustom, onCustom, onRestore,
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar,
+  getDailyGoal, setDailyGoal, getTodayCount,
+  getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -215,12 +217,102 @@ export function setupStudy({
   const mistakeList = $("mistakes-list");
   const mistakeBar = $("mistakes-bar");
   const mistakeRetryAll = $("mistakes-retry-all");
+  const bookmarkSummary = $("bookmarks-summary");
+  const bookmarkList = $("bookmarks-list");
+  const bookmarkBar = $("bookmarks-bar");
+  const bookmarkPracticeAll = $("bookmarks-practice-all");
+  const goalButtons = [...document.querySelectorAll("[data-daily-goal]")];
   let loading = false;
   let busy = false;
   let backup;
   let pendingCustom;
   let focusKeys = [];
   let pendingMistakes = [];
+  let resolvedBookmarks = [];
+
+  function paintDailyGoal(todayOverride) {
+    const goal = getDailyGoal?.() || 15;
+    const count = todayOverride ?? (getTodayCount?.() || 0);
+    const reached = count >= goal;
+    $("daily-goal-text").textContent = reached
+      ? `今日目标：${count} / ${goal} 题 ✓ 已达标`
+      : `今日目标：${count} / ${goal} 题`;
+    const meter = $("daily-goal-meter");
+    meter.max = goal;
+    meter.value = Math.min(count, goal);
+    for (const btn of goalButtons) {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.dailyGoal) === goal));
+    }
+  }
+
+  function renderBookmarks() {
+    const items = getBookmarks?.() || [];
+    resolvedBookmarks = [];
+    const canStart = !busy && canStartMistake();
+    const rows = items.map((saved) => {
+      const resolved = resolveBookmark?.(saved) || {};
+      const { item, prompt, card, entry } = resolved;
+      if (entry) resolvedBookmarks.push(resolved);
+      const row = el("li");
+      row.dataset.itemId = saved.id;
+      row.dataset.category = saved.category;
+      const label = item?.classify ? "动词分类" : item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[saved.category] || saved.category;
+      const scenario = item?.scenario || "已归档的题目";
+      const meta = el("div", "study-mistake-meta");
+      meta.append(el("small", "", [item?.level, label, scenario === label ? "" : scenario].filter(Boolean).join(" · ")));
+      row.append(meta);
+      if (prompt) row.append(el("strong", "", prompt));
+      const actions = el("div", "study-mistake-actions");
+      if (entry) {
+        const go = button("练这题");
+        go.dataset.action = "practice-bookmark";
+        go.disabled = !canStart;
+        go.addEventListener("click", () => {
+          if (startBookmark?.(resolved)) dialog.close();
+        });
+        actions.append(go);
+      }
+      if (card) {
+        const open = button("语法卡");
+        open.dataset.grammarId = card.id;
+        open.setAttribute("aria-haspopup", "dialog");
+        open.addEventListener("click", () => openGrammar(card.id, open));
+        actions.append(open);
+      }
+      const unstar = button("取消收藏", "btn btn-danger-ghost");
+      unstar.dataset.action = "remove-bookmark";
+      unstar.disabled = busy;
+      unstar.addEventListener("click", () => {
+        removeBookmark?.(saved.id, saved.category);
+        renderBookmarks();
+      });
+      actions.append(unstar);
+      row.append(actions);
+      return row;
+    });
+    bookmarkSummary.textContent = items.length ? `已收藏 ${items.length} 题` : "答题时点右上角「☆ 收藏」即可收入这里。";
+    const batchCount = Math.min(resolvedBookmarks.length, 15);
+    bookmarkBar.hidden = batchCount === 0 || !startBookmarks;
+    if (batchCount) {
+      bookmarkPracticeAll.textContent = `重练收藏夹（${batchCount} 题）`;
+      bookmarkPracticeAll.disabled = !canStart;
+    }
+    bookmarkList.replaceChildren(...rows);
+  }
+
+  for (const btn of goalButtons) {
+    btn.addEventListener("click", () => {
+      const value = Number(btn.dataset.dailyGoal);
+      if (!value || value === getDailyGoal?.()) return;
+      setDailyGoal?.(value);
+      paintDailyGoal();
+    });
+  }
+
+  bookmarkPracticeAll.addEventListener("click", () => {
+    if (busy || !resolvedBookmarks.length || !startBookmarks) return;
+    if (startBookmarks(resolvedBookmarks.slice(0, 15))) dialog.close();
+  });
 
   function setBusy(value) {
     busy = value;
@@ -234,10 +326,17 @@ export function setupStudy({
     for (const control of mistakeList.querySelectorAll('[data-action="retry-mistake"]')) {
       control.disabled = !canStart;
     }
+    for (const control of bookmarkList.querySelectorAll('[data-action="practice-bookmark"]')) {
+      control.disabled = !canStart;
+    }
+    for (const control of bookmarkList.querySelectorAll('[data-action="remove-bookmark"]')) {
+      control.disabled = value;
+    }
     for (const control of dialog.querySelectorAll(".study-weak-practice")) {
       control.disabled = !canStart;
     }
     mistakeRetryAll.disabled = !canStart || !pendingMistakes.length;
+    bookmarkPracticeAll.disabled = !canStart || !resolvedBookmarks.length;
     focus.disabled = !canStart || focusKeys.length === 0;
   }
 
@@ -262,6 +361,7 @@ export function setupStudy({
     const days = [];
     const activityDetail = $("study-activity-detail");
     const todayCount = activity.get(stats.today) || 0;
+    paintDailyGoal(todayCount);
     if (activityDetail) {
       activityDetail.textContent = todayCount
         ? `今天（${stats.today.slice(5)}）已作答 ${todayCount} 次 · 点任意日期可看当天统计`
@@ -472,6 +572,8 @@ export function setupStudy({
     if (loading) return;
     loading = true;
     focus.disabled = true;
+    paintDailyGoal();
+    renderBookmarks();
     $("study-status").textContent = "正在读取学习记录…";
     mistakeSummary.textContent = "正在读取错题…";
     mistakeList.replaceChildren();

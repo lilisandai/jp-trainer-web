@@ -98,7 +98,10 @@
           <span class="scene-name" id="scene"></span>
           <span class="register-label" id="register-label"></span>
         </div>
-        <span class="question-position" id="position" aria-label="题目进度"></span>
+        <div class="question-head-right">
+          <button class="btn bookmark-btn" id="bookmark-toggle" type="button" aria-pressed="false" aria-label="收藏本题" title="收藏本题 (B)">☆ 收藏</button>
+          <span class="question-position" id="position" aria-label="题目进度"></span>
+        </div>
       </div>
       <div id="prompt" class="prompt">
         <div class="speech-row" id="dialogue-row">
@@ -132,11 +135,13 @@
       <div class="footer-left">
         <span id="practice-count"></span>
         <span id="today-count" class="today-count" hidden></span>
+        <span id="today-goal-badge" class="today-goal-badge" hidden></span>
       </div>
       <div class="footer-right">
         <span id="local-status"></span>
         <span id="offline-ready" hidden>离线就绪</span>
         <span id="sw-check-status" role="status"></span>
+        <button class="btn footer-shortcuts" id="shortcuts-open" type="button" aria-haspopup="dialog" title="查看键盘快捷键 (?)">快捷键</button>
         <button class="btn footer-update" id="sw-check" type="button" hidden>检查更新</button>
         <button class="btn footer-update" id="sw-update" type="button" hidden>发现新版本，点此更新</button>
         <button class="btn footer-shutdown" id="shutdown-server" type="button" hidden>关闭服务</button>
@@ -334,6 +339,18 @@
     <section class="study-section" aria-labelledby="progress-title">
       <h3 id="progress-title">掌握进度</h3>
       <p id="study-streak"></p>
+      <div class="daily-goal" id="daily-goal-box">
+        <div class="study-line">
+          <span id="daily-goal-text">今日目标：0 / 15 题</span>
+          <div class="pills daily-goal-pills" role="group" aria-label="每日目标题数">
+            <button class="btn" type="button" data-daily-goal="10" aria-pressed="false">10 题</button>
+            <button class="btn" type="button" data-daily-goal="15" aria-pressed="true">15 题</button>
+            <button class="btn" type="button" data-daily-goal="20" aria-pressed="false">20 题</button>
+            <button class="btn" type="button" data-daily-goal="30" aria-pressed="false">30 题</button>
+          </div>
+        </div>
+        <meter id="daily-goal-meter" max="15" value="0" aria-label="今日学习目标进度"></meter>
+      </div>
       <div id="study-progress" class="study-progress"></div>
       <ol id="study-activity" class="study-activity" aria-label="最近 14 天练习记录"></ol>
       <p id="study-activity-detail" class="study-activity-detail" role="status"></p>
@@ -357,6 +374,16 @@
         <button class="btn btn-primary" id="mistakes-retry-all" type="button">集中订正待错题</button>
       </div>
       <ol id="mistakes-list" class="study-mistakes-list"></ol>
+    </details>
+    <details class="study-section" id="bookmarks-section">
+      <summary>
+        <strong>我的收藏夹</strong>
+        <span id="bookmarks-summary" class="study-mistakes-summary" role="status"></span>
+      </summary>
+      <div id="bookmarks-bar" class="study-line study-mistakes-bar" hidden>
+        <button class="btn btn-primary" id="bookmarks-practice-all" type="button">重练收藏夹</button>
+      </div>
+      <ol id="bookmarks-list" class="study-mistakes-list"></ol>
     </details>
     <section class="study-section" aria-labelledby="custom-title">
       <h3 id="custom-title">自建句库</h3>
@@ -442,6 +469,24 @@
     </div>
     <p id="cloud-pair-status" role="status"></p>
     <div id="cloud-pair-code" class="qr-frame"></div>
+  </dialog>
+
+  <dialog class="dialog-surface" id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <div class="dialog-header">
+      <h2 id="shortcuts-title">桌面键盘快捷键</h2>
+      <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
+    </div>
+    <table class="verb-guide-table shortcuts-table">
+      <tbody>
+        <tr><th scope="row"><kbd>1</kbd>–<kbd>9</kbd></th><td>依次点放语块 / 选择助词、活用或对话选项</td></tr>
+        <tr><th scope="row"><kbd>Backspace</kbd></th><td>语块拼装中撤回刚放入的上一块</td></tr>
+        <tr><th scope="row"><kbd>Enter</kbd></th><td>提交答案，交卷后再按进入下一题</td></tr>
+        <tr><th scope="row"><kbd>H</kbd></th><td>展开一步不剧透的「思路提示」</td></tr>
+        <tr><th scope="row"><kbd>B</kbd></th><td>收藏或取消收藏当前题目</td></tr>
+        <tr><th scope="row"><kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd></th><td>常速 / 慢速朗读当前日语句</td></tr>
+        <tr><th scope="row"><kbd>?</kbd></th><td>打开或查看本快捷键说明</td></tr>
+      </tbody>
+    </table>
   </dialog>
 
   <script>
