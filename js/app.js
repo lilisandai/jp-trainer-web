@@ -1869,11 +1869,13 @@ async function loadPack(preferencesReady) {
     const byLevel = (items) => interleavePacks(levels.map((level) => items.filter((item) => item.level === level)));
     const isSceneDialogue = (item) => item.id.startsWith("dialogue_scene_");
     const isV5Dialogue = (item) => item.id.startsWith("dialogue_v5_");
+    const isV22Dialogue = (item) => item.id.startsWith("dialogue_v22_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
+      ...byLevel(dialogues.filter(isV22Dialogue)),
     ];
     pack = {
       items: allBuiltInItems,
