@@ -43,6 +43,7 @@
       <button class="btn" id="library-open" type="button" aria-haspopup="dialog" disabled>内置题库</button>
       <button class="btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled>语法卡</button>
       <button class="btn" id="random-grammar" type="button" disabled>随机语法</button>
+      <button class="btn" id="register-drill" type="button" disabled>语体互译</button>
       <button class="btn" id="install-app" type="button" hidden>安装到桌面</button>
       <button class="btn" id="cloud-indicator" type="button" hidden>本机已存</button>
       <p id="review-status" role="status"></p>
@@ -325,6 +326,12 @@
             <option value="connection">条件与接续</option>
             <option value="verb_form">动词活用与语态</option>
             <option value="pattern">高频句型与推量</option>
+          </select>
+          <select id="grammar-practice-mode" aria-label="专项题型">
+            <option value="">全部题型</option>
+            <option value="assembly">只练语块</option>
+            <option value="particles">只练助词</option>
+            <option value="conjugation">只练活用</option>
           </select>
         </div>
       </div>

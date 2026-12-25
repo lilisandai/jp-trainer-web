@@ -242,6 +242,8 @@ function updateNavigation() {
   $("grammar-open").disabled = !pack?.grammarLinks?.length || loadingTrack || failedTrack;
   $("random-grammar").hidden = Boolean(session);
   $("random-grammar").disabled = !pack?.grammarLinks?.length || busy || loadingTrack || failedTrack;
+  $("register-drill").hidden = Boolean(session);
+  $("register-drill").disabled = !pack?.practiceItems?.length || busy || loadingTrack || failedTrack;
   $("session-again").disabled = busy;
   $("session-retry-wrong").disabled = busy;
   $("session-return").disabled = busy;
@@ -663,7 +665,7 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
-  $("session-again").hidden = Boolean(available.length || !session?.randomGrammar);
+  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap));
   const completedSession = Boolean(session && !available.length);
   const wrongCount = completedSession ? (session.stats?.wrongEntries.length || 0) : 0;
   $("session-retry-wrong").hidden = !wrongCount;
@@ -686,10 +688,10 @@ function showQuestion() {
   if (!available.length) {
     current = null;
     $("load-message").textContent = session
-      ? (session.randomGrammar ? "本轮练习完成。" : "本轮复习完成。")
+      ? ((session.randomGrammar || session.registerSwap) ? "本轮练习完成。" : "本轮复习完成。")
       : emptyPracticeMessage(scope.levels);
     if (session) {
-      const unit = session.randomGrammar ? "道题" : session.label === "语法专项" ? "道专项题" : "个考点";
+      const unit = (session.randomGrammar || session.registerSwap) ? "道题" : session.label === "语法专项" ? "道专项题" : "个考点";
       $("review-status").textContent = `已完成 ${session.initialCount} ${unit}`;
     }
     $("retry-load").hidden = true;
@@ -712,7 +714,8 @@ function showQuestion() {
   registerLabel.hidden = classify || rapid;
   registerLabel.dataset.register = current.register;
   registerLabel.textContent = current.register === "formal" ? "正式" : "日常";
-  const hideDialogue = classify || rapid || current.custom || !current.dialogue_prompt?.jp;
+  const registerSwapPair = session?.registerSwap && current.pair_id ? pack.byId.get(current.pair_id) : null;
+  const hideDialogue = !registerSwapPair && (classify || rapid || current.custom || !current.dialogue_prompt?.jp);
   $("prompt").hidden = activeMode === "dialogue";
   $("dialogue-row").hidden = hideDialogue;
   $("dialogue").hidden = hideDialogue;
@@ -720,18 +723,30 @@ function showQuestion() {
   $("prompt-speak-slow").hidden = hideDialogue;
   $("dialogue-meaning").hidden = hideDialogue;
   if (activeMode !== "dialogue") {
-    const prompt = current.dialogue_prompt;
-    $("dialogue").replaceChildren(...(prompt ? [japanese({ text: prompt.jp, parts: prompt.parts })] : []));
-    $("dialogue-meaning").textContent = prompt?.zh || "";
-    const grammarItem = pack.byId.get(current.id) || current;
-    const mainCards = hideDialogue ? [] : relatedGrammar(pack.grammarLinks, grammarItem, modes[activeMode].category,
-      { limit: Infinity });
-    renderPromptGrammar($("prompt-grammar-hints"), hideDialogue ? "" : prompt.jp, current.target_jp, mainCards);
-    promptRevealed = !blindListen || hideDialogue;
-    applyPromptBlindState(!hideDialogue);
-    if (!hideDialogue && blindListen) autoListen(prompt.jp);
-    $("target").textContent = classify ? "判断这个动词属于哪一类"
-      : rapid ? `请变成「${current.verb_slot.display_hint}」` : current.target_zh;
+    if (registerSwapPair) {
+      $("dialogue").replaceChildren(...registerSwapPair.blocks.map((block) => japanese(block)));
+      const fromLabel = registerSwapPair.register === "formal" ? "正式敬体" : "日常简体";
+      const toLabel = current.register === "formal" ? "正式敬体" : "日常简体";
+      $("dialogue-meaning").textContent = `参考句（${fromLabel}）：${registerSwapPair.target_zh}`;
+      renderPromptGrammar($("prompt-grammar-hints"), "", current.target_jp, []);
+      promptRevealed = !blindListen;
+      applyPromptBlindState(true);
+      if (blindListen) autoListen(registerSwapPair.target_jp);
+      $("target").textContent = `把上面的「${fromLabel}」改写成「${toLabel}」`;
+    } else {
+      const prompt = current.dialogue_prompt;
+      $("dialogue").replaceChildren(...(prompt ? [japanese({ text: prompt.jp, parts: prompt.parts })] : []));
+      $("dialogue-meaning").textContent = prompt?.zh || "";
+      const grammarItem = pack.byId.get(current.id) || current;
+      const mainCards = hideDialogue ? [] : relatedGrammar(pack.grammarLinks, grammarItem, modes[activeMode].category,
+        { limit: Infinity });
+      renderPromptGrammar($("prompt-grammar-hints"), hideDialogue ? "" : prompt.jp, current.target_jp, mainCards);
+      promptRevealed = !blindListen || hideDialogue;
+      applyPromptBlindState(!hideDialogue);
+      if (!hideDialogue && blindListen) autoListen(prompt.jp);
+      $("target").textContent = classify ? "判断这个动词属于哪一类"
+        : rapid ? `请变成「${current.verb_slot.display_hint}」` : current.target_zh;
+    }
   } else {
     $("prompt-reveal").hidden = true;
   }
@@ -904,10 +919,16 @@ function renderFeedback(answer, { isRedo = false } = {}) {
       }
     });
     actions.append(toggle);
+    if (session?.registerSwap) {
+      pairPanel = buildPairComparison(pair);
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.textContent = `收起${otherLabel}对照`;
+    }
   }
   const category = modes[currentMode()].category;
   const grammarItem = pack.byId.get(current.id) || current;
   if (actions.children.length) feedback.append(actions);
+  if (pairPanel) feedback.append(pairPanel);
   const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
   const main = el("div", "feedback-main-grammar");
   renderGrammarCards(main, "本题语法：", mainCards, "btn grammar-main-chip");
@@ -1117,7 +1138,7 @@ $("next-question").addEventListener("click", async () => {
     await waitForRecentHistory();
     if (answer !== result || session) return;
   }
-  if (session?.randomGrammar) session.cursor += 1;
+  if (session?.randomGrammar || session?.registerSwap) session.cursor += 1;
   else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
   showQuestion();
@@ -1129,7 +1150,7 @@ $("next-question").addEventListener("click", async () => {
     }
     form.scrollIntoView({ block: "nearest" });
   } else if (session) {
-    (session.randomGrammar ? $("session-again") : $("leave-review")).focus();
+    ((session.randomGrammar || session.registerSwap) ? $("session-again") : $("leave-review")).focus();
   }
 });
 
@@ -1149,7 +1170,7 @@ function focusedReview(catalog, keys, label, preparedQueue) {
   return true;
 }
 
-async function startRandomGrammar(links, count, label, register = selectedScope().register, repeat = false) {
+async function startRandomGrammar(links, count, label, register = selectedScope().register, repeat = false, modeFilter = "") {
   if (repeat ? (!session?.randomGrammar || reviewEntry() || startingReview) : !canStartFocusedReview()) return false;
   const currentPack = pack;
   const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
@@ -1160,14 +1181,71 @@ async function startRandomGrammar(links, count, label, register = selectedScope(
     if (historyRefresh) await waitForRecentHistory();
     if (pack !== currentPack) return false;
     cards = progress;
-    const queue = randomGrammarQueue(links, cards, { count, register, recentItemIds, history: recentHistory });
+    const queue = randomGrammarQueue(links, cards, { count, register, recentItemIds, history: recentHistory, modeFilter });
     if (!queue.length) {
       $("review-status").textContent = "这组语法暂时没有可练的题。";
       return false;
     }
     if (!repeat && result) advancePractice();
     practiceTouched = true;
-    showReview({ queue, randomGrammar: { links, count, label, register } }, null, label);
+    showReview({ queue, randomGrammar: { links, count, label, register, modeFilter } }, null, label);
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+async function startRegisterSwap(levels, register, repeat = false) {
+  if (repeat ? (!session?.registerSwap || reviewEntry() || startingReview) : !canStartFocusedReview()) return false;
+  if (!levels.size) {
+    $("review-status").textContent = "请先选一个级别。";
+    return false;
+  }
+  const currentPack = pack;
+  const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+  startingReview = true;
+  updateNavigation();
+  try {
+    if (historyRefresh) await waitForRecentHistory();
+    if (pack !== currentPack) return false;
+    const now = Date.now();
+    const candidates = pack.practiceItems.filter((item) => levels.has(item.level)
+      && (register === "all" || item.register === register)
+      && item.pair_id && pack.byId.has(item.pair_id));
+    if (!candidates.length) {
+      $("review-status").textContent = "当前筛选下暂无可互译的语体配对。";
+      return false;
+    }
+    const balanced = balanceByGrammar(candidates, { shuffle });
+    const scored = balanced.map((item, pos) => ({
+      item, pos, recent: recentItemIds.has(item.id),
+      ...itemFreshness(recentHistory, item.id, "block", { now }),
+    }));
+    scored.sort((a, b) => Number(a.recent) - Number(b.recent) || a.tier - b.tier || a.pos - b.pos);
+    const chosen = [];
+    const seenPairs = new Set();
+    let wantRegister = register === "all" ? "casual" : register;
+    while (chosen.length < 8) {
+      const pick = scored.find(({ item }) => !seenPairs.has(item.id) && !seenPairs.has(item.pair_id)
+        && item.register === wantRegister)
+        || scored.find(({ item }) => !seenPairs.has(item.id) && !seenPairs.has(item.pair_id));
+      if (!pick) break;
+      chosen.push(pick.item);
+      seenPairs.add(pick.item.id);
+      seenPairs.add(pick.item.pair_id);
+      if (register === "all") wantRegister = wantRegister === "casual" ? "formal" : "casual";
+    }
+    const catalog = makeCatalog(chosen, [], levels, "all", { lexemes: pack.lexemes });
+    const queue = chosen.map((item) => {
+      const tag = practiceTag(item, "block");
+      const key = cardKey(item.level, "block", tag);
+      return catalog.get(key)?.find((entry) => entry.item.id === item.id);
+    }).filter(Boolean);
+    if (!queue.length) return false;
+    if (!repeat && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue, registerSwap: { levels: new Set(levels), register } }, catalog, "敬体↔简体互译");
     return true;
   } finally {
     startingReview = false;
@@ -1185,10 +1263,19 @@ $("random-grammar").addEventListener("click", async () => {
   if (await startRandomGrammar(links, 10, "随机语法", register)) $("leave-review").focus({ preventScroll: true });
 });
 
+$("register-drill").addEventListener("click", async () => {
+  const { levels, register } = selectedScope();
+  if (await startRegisterSwap(levels, register)) $("leave-review").focus({ preventScroll: true });
+});
+
 $("session-again").addEventListener("click", async () => {
-  if (!session?.randomGrammar) return;
-  const { links, count, label, register } = session.randomGrammar;
-  if (await startRandomGrammar(links, count, label, register, true)) $("leave-review").focus({ preventScroll: true });
+  if (session?.randomGrammar) {
+    const { links, count, label, register, modeFilter } = session.randomGrammar;
+    if (await startRandomGrammar(links, count, label, register, true, modeFilter || "")) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.registerSwap) {
+    const { levels, register } = session.registerSwap;
+    if (await startRegisterSwap(levels, register, true)) $("leave-review").focus({ preventScroll: true });
+  }
 });
 
 $("session-retry-wrong").addEventListener("click", () => {
@@ -1494,6 +1581,9 @@ function readingText() {
   if (current.rapid || current.classify) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
   }
+  if (session?.registerSwap && current.pair_id) {
+    return pack.byId.get(current.pair_id)?.target_jp || "";
+  }
   return current.dialogue_prompt.jp;
 }
 
@@ -1511,7 +1601,9 @@ const speech = setupSpeech({
 });
 
 $("prompt-speak").addEventListener("click", (event) => {
-  const text = current?.dialogue_prompt?.jp;
+  const text = session?.registerSwap && current?.pair_id
+    ? pack.byId.get(current.pair_id)?.target_jp
+    : current?.dialogue_prompt?.jp;
   if (!text) return;
   if (!speech.speak(text, 1, { sourceButton: event.currentTarget })) {
     speech.refresh();
@@ -1520,7 +1612,9 @@ $("prompt-speak").addEventListener("click", (event) => {
 });
 
 $("prompt-speak-slow").addEventListener("click", (event) => {
-  const text = current?.dialogue_prompt?.jp;
+  const text = session?.registerSwap && current?.pair_id
+    ? pack.byId.get(current.pair_id)?.target_jp
+    : current?.dialogue_prompt?.jp;
   if (!text) return;
   if (!speech.speak(text, 0.72, { sourceButton: event.currentTarget })) {
     speech.refresh();
@@ -1930,7 +2024,7 @@ const grammar = setupGrammar({
   getProgress: readGrammarProgress,
   canStart: canStartFocusedReview,
   startRandom: startRandomGrammar,
-  async startPractice({ catalog }, progress) {
+  async startPractice({ catalog }, progress, modeFilter = "") {
     if (!canStartFocusedReview()) return false;
     if (historyRefresh) {
       const currentPack = pack;
@@ -1942,7 +2036,7 @@ const grammar = setupGrammar({
       if (pack !== currentPack || !$("grammar-dialog").open || !canStartFocusedReview()) return false;
     }
     if (progress) cards = progress;
-    const queue = grammarQueue(catalog, cards, { history: recentHistory });
+    const queue = grammarQueue(catalog, cards, { history: recentHistory, modeFilter });
     if (!queue.length) return false;
     if (result) advancePractice();
     practiceTouched = true;

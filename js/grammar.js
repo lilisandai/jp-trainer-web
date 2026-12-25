@@ -139,7 +139,7 @@ function grammarFreshness(history, { item, category }, now) {
 }
 
 export function randomGrammarQueue(links, progress, {
-  count = 10, register = "all", recentItemIds = new Set(), history = null, now = Date.now(),
+  count = 10, register = "all", recentItemIds = new Set(), history = null, now = Date.now(), modeFilter = "",
 } = {}) {
   const buckets = links.map(({ card, mastery, catalog }) => {
     const status = grammarStatus(mastery, progress, now);
@@ -147,10 +147,12 @@ export function randomGrammarQueue(links, progress, {
       const review = progress.get(key) || progress.get(fallback);
       return review && Date.parse(review.due_at) <= now;
     });
+    const allEntries = [...catalog.values()].flat();
+    const scopedEntries = modeFilter ? allEntries.filter((entry) => entry.mode === modeFilter) : allEntries;
     return {
       id: card.id,
       priority: grammarPriority.indexOf(due ? "已到期" : status),
-      entries: [...catalog.values()].flat().map((entry) => ({
+      entries: scopedEntries.map((entry) => ({
         entry, ...grammarFreshness(history, entry, now),
       })),
       used: 0,
@@ -195,8 +197,11 @@ export function randomGrammarQueue(links, progress, {
   return queue;
 }
 
-export function grammarQueue(catalog, progress, { history = null, now = Date.now(), random = Math.random } = {}) {
-  const candidates = [...catalog.values()].flat().map((entry) => ({
+export function grammarQueue(catalog, progress, { history = null, now = Date.now(), random = Math.random, modeFilter = "" } = {}) {
+  const all = [...catalog.values()].flat();
+  const filtered = modeFilter ? all.filter((entry) => entry.mode === modeFilter) : all;
+  const source = filtered.length ? filtered : all;
+  const candidates = source.map((entry) => ({
     entry, ...grammarFreshness(history, entry, now), tie: random(),
   }));
   const usedItems = new Set();
@@ -247,6 +252,7 @@ export function setupGrammar({
   const level = $("grammar-level");
   const category = $("grammar-category");
   const status = $("grammar-status");
+  const practiceMode = $("grammar-practice-mode");
   const prev = $("grammar-prev");
   const next = $("grammar-next");
   const error = $("grammar-progress-error");
@@ -259,7 +265,7 @@ export function setupGrammar({
   const history = [];
 
   async function launchRandom(entries, count, label) {
-    if (!await startRandom(entries, count, label)) return;
+    if (!await startRandom(entries, count, label, undefined, false, practiceMode?.value || "")) return;
     dialog.close();
     $("leave-review").focus({ preventScroll: true });
   }
@@ -383,7 +389,7 @@ export function setupGrammar({
     const practice = button("立刻练这条语法", "btn btn-primary grammar-start");
     practice.disabled = !canStart() || !entry.catalog.size;
     practice.addEventListener("click", async () => {
-      if (!await startPractice(entry, progress)) return;
+      if (!await startPractice(entry, progress, practiceMode?.value || "")) return;
       dialog.close();
       $("leave-review").focus({ preventScroll: true });
     });
