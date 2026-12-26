@@ -82,8 +82,26 @@
 .review-strip {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.review-primary, .review-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-tool-btn {
+  background: var(--bg-slot);
+  color: var(--ink-secondary);
+  border-color: var(--border);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.review-tool-btn:hover:not(:disabled) {
+  background: var(--bg-card);
+  color: var(--ink);
 }
 .review-strip p { margin: 0; color: var(--ink-secondary); font-size: 0.86rem; }
 .review-strip .btn { flex-shrink: 0; }
@@ -1245,6 +1263,20 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+.shadow-record-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.shadow-record-bar .btn { flex: 1 1 108px; font-size: 0.88rem; }
+#shadow-record[aria-pressed="true"] {
+  border-color: var(--wrong);
+  background: var(--wrong-soft);
+  color: var(--wrong);
+}
 
 .scaffold-banner {
   display: flex;
@@ -1450,32 +1482,127 @@
   color: var(--ink-secondary);
 }
 
+.feedback-pitch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+.pitch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-slot);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink);
+  vertical-align: middle;
+}
+.pitch-badge-compact {
+  padding: 1px 7px;
+  font-size: 0.78rem;
+}
+.pitch-track {
+  display: inline-flex;
+  align-items: baseline;
+  letter-spacing: 0.02em;
+}
+.pitch-mora {
+  position: relative;
+  display: inline-block;
+  padding: 2px 1px 0;
+  line-height: 1.3;
+}
+.pitch-mora[data-pitch="H"] {
+  border-top: 2px solid var(--accent);
+}
+.pitch-mora[data-drop="1"] {
+  border-right: 2px solid var(--accent);
+  padding-right: 3px;
+  margin-right: 1px;
+}
+.pitch-num {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.86em;
+}
+.pitch-type {
+  color: var(--ink-muted);
+  font-size: 0.78em;
+}
+
 @media (max-width: 570px) {
   .mode-picker {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
+    padding: 4px;
   }
   .mode-picker .mode-button {
     flex: 1 1 30%;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
   }
   .shell { width: calc(100% - 24px); }
-  .masthead { min-height: 58px; gap: 6px; }
+  .masthead { min-height: 52px; gap: 6px; }
   .brand { gap: 6px; font-size: 0.96rem; }
   .brand-mark { width: 28px; height: 30px; font-size: 0.94rem; }
   .utilities { gap: 5px; }
   .utilities .tool-button { padding-inline: 7px; font-size: 0.8rem; gap: 3px; }
-  .workspace { padding-top: 12px; }
-  .review-strip { gap: 6px 8px; margin-bottom: 10px; }
-  .review-strip .btn { padding-inline: 11px; font-size: 0.86rem; }
+  .workspace { padding-top: 6px; }
+  .review-strip { gap: 5px; margin-bottom: 6px; }
+  .review-primary {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .review-primary .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+  .review-tools {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .review-tools::-webkit-scrollbar { display: none; }
+  .review-tools .btn {
+    flex: 0 0 auto;
+    padding-inline: 11px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
   #review-status {
     order: 1;
     flex: 0 0 100%;
-    min-block-size: 1.6em;
+    margin: 0;
+    font-size: 0.82rem;
+    min-block-size: 1.65em;
   }
-  .filters { gap: 6px 10px; margin-block: 8px 10px; }
-  .filter-group legend { float: none; line-height: 1.4; margin: 0 0 3px; font-size: 0.8rem; }
+  .filters { gap: 6px 10px; margin-block: 6px 8px; }
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-group legend {
+    float: left;
+    line-height: 44px;
+    margin: 0 4px 0 0;
+    font-size: 0.78rem;
+  }
   .pill span { padding-inline: 8px; }
   .submodes { margin-bottom: 10px; gap: 6px; }
   .question, .empty-panel, .dialog-surface { padding: var(--space-3); }

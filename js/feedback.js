@@ -1,0 +1,230 @@
+/**
+ * Post-answer feedback, dual-register comparison, golden-5s diagnostics,
+ * and end-of-session diagnostic summary renderer.
+ */
+
+import { buildWrongDiagnostic } from "./diagnostics.js";
+import { detectSurfaceGrammar, relatedGrammar } from "./grammar.js";
+
+export function buildPairComparison(pair, { el, japanese, makeSpeakButton }) {
+  const box = el("div", "pair-compare");
+  const isFormal = pair.register === "formal";
+  const label = el("span", "register-label", isFormal ? "正式" : "日常");
+  label.dataset.register = pair.register;
+  const header = el("div", "pair-compare-head");
+  header.append(label, el("small", "", isFormal ? "敬体 / 正式场合" : "简体 / 朋友日常"));
+  box.append(header);
+
+  if (pair.rounds) {
+    const answerText = pair.rounds.map((r) => r.answer.text).join(" ");
+    const row = el("div", "speech-row");
+    const sentence = el("p", "jp-text pair-sentence");
+    sentence.lang = "ja";
+    pair.rounds.forEach((round, i) => {
+      if (i) sentence.append(" ／ ");
+      sentence.append(japanese(round.answer));
+    });
+    row.append(sentence, makeSpeakButton(() => answerText, "朗读对应语体"));
+    box.append(row);
+  } else {
+    const answerText = pair.target_jp || pair.blocks.map((b) => b.text).join("");
+    const row = el("div", "speech-row");
+    const sentence = el("p", "jp-text pair-sentence");
+    sentence.lang = "ja";
+    for (const block of pair.blocks) sentence.append(japanese(block));
+    row.append(sentence, makeSpeakButton(() => answerText, "朗读对应语体"));
+    box.append(row);
+  }
+  return box;
+}
+
+export function renderSessionSummaryPanel(box, activeSession, { el, button, openGrammar }) {
+  box.replaceChildren();
+  const stats = activeSession?.stats;
+  if (!stats || !stats.firstAttempts) {
+    box.hidden = true;
+    return;
+  }
+  const pct = Math.round((stats.firstCorrect / stats.firstAttempts) * 100);
+  const scoreRow = el("div", "summary-score");
+  const meter = el("meter");
+  meter.max = stats.firstAttempts;
+  meter.value = stats.firstCorrect;
+  meter.setAttribute("aria-label", "本轮首答正确率");
+  scoreRow.append(
+    el("strong", "", activeSession.mockExam
+      ? `综合得分 ${pct}%（${stats.firstCorrect} / ${stats.firstAttempts}）`
+      : `首答正确 ${stats.firstCorrect} / ${stats.firstAttempts} 题（${pct}%）`),
+    meter,
+  );
+  box.append(scoreRow);
+  if (activeSession.mockExam && stats.byCategory) {
+    const verdict = pct >= 85
+      ? "稳步过关！该阶段核心语感已扎实，可以放心进入下一阶段。"
+      : pct >= 65
+        ? "基本过关！建议一键订正下方错题，再刷一组易混辨析巩固。"
+        : "发现几处关键短板，建议先订正本卷错题，再回「学习路径」逐阶打牢。";
+    box.append(el("p", "exam-verdict", verdict));
+    const names = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
+    const breakdown = el("div", "exam-breakdown");
+    for (const [cat, label] of Object.entries(names)) {
+      const c = stats.byCategory[cat];
+      if (!c?.total) continue;
+      const chip = el("span", "exam-cat-chip", `${label} ${c.ok}/${c.total}`);
+      chip.dataset.ok = String(c.ok === c.total);
+      breakdown.append(chip);
+    }
+    box.append(breakdown);
+  }
+  if (stats.wrongEntries.length) {
+    box.append(el("p", "summary-wrong-title", `本轮需要巩固（${stats.wrongEntries.length} 项）`));
+    const list = el("ul", "summary-mistakes");
+    for (const wrong of stats.wrongEntries.slice(0, 6)) {
+      const li = el("li");
+      const info = el("div", "summary-mistake-info");
+      info.append(el("small", "", wrong.scenario), el("span", "", wrong.prompt));
+      li.append(info);
+      if (wrong.card) {
+        const open = button(wrong.card.title, "btn grammar-chip");
+        open.lang = "ja";
+        open.dataset.grammarId = wrong.card.id;
+        open.setAttribute("aria-haspopup", "dialog");
+        open.addEventListener("click", () => openGrammar(wrong.card.id, open));
+        li.append(open);
+      }
+      list.append(li);
+    }
+    box.append(list);
+  } else {
+    box.append(el("p", "summary-perfect", "本轮全部一次答对，节奏很稳！"));
+  }
+  box.hidden = false;
+}
+
+export function renderFeedbackPanel(feedback, answer, {
+  isRedo = false,
+  current,
+  category,
+  pack,
+  session,
+  el,
+  button,
+  japanese,
+  makeSpeakButton,
+  autoSpeak,
+  speech,
+  renderGrammarCards,
+  onRedo,
+  onOpenDetails,
+  onOpenTts,
+  extraBadges,
+}) {
+  feedback.dataset.correct = String(answer.correct);
+  const titleText = isRedo
+    ? (answer.correct ? "订正通过！" : "再试一次")
+    : (answer.correct ? "答对了" : "再看一眼");
+  const title = el("h2", "", titleText);
+  const answerText = answer.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
+  const sentenceRow = el("div", "speech-row");
+  const sentence = el("p", "jp-text feedback-sentence");
+  sentence.lang = "ja";
+  for (const block of answer.answer) sentence.append(japanese(block));
+  const speakNormal = makeSpeakButton(() => answerText, "常速朗读答案", 1);
+  const speakSlow = makeSpeakButton(() => answerText, "慢速朗读答案", 0.72);
+  sentenceRow.append(sentence, speakNormal, speakSlow);
+
+  feedback.replaceChildren(title, sentenceRow);
+  if (extraBadges) feedback.append(extraBadges);
+  if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
+
+  const actions = el("div", "feedback-actions");
+  if (!answer.correct) {
+    const redo = button("趁热重做一遍");
+    redo.dataset.action = "redo-current";
+    redo.addEventListener("click", () => onRedo());
+    actions.append(redo);
+  }
+  if (answer.details) {
+    const open = button(answer.detailTitle);
+    open.dataset.action = "details";
+    open.setAttribute("aria-haspopup", "dialog");
+    open.addEventListener("click", () => onOpenDetails(answer.detailTitle, answer.details));
+    actions.append(open);
+  }
+  if (answer.dialogueLines?.length) {
+    const playAll = button("听完整对话");
+    playAll.dataset.action = "speak-dialogue";
+    playAll.addEventListener("click", () => {
+      if (!speech.speakSequence(answer.dialogueLines, 1, { sourceButton: playAll })) {
+        speech.refresh();
+        onOpenTts();
+      }
+    });
+    const playAllSlow = button("慢速听完整对话");
+    playAllSlow.dataset.action = "speak-dialogue-slow";
+    playAllSlow.addEventListener("click", () => {
+      if (!speech.speakSequence(answer.dialogueLines, 0.72, { sourceButton: playAllSlow })) {
+        speech.refresh();
+        onOpenTts();
+      }
+    });
+    actions.append(playAll, playAllSlow);
+  }
+  if (current.classify) {
+    if (actions.children.length) feedback.append(actions);
+    feedback.hidden = false;
+    if (answer.correct) autoSpeak(answerText);
+    return;
+  }
+
+  const pair = current?.pair_id ? pack?.byId.get(current.pair_id) : null;
+  let pairPanel = null;
+  if (pair) {
+    const otherLabel = pair.register === "formal" ? "正式体" : "日常体";
+    const toggle = button(`看${otherLabel}怎么说`);
+    toggle.dataset.action = "pair-compare";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => {
+      if (!pairPanel) {
+        pairPanel = buildPairComparison(pair, { el, japanese, makeSpeakButton });
+        feedback.append(pairPanel);
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.textContent = `收起${otherLabel}对照`;
+      } else {
+        pairPanel.hidden = !pairPanel.hidden;
+        const openNow = !pairPanel.hidden;
+        toggle.setAttribute("aria-expanded", String(openNow));
+        toggle.textContent = openNow ? `收起${otherLabel}对照` : `看${otherLabel}怎么说`;
+      }
+    });
+    actions.append(toggle);
+    if (session?.registerSwap) {
+      pairPanel = buildPairComparison(pair, { el, japanese, makeSpeakButton });
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.textContent = `收起${otherLabel}对照`;
+    }
+  }
+  const grammarItem = pack.byId.get(current.id) || current;
+  const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
+  if (!answer.correct) {
+    const diagnostic = buildWrongDiagnostic({
+      el, mainCards, item: current, answer, speakButton: makeSpeakButton,
+    });
+    if (diagnostic) feedback.append(diagnostic);
+  }
+  if (actions.children.length) feedback.append(actions);
+  if (pairPanel) feedback.append(pairPanel);
+  const main = el("div", "feedback-main-grammar");
+  renderGrammarCards(main, "本题语法：", mainCards, "btn grammar-main-chip");
+  const sentences = current.rounds
+    ? current.rounds.flatMap((round) => [round.prompt.jp, round.answer.text])
+    : [current.dialogue_prompt?.jp, current.target_jp || answerText];
+  const extra = el("div", "feedback-extra-grammar");
+  const extraCards = detectSurfaceGrammar(pack.grammarLinks, sentences.filter(Boolean).join("\n"),
+    { excludeIds: mainCards.map(({ id }) => id) });
+  renderGrammarCards(extra, "句中还出现：", extraCards, "btn grammar-chip");
+  feedback.append(main, extra);
+  feedback.hidden = false;
+
+  if (answer.correct) autoSpeak(answerText);
+}

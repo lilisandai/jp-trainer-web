@@ -37,17 +37,21 @@
 
   <main class="shell workspace">
     <section class="review-strip" aria-label="间隔复习">
-      <button class="btn btn-primary" id="start-daily-lesson" type="button" disabled>今日微课</button>
-      <button class="btn" id="start-review" type="button" disabled>今日复习</button>
-      <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
-      <button class="btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
-      <button class="btn" id="library-open" type="button" aria-haspopup="dialog" disabled>内置题库</button>
-      <button class="btn" id="path-open" type="button" aria-haspopup="dialog" disabled>学习路径</button>
-      <button class="btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled>语法卡</button>
-      <button class="btn" id="random-grammar" type="button" disabled>随机语法</button>
-      <button class="btn" id="register-drill" type="button" disabled>语体互译</button>
-      <button class="btn" id="install-app" type="button" hidden>安装到桌面</button>
-      <button class="btn" id="cloud-indicator" type="button" hidden>本机已存</button>
+      <div class="review-primary">
+        <button class="btn btn-primary" id="start-daily-lesson" type="button" disabled>今日微课</button>
+        <button class="btn" id="start-review" type="button" disabled>今日复习</button>
+        <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
+        <button class="btn" id="path-open" type="button" aria-haspopup="dialog" disabled>学习路径</button>
+        <button class="btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled>语法卡</button>
+      </div>
+      <div class="review-tools" aria-label="更多学习工具">
+        <button class="btn review-tool-btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
+        <button class="btn review-tool-btn" id="library-open" type="button" aria-haspopup="dialog" disabled>内置题库</button>
+        <button class="btn review-tool-btn" id="random-grammar" type="button" disabled>随机语法</button>
+        <button class="btn review-tool-btn" id="register-drill" type="button" disabled>语体互译</button>
+        <button class="btn review-tool-btn" id="install-app" type="button" hidden>安装到桌面</button>
+        <button class="btn review-tool-btn" id="cloud-indicator" type="button" hidden>本机已存</button>
+      </div>
       <p id="review-status" role="status"></p>
       <button class="btn" id="jump-to-resume" type="button" hidden>跳到跨端最新续练位</button>
     </section>
@@ -253,6 +257,13 @@
       <button class="btn" id="shadow-next" type="button">下一句</button>
       <button class="btn" id="shadow-loop" type="button" aria-pressed="false">单句循环：关</button>
     </div>
+    <div class="shadow-record-bar" aria-label="开口录音自测">
+      <button class="btn" id="shadow-record" type="button" aria-pressed="false">录音跟读</button>
+      <button class="btn" id="shadow-replay" type="button" disabled>回放我读</button>
+      <button class="btn" id="shadow-ab" type="button" disabled>原声↔我读对比</button>
+      <button class="btn" id="shadow-speech-check" type="button">语音核对</button>
+    </div>
+    <p id="shadow-record-status" class="utility-status" role="status"></p>
   </dialog>
 
   <dialog class="dialog-surface" id="details-dialog" aria-labelledby="details-title">

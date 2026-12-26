@@ -1,4 +1,6 @@
-/** Offline Audio Shadowing Player ("磨耳朵跟读") using Web Speech API. */
+/** Offline Audio Shadowing Player ("磨耳朵跟读") using Web Speech API + Local AB Recording. */
+
+import { createShadowRecorder } from "./recorder.js";
 
 export function setupShadowing({ el, japanese, speech, getPlaylist }) {
   const $ = (id) => document.getElementById(id);
@@ -17,6 +19,12 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
   const playBtn = $("shadow-play");
   const nextBtn = $("shadow-next");
   const loopBtn = $("shadow-loop");
+  const recordBtn = $("shadow-record");
+  const replayBtn = $("shadow-replay");
+  const abBtn = $("shadow-ab");
+  const speechCheckBtn = $("shadow-speech-check");
+  const recordStatus = $("shadow-record-status");
+  const recorder = createShadowRecorder();
 
   let tracks = [];
   let cursor = 0;
@@ -53,11 +61,34 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     phaseEl.textContent = tracks.length ? statusText : "当前来源暂无可听句子";
   }
 
+  function updateRecordButtons() {
+    const hasTracks = tracks.length > 0;
+    const isRec = recorder.isRecording();
+    const hasRec = recorder.hasRecording();
+    if (recordBtn) {
+      recordBtn.disabled = !hasTracks;
+      recordBtn.setAttribute("aria-pressed", String(isRec));
+      recordBtn.textContent = isRec ? "停止录音" : "录音跟读";
+    }
+    if (replayBtn) replayBtn.disabled = !hasTracks || isRec || !hasRec;
+    if (abBtn) abBtn.disabled = !hasTracks || isRec || !hasRec;
+    if (speechCheckBtn) speechCheckBtn.disabled = !hasTracks || isRec;
+  }
+
+  function clearTrackRecording() {
+    recorder.stopRecognition();
+    recorder.stopPlayback();
+    recorder.clearRecording();
+    if (recordStatus) recordStatus.textContent = "";
+    updateRecordButtons();
+  }
+
   function renderCurrent() {
     const hasTracks = tracks.length > 0;
     prevBtn.disabled = !hasTracks;
     playBtn.disabled = !hasTracks;
     nextBtn.disabled = !hasTracks;
+    updateRecordButtons();
     if (!hasTracks) {
       metaEl.textContent = "0 / 0";
       sentenceEl.replaceChildren();
@@ -187,6 +218,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     if (!tracks.length) return;
     const wasPlaying = playing;
     stopPlayback("已切到上一句");
+    clearTrackRecording();
     cursor = (cursor - 1 + tracks.length) % tracks.length;
     revealed = false;
     renderCurrent();
@@ -196,6 +228,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     if (!tracks.length) return;
     const wasPlaying = playing;
     stopPlayback("已切到下一句");
+    clearTrackRecording();
     cursor = (cursor + 1) % tracks.length;
     revealed = false;
     renderCurrent();
@@ -207,8 +240,75 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     loopBtn.textContent = loopOne ? "单句循环：开" : "单句循环：关";
   });
 
+  if (recordBtn) {
+    recordBtn.addEventListener("click", async () => {
+      if (!tracks.length) return;
+      if (recorder.isRecording()) {
+        const ok = await recorder.stopRecording();
+        recordStatus.textContent = ok
+          ? "录音已保存到本机内存（不上传），点「回放我读」或「原声↔我读对比」听差距。"
+          : "录音未获取到有效音频，请重试。";
+        updateRecordButtons();
+        return;
+      }
+      stopPlayback("录音跟读中");
+      const started = await recorder.startRecording();
+      if (!started.ok) {
+        recordStatus.textContent = started.reason;
+      } else {
+        recordStatus.textContent = "正在录音…请大声读出当前日语句，读完再点「停止录音」。";
+      }
+      updateRecordButtons();
+    });
+  }
+
+  if (replayBtn) {
+    replayBtn.addEventListener("click", async () => {
+      if (!recorder.hasRecording()) return;
+      stopPlayback("正在回放我的读音");
+      recordStatus.textContent = "正在播放你的录音…";
+      await recorder.playRecording();
+      recordStatus.textContent = "回放结束，可再点「原声↔我读对比」听语调差异。";
+    });
+  }
+
+  if (abBtn) {
+    abBtn.addEventListener("click", async () => {
+      if (!tracks.length || !recorder.hasRecording()) return;
+      stopPlayback("AB 对比中");
+      const track = tracks[cursor];
+      recordStatus.textContent = "① 播放标准日语原声…";
+      await speech.speakAsync(track.target_jp, 0.92);
+      await new Promise((r) => setTimeout(r, 450));
+      recordStatus.textContent = "② 播放你的跟读录音…";
+      await recorder.playRecording();
+      recordStatus.textContent = "AB 对比完成！留意长音、促音和句尾升降调是否一致。";
+    });
+  }
+
+  if (speechCheckBtn) {
+    speechCheckBtn.addEventListener("click", async () => {
+      if (!tracks.length) return;
+      stopPlayback("语音核对中");
+      const track = tracks[cursor];
+      speechCheckBtn.disabled = true;
+      recordStatus.textContent = "请对着麦克风清晰读出本句日语…";
+      const res = await recorder.checkSpeechOnce(track.target_jp);
+      speechCheckBtn.disabled = false;
+      if (!res.ok) {
+        recordStatus.textContent = res.reason;
+        return;
+      }
+      const verdict = res.score >= 85 ? "非常地道！" : res.score >= 60 ? "意思已到位，再顺一遍节奏！" : "识别偏差较大，建议慢速听一遍再跟读。";
+      recordStatus.textContent = `识别到：「${res.transcript}」 · 匹配度 ${res.score}% · ${verdict}`;
+    });
+  }
+
   dialog.addEventListener("close", () => {
     stopPlayback("已暂停");
+    recorder.cleanup();
+    if (recordStatus) recordStatus.textContent = "";
+    updateRecordButtons();
   });
 
   dialog.addEventListener("keydown", (event) => {

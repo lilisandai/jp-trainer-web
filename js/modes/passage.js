@@ -1,7 +1,7 @@
 /** Contextual Micro-Passage Cloze mode ("短文完形"). */
 
 export function mountPassage(root, item, ui) {
-  const { el, button, shuffle, changed, onHintReset, speakButton } = ui;
+  const { el, button, japanese, shuffle, changed, onHintReset, speakButton } = ui;
   const blanks = item.blanks || [];
   const options = blanks.map((slot) => shuffle([slot.answer, ...slot.distractors]));
   const answers = blanks.map(() => "");
@@ -30,14 +30,22 @@ export function mountPassage(root, item, ui) {
     body.replaceChildren();
     for (const seg of item.segments || []) {
       if (seg.text !== undefined) {
-        body.append(document.createTextNode(seg.text));
+        if (seg.parts?.length && japanese) body.append(japanese({ text: seg.text, parts: seg.parts }));
+        else body.append(document.createTextNode(seg.text));
         continue;
       }
       const slotIdx = seg.blank;
-      const slotBtn = button(answers[slotIdx] || `（${slotIdx + 1}）`, "btn choice particle-slot passage-slot jp-text");
+      const blankDef = blanks[slotIdx];
+      const chosenVal = answers[slotIdx];
+      const slotBtn = button("", "btn choice particle-slot passage-slot jp-text");
       slotBtn.lang = "ja";
       slotBtn.dataset.passageSlot = String(slotIdx);
-      slotBtn.setAttribute("aria-label", `第 ${slotIdx + 1} 空，${answers[slotIdx] || "未选择"}`);
+      if (chosenVal && blankDef?.option_parts?.[chosenVal] && japanese) {
+        slotBtn.append(japanese({ text: chosenVal, parts: blankDef.option_parts[chosenVal] }));
+      } else {
+        slotBtn.textContent = chosenVal || `（${slotIdx + 1}）`;
+      }
+      slotBtn.setAttribute("aria-label", `第 ${slotIdx + 1} 空，${chosenVal || "未选择"}`);
       slotBtn.setAttribute("aria-pressed", String(active === slotIdx));
       if (locked && slotStates[slotIdx]) slotBtn.dataset.state = slotStates[slotIdx];
       slotBtn.disabled = locked;
@@ -54,10 +62,16 @@ export function mountPassage(root, item, ui) {
     const optionRow = el("div", "choice-row");
     optionRow.setAttribute("role", "group");
     optionRow.setAttribute("aria-label", `第 ${active + 1} 空选项`);
+    const activeBlank = blanks[active];
     for (const [idx, value] of (options[active] || []).entries()) {
-      const opt = button(value, "btn choice jp-text");
+      const opt = button("", "btn choice jp-text");
       opt.lang = "ja";
       opt.dataset.passageOption = value;
+      if (activeBlank?.option_parts?.[value] && japanese) {
+        opt.append(japanese({ text: value, parts: activeBlank.option_parts[value] }));
+      } else {
+        opt.textContent = value;
+      }
       opt.setAttribute("aria-pressed", String(answers[active] === value));
       if (!locked) {
         opt.dataset.shortcut = String(idx + 1);

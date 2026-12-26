@@ -1,7 +1,8 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
 import { isPseudoIchidan } from "./conjugator.js";
 import { grammarStatus } from "./grammar.js";
-import { findLeeches, forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, summarizeRetention, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
+import { renderPitchBadge } from "./pitch.js";
+import { averageRetrievability, findLeeches, forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, summarizeRetention, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -99,6 +100,8 @@ export function setupLibrary({ items, lexemes, lexemeMap, startPractice, startWo
         if (pair) meta.append(" ", el("span", "lexeme-pair-badge", `${pair.role} ↔ ${pair.partner.dict_form}`));
         const head = el("div", "lexeme-head");
         head.append(japanese({ text: word.dict_form, ruby: word.reading }, "lexeme-word"));
+        const pitchBadge = renderPitchBadge(word, el, { compact: true });
+        if (pitchBadge) head.append(pitchBadge);
         if (speakButton) head.append(speakButton(() => word.dict_form, `朗读 ${word.dict_form}`, 1));
         summary.append(meta, head, el("span", "", word.meaning));
         const actions = el("div", "library-actions");
@@ -704,11 +707,15 @@ export function setupStudy({
     if (reviews.status === "fulfilled") {
       renderMistakes(reviews.value);
       const ret = summarizeRetention(reviews.value, 30);
+      const avgR = srsCards.status === "fulfilled" ? averageRetrievability(srsCards.value) : null;
       const retNode = $("study-retention");
       if (retNode) {
-        retNode.textContent = ret.attempts
+        const base = ret.attempts
           ? `近 30 天累计作答 ${ret.attempts} 题 · 正确 ${ret.correct} 题 · 整体正确率 ${ret.accuracy}%`
           : "";
+        retNode.textContent = base && avgR !== null
+          ? `${base} · FSRS 预测当前记忆保留率 ${avgR}%`
+          : base;
       }
     }
     else mistakeSummary.textContent = "暂时无法读取错题记录，重新打开可重试。";

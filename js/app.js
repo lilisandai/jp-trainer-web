@@ -19,9 +19,14 @@ import { setupLibrary, setupStudy } from "./study.js";
 import {
   detectSurfaceGrammar, grammarQueue, grammarStatus, linkGrammar, randomGrammarQueue, relatedGrammar, setupGrammar,
 } from "./grammar.js";
-import { CURRICULUM_STAGES, setupCurriculum } from "./curriculum.js";
+import { setupCurriculum } from "./curriculum.js";
 import { setupShadowing } from "./shadowing.js";
-import { buildWrongDiagnostic } from "./diagnostics.js";
+import { renderFeedbackPanel, renderSessionSummaryPanel } from "./feedback.js";
+import { renderPitchBadge } from "./pitch.js";
+import {
+  buildDailyLessonPlan, buildMockExamPlan, buildRegisterSwapPlan,
+  buildSessionShadowingTracks, interleavePacks,
+} from "./sessions.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
@@ -637,67 +642,9 @@ function resetLeaveReview() {
 }
 
 function renderSessionSummary(activeSession) {
-  const box = $("session-summary");
-  box.replaceChildren();
-  const stats = activeSession?.stats;
-  if (!stats || !stats.firstAttempts) {
-    box.hidden = true;
-    return;
-  }
-  const pct = Math.round((stats.firstCorrect / stats.firstAttempts) * 100);
-  const scoreRow = el("div", "summary-score");
-  const meter = el("meter");
-  meter.max = stats.firstAttempts;
-  meter.value = stats.firstCorrect;
-  meter.setAttribute("aria-label", "本轮首答正确率");
-  scoreRow.append(
-    el("strong", "", activeSession.mockExam
-      ? `综合得分 ${pct}%（${stats.firstCorrect} / ${stats.firstAttempts}）`
-      : `首答正确 ${stats.firstCorrect} / ${stats.firstAttempts} 题（${pct}%）`),
-    meter,
-  );
-  box.append(scoreRow);
-  if (activeSession.mockExam && stats.byCategory) {
-    const verdict = pct >= 85
-      ? "稳步过关！该阶段核心语感已扎实，可以放心进入下一阶段。"
-      : pct >= 65
-        ? "基本过关！建议一键订正下方错题，再刷一组易混辨析巩固。"
-        : "发现几处关键短板，建议先订正本卷错题，再回「学习路径」逐阶打牢。";
-    box.append(el("p", "exam-verdict", verdict));
-    const names = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
-    const breakdown = el("div", "exam-breakdown");
-    for (const [cat, label] of Object.entries(names)) {
-      const c = stats.byCategory[cat];
-      if (!c?.total) continue;
-      const chip = el("span", "exam-cat-chip", `${label} ${c.ok}/${c.total}`);
-      chip.dataset.ok = String(c.ok === c.total);
-      breakdown.append(chip);
-    }
-    box.append(breakdown);
-  }
-  if (stats.wrongEntries.length) {
-    box.append(el("p", "summary-wrong-title", `本轮需要巩固（${stats.wrongEntries.length} 项）`));
-    const list = el("ul", "summary-mistakes");
-    for (const wrong of stats.wrongEntries.slice(0, 6)) {
-      const li = el("li");
-      const info = el("div", "summary-mistake-info");
-      info.append(el("small", "", wrong.scenario), el("span", "", wrong.prompt));
-      li.append(info);
-      if (wrong.card) {
-        const open = button(wrong.card.title, "btn grammar-chip");
-        open.lang = "ja";
-        open.dataset.grammarId = wrong.card.id;
-        open.setAttribute("aria-haspopup", "dialog");
-        open.addEventListener("click", () => grammar.open(wrong.card.id, open));
-        li.append(open);
-      }
-      list.append(li);
-    }
-    box.append(list);
-  } else {
-    box.append(el("p", "summary-perfect", "本轮全部一次答对，节奏很稳！"));
-  }
-  box.hidden = false;
+  renderSessionSummaryPanel($("session-summary"), activeSession, {
+    el, button, openGrammar: grammar.open,
+  });
 }
 
 function resetHint() {
@@ -975,62 +922,31 @@ function renderPromptGrammar(container, promptText, answerText, mainCards = []) 
   renderGrammarCards(container, "题干涉及：", cards, "btn grammar-chip");
 }
 
-function buildPairComparison(pair) {
-  const box = el("div", "pair-compare");
-  const isFormal = pair.register === "formal";
-  const label = el("span", "register-label", isFormal ? "正式" : "日常");
-  label.dataset.register = pair.register;
-  const header = el("div", "pair-compare-head");
-  header.append(label, el("small", "", isFormal ? "敬体 / 正式场合" : "简体 / 朋友日常"));
-  box.append(header);
-
-  if (pair.rounds) {
-    const answerText = pair.rounds.map((r) => r.answer.text).join(" ");
-    const row = el("div", "speech-row");
-    const sentence = el("p", "jp-text pair-sentence");
-    sentence.lang = "ja";
-    pair.rounds.forEach((round, i) => {
-      if (i) sentence.append(" ／ ");
-      sentence.append(japanese(round.answer));
-    });
-    row.append(sentence, makeSpeakButton(() => answerText, "朗读对应语体"));
-    box.append(row);
-  } else {
-    const answerText = pair.target_jp || pair.blocks.map((b) => b.text).join("");
-    const row = el("div", "speech-row");
-    const sentence = el("p", "jp-text pair-sentence");
-    sentence.lang = "ja";
-    for (const block of pair.blocks) sentence.append(japanese(block));
-    row.append(sentence, makeSpeakButton(() => answerText, "朗读对应语体"));
-    box.append(row);
-  }
-  return box;
-}
-
 function renderFeedback(answer, { isRedo = false } = {}) {
-  const feedback = $("feedback");
-  feedback.dataset.correct = String(answer.correct);
-  const titleText = isRedo
-    ? (answer.correct ? "订正通过！" : "再试一次")
-    : (answer.correct ? "答对了" : "再看一眼");
-  const title = el("h2", "", titleText);
-  const answerText = answer.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
-  const sentenceRow = el("div", "speech-row");
-  const sentence = el("p", "jp-text feedback-sentence");
-  sentence.lang = "ja";
-  for (const block of answer.answer) sentence.append(japanese(block));
-  const speakNormal = makeSpeakButton(() => answerText, "常速朗读答案", 1);
-  const speakSlow = makeSpeakButton(() => answerText, "慢速朗读答案", 0.72);
-  sentenceRow.append(sentence, speakNormal, speakSlow);
-
-  feedback.replaceChildren(title, sentenceRow);
-  if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
-
-  const actions = el("div", "feedback-actions");
-  if (!answer.correct) {
-    const redo = button("趁热重做一遍");
-    redo.dataset.action = "redo-current";
-    redo.addEventListener("click", () => {
+  let extraBadges = null;
+  if (current?.verb_slot?.base_id) {
+    const word = pack?.lexemes?.get(current.verb_slot.base_id);
+    const badge = renderPitchBadge(word, el);
+    if (badge) {
+      extraBadges = el("div", "feedback-pitch-row");
+      extraBadges.append(el("span", "feedback-pitch-label", "原形音调："), badge);
+    }
+  }
+  renderFeedbackPanel($("feedback"), answer, {
+    isRedo,
+    current,
+    category: modes[currentMode()].category,
+    pack,
+    session,
+    el,
+    button,
+    japanese,
+    makeSpeakButton,
+    autoSpeak,
+    speech,
+    renderGrammarCards,
+    extraBadges,
+    onRedo() {
       if (pendingSave || startingReview || !current) return;
       redoOnly = true;
       result = null;
@@ -1043,97 +959,16 @@ function renderFeedback(answer, { isRedo = false } = {}) {
       $("save-status").textContent = "趁热巩固（不改本次复习排程）";
       mountCurrentExercise(currentMode());
       updateNavigation();
-    });
-    actions.append(redo);
-  }
-  if (answer.details) {
-    const open = button(answer.detailTitle);
-    open.dataset.action = "details";
-    open.setAttribute("aria-haspopup", "dialog");
-    open.addEventListener("click", () => {
-      $("details-title").textContent = answer.detailTitle;
-      $("details-content").replaceChildren(answer.details);
+    },
+    onOpenDetails(detailTitle, details) {
+      $("details-title").textContent = detailTitle;
+      $("details-content").replaceChildren(details);
       $("details-dialog").showModal();
-    });
-    actions.append(open);
-  }
-  if (answer.dialogueLines?.length) {
-    const playAll = button("听完整对话");
-    playAll.dataset.action = "speak-dialogue";
-    playAll.addEventListener("click", () => {
-      if (!speech.speakSequence(answer.dialogueLines, 1, { sourceButton: playAll })) {
-        speech.refresh();
-        $("tts-dialog").showModal();
-      }
-    });
-    const playAllSlow = button("慢速听完整对话");
-    playAllSlow.dataset.action = "speak-dialogue-slow";
-    playAllSlow.addEventListener("click", () => {
-      if (!speech.speakSequence(answer.dialogueLines, 0.72, { sourceButton: playAllSlow })) {
-        speech.refresh();
-        $("tts-dialog").showModal();
-      }
-    });
-    actions.append(playAll, playAllSlow);
-  }
-  if (current.classify) {
-    if (actions.children.length) feedback.append(actions);
-    feedback.hidden = false;
-    if (answer.correct) autoSpeak(answerText);
-    return;
-  }
-
-  const pair = current?.pair_id ? pack?.byId.get(current.pair_id) : null;
-  let pairPanel = null;
-  if (pair) {
-    const otherLabel = pair.register === "formal" ? "正式体" : "日常体";
-    const toggle = button(`看${otherLabel}怎么说`);
-    toggle.dataset.action = "pair-compare";
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.addEventListener("click", () => {
-      if (!pairPanel) {
-        pairPanel = buildPairComparison(pair);
-        feedback.append(pairPanel);
-        toggle.setAttribute("aria-expanded", "true");
-        toggle.textContent = `收起${otherLabel}对照`;
-      } else {
-        pairPanel.hidden = !pairPanel.hidden;
-        const openNow = !pairPanel.hidden;
-        toggle.setAttribute("aria-expanded", String(openNow));
-        toggle.textContent = openNow ? `收起${otherLabel}对照` : `看${otherLabel}怎么说`;
-      }
-    });
-    actions.append(toggle);
-    if (session?.registerSwap) {
-      pairPanel = buildPairComparison(pair);
-      toggle.setAttribute("aria-expanded", "true");
-      toggle.textContent = `收起${otherLabel}对照`;
-    }
-  }
-  const category = modes[currentMode()].category;
-  const grammarItem = pack.byId.get(current.id) || current;
-  const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
-  if (!answer.correct) {
-    const diagnostic = buildWrongDiagnostic({
-      el, mainCards, item: current, answer, speakButton: makeSpeakButton,
-    });
-    if (diagnostic) feedback.append(diagnostic);
-  }
-  if (actions.children.length) feedback.append(actions);
-  if (pairPanel) feedback.append(pairPanel);
-  const main = el("div", "feedback-main-grammar");
-  renderGrammarCards(main, "本题语法：", mainCards, "btn grammar-main-chip");
-  const sentences = current.rounds
-    ? current.rounds.flatMap((round) => [round.prompt.jp, round.answer.text])
-    : [current.dialogue_prompt?.jp, current.target_jp || answerText];
-  const extra = el("div", "feedback-extra-grammar");
-  const extraCards = detectSurfaceGrammar(pack.grammarLinks, sentences.filter(Boolean).join("\n"),
-    { excludeIds: mainCards.map(({ id }) => id) });
-  renderGrammarCards(extra, "句中还出现：", extraCards, "btn grammar-chip");
-  feedback.append(main, extra);
-  feedback.hidden = false;
-
-  if (answer.correct) autoSpeak(answerText);
+    },
+    onOpenTts() {
+      $("tts-dialog").showModal();
+    },
+  });
 }
 
 function showCount(count) {
@@ -1486,43 +1321,14 @@ async function startRegisterSwap(levels, register, repeat = false) {
   try {
     if (historyRefresh) await waitForRecentHistory();
     if (pack !== currentPack) return false;
-    const now = Date.now();
-    const candidates = pack.practiceItems.filter((item) => levels.has(item.level)
-      && (register === "all" || item.register === register)
-      && item.pair_id && pack.byId.has(item.pair_id));
-    if (!candidates.length) {
+    const plan = buildRegisterSwapPlan({ pack, levels, register, recentItemIds, recentHistory, shuffle });
+    if (!plan) {
       $("review-status").textContent = "当前筛选下暂无可互译的语体配对。";
       return false;
     }
-    const balanced = balanceByGrammar(candidates, { shuffle });
-    const scored = balanced.map((item, pos) => ({
-      item, pos, recent: recentItemIds.has(item.id),
-      ...itemFreshness(recentHistory, item.id, "block", { now }),
-    }));
-    scored.sort((a, b) => Number(a.recent) - Number(b.recent) || a.tier - b.tier || a.pos - b.pos);
-    const chosen = [];
-    const seenPairs = new Set();
-    let wantRegister = register === "all" ? "casual" : register;
-    while (chosen.length < 8) {
-      const pick = scored.find(({ item }) => !seenPairs.has(item.id) && !seenPairs.has(item.pair_id)
-        && item.register === wantRegister)
-        || scored.find(({ item }) => !seenPairs.has(item.id) && !seenPairs.has(item.pair_id));
-      if (!pick) break;
-      chosen.push(pick.item);
-      seenPairs.add(pick.item.id);
-      seenPairs.add(pick.item.pair_id);
-      if (register === "all") wantRegister = wantRegister === "casual" ? "formal" : "casual";
-    }
-    const catalog = makeCatalog(chosen, [], levels, "all", { lexemes: pack.lexemes });
-    const queue = chosen.map((item) => {
-      const tag = practiceTag(item, "block");
-      const key = cardKey(item.level, "block", tag);
-      return catalog.get(key)?.find((entry) => entry.item.id === item.id);
-    }).filter(Boolean);
-    if (!queue.length) return false;
     if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
-    showReview({ queue, registerSwap: { levels: new Set(levels), register } }, catalog, "敬体↔简体互译");
+    showReview({ queue: plan.queue, registerSwap: { levels: new Set(levels), register } }, plan.catalog, "敬体↔简体互译");
     return true;
   } finally {
     startingReview = false;
@@ -1539,40 +1345,12 @@ async function startMockExam(levelChoice = "ALL", repeat = false) {
   try {
     if (historyRefresh) await waitForRecentHistory();
     const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
-    const catalog = practiceCatalog(levels, "all");
-    const now = Date.now();
-    const byCat = { block: [], particle: [], conjugation: [], dialogue: [] };
-    for (const entries of catalog.values()) {
-      for (const entry of entries) {
-        if (entry.legacy || !byCat[entry.category]) continue;
-        byCat[entry.category].push({
-          entry,
-          recent: recentItemIds.has(entry.item.id),
-          ...itemFreshness(recentHistory, entry.item.id, entry.category, { now }),
-          tie: Math.random(),
-        });
-      }
-    }
-    const usedIds = new Set();
-    const picksByCat = [];
-    for (const cat of ["block", "particle", "conjugation", "dialogue"]) {
-      const pool = byCat[cat].sort((a, b) => Number(a.recent) - Number(b.recent)
-        || a.tier - b.tier || a.lastPracticedAt - b.lastPracticedAt || a.tie - b.tie);
-      const chosen = [];
-      for (const cand of pool) {
-        if (usedIds.has(cand.entry.item.id)) continue;
-        usedIds.add(cand.entry.item.id);
-        chosen.push(cand.entry);
-        if (chosen.length === 3) break;
-      }
-      picksByCat.push(chosen);
-    }
-    const queue = interleavePacks(picksByCat);
-    if (!queue.length) return false;
+    const plan = buildMockExamPlan({ catalog: practiceCatalog(levels, "all"), recentItemIds, recentHistory });
+    if (!plan) return false;
     if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
     const title = levelChoice === "ALL" ? "N5–N3 综合小测" : `${levelChoice} 综合小测`;
-    showReview({ queue, mockExam: { levelChoice } }, catalog, title);
+    showReview({ queue: plan.queue, mockExam: { levelChoice } }, plan.catalog, title);
     return true;
   } finally {
     startingReview = false;
@@ -1597,102 +1375,18 @@ async function startDailyLesson(repeat = false) {
     customItems = custom;
     cards = new Map(existing.map((card) => [card.card_key, card]));
     cardsLoaded = true;
-    const now = Date.now();
-    const catalog = practiceCatalog(activeLevels, register);
-    const fullCat = fullCatalog();
-    const queue = [];
-    const seenItems = new Set();
-    const seenKeys = new Set();
-
-    function pushEntry(entry, phaseLabel) {
-      if (!entry || seenItems.has(entry.item.id)) return false;
-      seenItems.add(entry.item.id);
-      seenKeys.add(entry.key);
-      queue.push({ ...entry, lessonPhase: phaseLabel });
-      return true;
-    }
-
-    // Phase 1: Warm-up rescue (up to 2 leeches or unfixed recent mistakes)
-    let rescueCount = 0;
-    for (const leech of findLeeches(existing, 2)) {
-      if (rescueCount >= 2) break;
-      const variants = catalog.get(leech.card_key) || fullCat.get(leech.card_key);
-      if (!variants?.length) continue;
-      if (pushEntry(selectVariant(variants, leech.last_item_id), "① 热身急救")) rescueCount += 1;
-    }
-    if (rescueCount < 2) {
-      for (const [key, variants] of catalog) {
-        if (rescueCount >= 2) break;
-        const retryCandidate = variants.find((v) => !v.legacy && itemFreshness(recentHistory, v.item.id, v.category, { now }).needsRetry);
-        if (retryCandidate && pushEntry(retryCandidate, "① 热身急救")) rescueCount += 1;
-      }
-    }
-
-    // Phase 2: Due SRS reinforcement (up to 5 anti-avalanche due items, interleaved by category)
-    const duePrepared = buildReviewQueue(catalog, existing, now, { earlyReviewKeys });
-    let duePicked = 0;
-    for (const entry of duePrepared.queue) {
-      if (duePicked >= 5) break;
-      if (seenKeys.has(entry.key)) continue;
-      if (pushEntry(entry, "② 记忆巩固")) duePicked += 1;
-    }
-
-    // Phase 3: Cross-mode weak-grammar reinforcement (up to 2 variants from different modes)
-    const weakGrammarCards = [];
-    const weakGrammarSeen = new Set();
-    for (const item of pack.practiceItems) {
-      if (!activeLevels.has(item.level)) continue;
-      const fresh = itemFreshness(recentHistory, item.id, null, { now });
-      if (!fresh.needsRetry) continue;
-      for (const gCard of relatedGrammar(pack.grammarLinks, item, "particle", { limit: 2 })) {
-        if (weakGrammarSeen.has(gCard.id)) continue;
-        weakGrammarSeen.add(gCard.id);
-        weakGrammarCards.push(gCard.id);
-      }
-    }
-    const linkMap = new Map(pack.grammarLinks.map((entry) => [entry.card.id, entry]));
-    let crossPicked = 0;
-    for (const cardId of weakGrammarCards) {
-      if (crossPicked >= 2) break;
-      const link = linkMap.get(cardId);
-      if (!link) continue;
-      const picks = randomGrammarQueue([link], cards, { count: 2, register, recentItemIds: seenItems, history: recentHistory });
-      for (const entry of picks) {
-        if (crossPicked >= 2) break;
-        if (pushEntry(entry, "③ 弱点跨题型巩固")) crossPicked += 1;
-      }
-    }
-
-    // Phase 4: Next unmastered stage from 15-stage curriculum (fill up to 11 items total)
-    const targetTotal = 11;
-    const stagePool = CURRICULUM_STAGES.filter((s) => activeLevels.has(s.level));
-    const orderedStages = stagePool.length ? stagePool : CURRICULUM_STAGES;
-    const unmasteredLinks = [];
-    for (const stage of orderedStages) {
-      for (const cardId of stage.cards) {
-        const link = linkMap.get(cardId);
-        if (!link) continue;
-        if (grammarStatus(link.mastery, cards) !== "已掌握") unmasteredLinks.push(link);
-      }
-      if (unmasteredLinks.length >= 4) break;
-    }
-    const pathLinks = unmasteredLinks.length ? unmasteredLinks.slice(0, 4) : pack.grammarLinks.filter(({ card }) => activeLevels.has(card.level)).slice(0, 4);
-    const needed = Math.max(3, targetTotal - queue.length);
-    const pathPicks = randomGrammarQueue(pathLinks, cards, {
-      count: needed + 2, register, recentItemIds: seenItems, history: recentHistory,
+    const plan = buildDailyLessonPlan({
+      pack, activeLevels, register, existingCards: existing, cardsMap: cards,
+      catalog: practiceCatalog(activeLevels, register), fullCat: fullCatalog(),
+      recentHistory, earlyReviewKeys,
     });
-    for (const entry of pathPicks) {
-      if (queue.length >= targetTotal) break;
-      pushEntry(entry, "④ 路线推新");
-    }
-
-    if (!queue.length) {
+    if (!plan) {
       $("review-status").textContent = "当前筛选下暂无可编排的微课题目。";
       return false;
     }
     if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
-    showReview({ queue, dailyLesson: true }, catalog, "今日微课");
+    showReview({ queue: plan.queue, dailyLesson: true }, plan.catalog, "今日微课");
     return true;
   } catch {
     $("review-status").textContent = "暂时无法编排今日微课，请重试。";
@@ -1709,22 +1403,9 @@ $("start-daily-lesson").addEventListener("click", async () => {
 
 $("session-shadowing").addEventListener("click", () => {
   if (!session || reviewEntry()) return;
-  const wrongIds = new Set((session.stats?.wrongEntries || []).map(({ entry }) => entry?.item?.id).filter(Boolean));
-  const seen = new Set();
-  const wrongTracks = [];
-  const otherTracks = [];
-  for (const { item } of session.queue) {
-    if (!item?.target_jp || item.rounds || seen.has(item.id)) continue;
-    seen.add(item.id);
-    const pair = item.pair_id ? pack.byId.get(item.pair_id) : null;
-    const enriched = { ...item, pairText: pair?.target_jp || "" };
-    if (wrongIds.has(item.id)) wrongTracks.push(enriched);
-    else otherTracks.push(enriched);
-  }
-  const combined = [...wrongTracks, ...otherTracks];
-  if (!combined.length) return;
-  const label = wrongTracks.length ? "本轮错题与句子胶囊" : "本轮句子胶囊";
-  shadowing.openPlaylist(combined, label);
+  const { tracks, label } = buildSessionShadowingTracks(session, pack);
+  if (!tracks.length) return;
+  shadowing.openPlaylist(tracks, label);
 });
 
 $("random-grammar").addEventListener("click", async () => {
@@ -2254,17 +1935,6 @@ $("shutdown-server").addEventListener("click", async () => {
     $("local-status").textContent = "关闭服务失败，请重试。";
   }
 });
-
-function interleavePacks(packs) {
-  const items = [];
-  const length = Math.max(...packs.map((unit) => unit.length));
-  for (let i = 0; i < length; i += 1) {
-    for (const unit of packs) {
-      if (i < unit.length) items.push(unit[i]);
-    }
-  }
-  return items;
-}
 
 async function readPracticeResume(signal) {
   const position = await storage.getMeta(PRACTICE_RESUME, { signal });

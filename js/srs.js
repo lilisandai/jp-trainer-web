@@ -463,6 +463,23 @@ function interleaveByCategory(items) {
   return output;
 }
 
+export function cardRetrievability(card, now = Date.now()) {
+  if (!card) return 0;
+  const stability = Math.max(0.5, Number(card.interval_days) || 0.5);
+  const last = Date.parse(card.last_reviewed_at || "");
+  if (Number.isNaN(last)) return 0.9;
+  const elapsedDays = Math.max(0, (now - last) / DAY_MS);
+  // FSRS power-law forgetting curve: R(t, S) = (1 + t / (9 * S))^-1, calibrated so R(S, S) = 0.90
+  return Number((1 / (1 + elapsedDays / (9 * stability))).toFixed(4));
+}
+
+export function averageRetrievability(cards = [], now = Date.now()) {
+  const active = cards.filter((c) => (Number(c.interval_days) || 0) > 0 && c.last_reviewed_at);
+  if (!active.length) return null;
+  const sum = active.reduce((acc, card) => acc + cardRetrievability(card, now), 0);
+  return Math.round((sum / active.length) * 100);
+}
+
 export function buildReviewQueue(catalog, cards, now = Date.now(), { earlyReviewKeys = new Set() } = {}) {
   const isDue = (card) => Date.parse(card.due_at) <= now || earlyReviewKeys.has(card.card_key);
   const allDue = cards.filter((card) => catalog.has(card.card_key) && isDue(card))
@@ -471,17 +488,16 @@ export function buildReviewQueue(catalog, cards, now = Date.now(), { earlyReview
       const rDue = Date.parse(right.due_at) <= now;
       return Number(rDue) - Number(lDue) || Date.parse(left.due_at) - Date.parse(right.due_at);
     });
-  // Anti-backlog-avalanche scheduling: when >15 cards are overdue, mix 8 freshest due cards
-  // (highest salvageable retrievability) with 4 oldest overdue cards so the learner avoids a wall of lapses.
+  // FSRS retrievability-aware anti-avalanche scheduling: when >15 cards are overdue,
+  // prioritize 8 highest-retrievability salvageable due cards + 4 lowest-retrievability overdue cards.
   let dueCards;
   if (allDue.length > 15) {
-    const oldest = allDue.slice(0, 4);
-    const oldestKeys = new Set(oldest.map((c) => c.card_key));
-    const freshest = allDue
-      .filter((c) => !oldestKeys.has(c.card_key))
-      .slice(-8)
-      .reverse();
-    dueCards = [...freshest, ...oldest];
+    const byR = [...allDue].sort((a, b) => cardRetrievability(b, now) - cardRetrievability(a, now)
+      || Date.parse(b.due_at) - Date.parse(a.due_at));
+    const salvageable = byR.slice(0, 8);
+    const salvageKeys = new Set(salvageable.map((c) => c.card_key));
+    const oldest = allDue.filter((c) => !salvageKeys.has(c.card_key)).slice(0, 4);
+    dueCards = [...salvageable, ...oldest];
   } else {
     dueCards = allDue.slice(0, 12);
   }
@@ -609,7 +625,10 @@ export function boostScheduleForFastRecall(card, now = Date.now()) {
   return { ...card, ease_factor, interval_days: boostedInterval, due_at };
 }
 
-// Adapt SM-2 to automatically graded answers. An open lapse is counted once until the learner passes.
+// Lightweight FSRS-inspired scheduler mapped losslessly onto existing SQLite card columns:
+// - interval_days = Stability S (days until Retrievability drops to 90%)
+// - ease_factor (1.30–3.00) = inverse Difficulty proxy with mean reversion to eliminate SM-2 "Ease Hell"
+// - Open lapses are counted once until the learner passes cleanly.
 export function scheduleAnswer(card, review, now = Date.now()) {
   const { card_key, level, category, tag, is_correct, assisted = false } = review;
   const hesitant = isHesitantAnswer(review);
@@ -623,12 +642,39 @@ export function scheduleAnswer(card, review, now = Date.now()) {
   const openLapse = earlier.lapses > 0 && earlier.repetitions === 0 && earlier.interval_days === 0;
   const repetitions = is_correct ? earlier.repetitions + 1 : 0;
   const lapses = earlier.lapses + (is_correct || openLapse ? 0 : 1);
-  const change = is_correct
-    ? (openLapse || assisted || hesitant ? 0 : (fast ? 0.16 : 0.1))
-    : (openLapse ? 0 : -0.32);
-  const ease_factor = Math.max(1.3, Math.min(3.0, Number((earlier.ease_factor + change).toFixed(2))));
-  let interval_days = repetitions < 2 ? repetitions : repetitions === 2 ? 6
-    : Math.min(36500, Math.ceil(earlier.interval_days * ease_factor));
+  const prevEase = Math.max(1.3, Math.min(3.0, Number(earlier.ease_factor) || 2.5));
+  let ease_factor;
+  if (!is_correct) {
+    ease_factor = openLapse ? prevEase : Math.max(1.3, Number((prevEase - 0.28).toFixed(2)));
+  } else if (openLapse || assisted || hesitant) {
+    // Gentle mean reversion even on cautious recovery so hard cards can climb out of Ease Hell.
+    const revert = prevEase < 2.2 && !assisted ? 0.04 : 0;
+    ease_factor = Math.min(3.0, Number((prevEase + revert).toFixed(2)));
+  } else {
+    // Mean reversion: low-ease cards recover faster when answered cleanly, high-ease cards stabilize smoothly.
+    const baseGain = fast ? 0.16 : 0.1;
+    const meanReversion = prevEase < 2.3 ? (2.3 - prevEase) * 0.12 : 0;
+    ease_factor = Math.min(3.0, Number((prevEase + baseGain + meanReversion).toFixed(2)));
+  }
+
+  let interval_days;
+  if (repetitions < 2) {
+    interval_days = repetitions;
+  } else if (repetitions === 2) {
+    interval_days = 6;
+  } else {
+    // FSRS stability growth: accounts for difficulty (via ease_factor), stability saturation,
+    // and desirable-difficulty bonus when recalled successfully after a lower retrievability R.
+    const S = Math.max(1, Number(earlier.interval_days) || 6);
+    const R = card ? cardRetrievability(card, now) : 0.9;
+    const difficulty = Math.max(1, Math.min(10, 1 + (3.0 - ease_factor) * 5.2));
+    const saturation = Math.pow(S, -0.12);
+    const recallBonus = Math.exp(0.95 * (1 - R)) - 1; // higher reward when recalled after longer elapsed gap
+    const growth = 1 + Math.max(0.25, (11 - difficulty) * 0.26 * saturation * (1 + recallBonus * 1.4));
+    const rawNext = Math.ceil(S * Math.max(1.25, Math.min(3.4, growth)));
+    interval_days = Math.min(36500, Math.max(S + 1, rawNext));
+  }
+
   if (is_correct && assisted) {
     interval_days = repetitions <= 2 ? 1 : Math.max(2, Math.floor(interval_days * 0.5));
   } else if (is_correct && hesitant) {

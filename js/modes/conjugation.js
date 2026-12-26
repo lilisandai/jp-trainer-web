@@ -1,4 +1,5 @@
 import { conjugate, isPseudoIchidan, mistakeDistractors, verbTeGroup } from "../conjugator.js";
+import { renderPitchBadge } from "../pitch.js";
 import { romajiToHiragana } from "../romaji.js";
 import { classificationTag, conjugationTag, FORM_HINTS, FORM_LABELS, verbClass, VERB_CLASS_LABELS } from "../srs.js";
 
@@ -62,7 +63,10 @@ export function buildConjugationTable(word, el, japanese) {
   const classLabel = isAdj
     ? (word.pos === "i_adj" ? "い形容词" : "な形容词")
     : (isPseudoIchidan(word) ? `${VERB_CLASS_LABELS[verbClass(word)]} · 伪二类` : VERB_CLASS_LABELS[verbClass(word)]);
-  table.createCaption().textContent = `${word.dict_form}（${word.meaning}）· ${classLabel}`;
+  const caption = table.createCaption();
+  caption.append(`${word.dict_form}（${word.meaning}）· ${classLabel}`);
+  const pitchBadge = renderPitchBadge(word, el);
+  if (pitchBadge) caption.append(" ", pitchBadge);
   const tbody = table.createTBody();
   for (const form of formList) {
     let result;
