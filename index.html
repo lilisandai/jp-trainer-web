@@ -220,6 +220,7 @@
           <option value="due">待复习与薄弱考点</option>
           <option value="bookmarks">我的收藏夹</option>
           <option value="vocab_notebook">我的生词本听读</option>
+          <option value="keigo_listen">敬语实战 36 句磨耳朵</option>
           <option value="N5">N5 日常精选</option>
           <option value="N4">N4 进阶精选</option>
           <option value="N3">N3 职场书面精选</option>
@@ -493,6 +494,7 @@
         <div class="study-line">
           <button class="btn btn-primary" id="vocab-flashcard-start" type="button" disabled>闪卡自测</button>
           <button class="btn" id="vocab-shadow-all" type="button" disabled>磨耳朵连播生词</button>
+          <button class="btn" id="vocab-export-anki" type="button" disabled>导出 Anki (.tsv)</button>
         </div>
       </div>
       <div id="vocab-flashcard-stage" class="vocab-flashcard" hidden></div>
@@ -523,6 +525,7 @@
       </summary>
       <div id="mistakes-bar" class="study-line study-mistakes-bar" hidden>
         <button class="btn btn-primary" id="mistakes-retry-all" type="button">集中订正待错题</button>
+        <button class="btn" id="mistakes-export-md" type="button">导出错题清单 (.md)</button>
       </div>
       <ol id="mistakes-list" class="study-mistakes-list"></ol>
     </details>

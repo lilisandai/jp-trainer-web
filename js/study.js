@@ -534,11 +534,13 @@ export function setupStudy({
     const summary = $("vocab-summary");
     const shadowBtn = $("vocab-shadow-all");
     const fcBtn = $("vocab-flashcard-start");
+    const ankiBtn = $("vocab-export-anki");
     if (!list || !summary) return;
     const saved = getVocabNotebook?.() || [];
     summary.textContent = `我的生词本（${saved.length}）`;
     if (shadowBtn) shadowBtn.disabled = !saved.length;
     if (fcBtn) fcBtn.disabled = !saved.length;
+    if (ankiBtn) ankiBtn.disabled = !saved.length;
     if (!saved.length) {
       list.replaceChildren(el("li", "study-empty", "还没有收藏生词。做题答后反馈或短文中点击任意汉字即可查词加入。"));
       return;
@@ -1119,6 +1121,42 @@ export function setupStudy({
     flashcardFlipped = false;
     stage.hidden = false;
     renderFlashcard();
+  });
+  function downloadTextFile(filename, text, mime) {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const a = el("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  $("vocab-export-anki")?.addEventListener("click", () => {
+    const saved = getVocabNotebook?.() || [];
+    if (!saved.length) return;
+    const clean = (s) => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
+    const lines = saved.map((e) => [clean(e.w), clean(e.r), clean(e.m), clean(e.lv || "JP")].join("\t"));
+    downloadTextFile("句块工房生词本_Anki.tsv", `${lines.join("\n")}\n`, "text/tab-separated-values;charset=utf-8");
+    $("study-status").textContent = `已导出 ${saved.length} 条生词为 Anki TSV 词卡。`;
+  });
+  $("mistakes-export-md")?.addEventListener("click", () => {
+    if (!pendingMistakes.length) return;
+    const lines = [
+      `# 句块工房 · 待订正错题复习清单（共 ${pendingMistakes.length} 题）`,
+      "",
+      ...pendingMistakes.map((m, idx) => {
+        const rev = m.review || {};
+        const prompt = m.prompt || m.item?.target_zh || "";
+        return [
+          `## ${idx + 1}. [${rev.level || m.item?.level || "JP"}] ${m.item?.scenario || "情景练习"}`,
+          prompt ? `- 题意：${prompt}` : "",
+          `- 你的作答：${rev.chosen || "（空）"}`,
+          `- 正确答案：**${rev.expected || m.item?.target_jp || ""}**`,
+          "",
+        ].filter(Boolean).join("\n");
+      }),
+    ];
+    downloadTextFile("句块工房待订正错题.md", `${lines.join("\n")}\n`, "text/markdown;charset=utf-8");
+    $("study-status").textContent = `已导出 ${pendingMistakes.length} 道待订正错题清单。`;
   });
   $("backup-cancel").addEventListener("click", () => {
     clearBackup();

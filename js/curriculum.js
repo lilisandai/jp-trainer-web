@@ -266,7 +266,8 @@ const VIEWS = [
 export function setupCurriculum({
   el, button, links, getProgress, canStart, openCard, startCardPractice, startStagePractice,
   startConfusionDrill, startMockExam, startStarDrill, startJlptExam, startListeningDrill,
-  startKeigoDrill, openKeigoReference, startThemePack, themePacks = [],
+  startKeigoDrill, openKeigoReference, startCounterDrill, openCounterReference,
+  startAdverbDrill, openAdverbReference, startThemePack, themePacks = [],
   getExamHistory, speakText,
 }) {
   const $ = (id) => document.getElementById(id);
@@ -498,6 +499,56 @@ export function setupCurriculum({
       keigoRow.append(keigoRefBtn, keigoStartBtn);
       keigoBox.append(keigoRow);
 
+      // Counters & Dates Reading Dojo (v55)
+      const counterBox = el("section", "path-stage counter-box");
+      counterBox.append(
+        el("h3", "", "量词・日期・时间读音道场（40 题促音/浊音避坑）"),
+        el("p", "path-stage-goal", "专攻「四日よっか / 八日ようか / 三本さんぼん / 三階さんがい / 一冊いっさつ」等一开口就卡壳的量词搭配与读音雷区。"),
+      );
+      const counterRow = el("div", "path-stage-actions");
+      const counterRefBtn = button("12 组量词音变速查表", "btn");
+      counterRefBtn.dataset.action = "open-counter-ref";
+      counterRefBtn.addEventListener("click", () => {
+        dialog.close();
+        openCounterReference?.();
+      });
+      const counterStartBtn = button("开始 12 题量词特训", "btn btn-primary");
+      counterStartBtn.dataset.action = "start-counter-drill";
+      counterStartBtn.disabled = !canGo;
+      counterStartBtn.addEventListener("click", async () => {
+        if (await startCounterDrill?.()) {
+          dialog.close();
+          $("leave-review").focus({ preventScroll: true });
+        }
+      });
+      counterRow.append(counterRefBtn, counterStartBtn);
+      counterBox.append(counterRow);
+
+      // High-Frequency Adverbs & Onomatopoeia Dojo (v56)
+      const adverbBox = el("section", "path-stage adverb-box");
+      adverbBox.append(
+        el("h3", "", "高频副词与拟态词道场（36 题地道表达辨析）"),
+        el("p", "path-stage-goal", "集中打透「しっかり/すっかり/うっかり/がっかり」八兄弟、「せっかく/わざわざ/わざと」与否定呼应副词。"),
+      );
+      const adverbRow = el("div", "path-stage-actions");
+      const adverbRefBtn = button("6 组易混副词速查表", "btn");
+      adverbRefBtn.dataset.action = "open-adverb-ref";
+      adverbRefBtn.addEventListener("click", () => {
+        dialog.close();
+        openAdverbReference?.();
+      });
+      const adverbStartBtn = button("开始 12 题副词特训", "btn btn-primary");
+      adverbStartBtn.dataset.action = "start-adverb-drill";
+      adverbStartBtn.disabled = !canGo;
+      adverbStartBtn.addEventListener("click", async () => {
+        if (await startAdverbDrill?.()) {
+          dialog.close();
+          $("leave-review").focus({ preventScroll: true });
+        }
+      });
+      adverbRow.append(adverbRefBtn, adverbStartBtn);
+      adverbBox.append(adverbRow);
+
       // 5 Real-Life Scenario Theme Packs (v54)
       const themeBox = el("section", "path-stage theme-packs-box");
       themeBox.append(
@@ -539,7 +590,7 @@ export function setupCurriculum({
         historyBox.append(list);
       }
 
-      extraEl.replaceChildren(grid, jlptBox, listenBox, keigoBox, themeBox, historyBox);
+      extraEl.replaceChildren(grid, jlptBox, listenBox, keigoBox, counterBox, adverbBox, themeBox, historyBox);
       return;
     }
 

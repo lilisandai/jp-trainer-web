@@ -364,6 +364,50 @@ export function buildKeigoDrillPlan({ quizzes = [], shuffle, count = 12, recentI
   return queue.length ? { queue } : null;
 }
 
+export function buildCounterDrillPlan({ quizzes = [], shuffle, count = 12, recentItemIds = new Set() }) {
+  const mix = shuffle || ((arr) => [...arr]);
+  const ordered = mix([...quizzes]).sort((a, b) =>
+    Number(recentItemIds.has(a.id)) - Number(recentItemIds.has(b.id)));
+  const picks = ordered.slice(0, count);
+  const queue = picks.map((q) => ({
+    key: cardKey(q.level, "dialogue", "counter_reading"),
+    item: {
+      ...q,
+      counter: true,
+      register: "formal",
+      target_jp: `${q.before}${q.answer.replace(/（[^）]*）/g, "")}${q.after}`,
+      target_zh: q.prompt,
+      grammar_tags: ["counter_reading"],
+    },
+    mode: "counter",
+    category: "dialogue",
+    tag: "counter_reading",
+  }));
+  return queue.length ? { queue } : null;
+}
+
+export function buildAdverbDrillPlan({ quizzes = [], shuffle, count = 12, recentItemIds = new Set() }) {
+  const mix = shuffle || ((arr) => [...arr]);
+  const ordered = mix([...quizzes]).sort((a, b) =>
+    Number(recentItemIds.has(a.id)) - Number(recentItemIds.has(b.id)));
+  const picks = ordered.slice(0, count);
+  const queue = picks.map((q) => ({
+    key: cardKey(q.level, "dialogue", "adverb_onomatopoeia"),
+    item: {
+      ...q,
+      adverb: true,
+      register: "formal",
+      target_jp: `${q.before}${q.answer}${q.after}`,
+      target_zh: q.prompt,
+      grammar_tags: ["adverb_onomatopoeia"],
+    },
+    mode: "adverb",
+    category: "dialogue",
+    tag: "adverb_onomatopoeia",
+  }));
+  return queue.length ? { queue } : null;
+}
+
 export function buildThemePackPlan({ pack, themeId, recentItemIds = new Set(), recentHistory, shuffle, count = 12 }) {
   const theme = THEME_PACKS.find((t) => t.id === themeId);
   if (!theme) return null;

@@ -24,9 +24,9 @@ import { setupShadowing } from "./shadowing.js";
 import { renderFeedbackPanel, renderSessionSummaryPanel } from "./feedback.js";
 import { renderPitchBadge } from "./pitch.js";
 import {
-  buildDailyLessonPlan, buildJlptFullExamPlan, buildKeigoDrillPlan, buildListeningDrillPlan,
-  buildMockExamPlan, buildRegisterSwapPlan, buildSessionShadowingTracks, buildStarDrillPlan,
-  buildThemePackPlan, interleavePacks, THEME_PACKS,
+  buildAdverbDrillPlan, buildCounterDrillPlan, buildDailyLessonPlan, buildJlptFullExamPlan,
+  buildKeigoDrillPlan, buildListeningDrillPlan, buildMockExamPlan, buildRegisterSwapPlan,
+  buildSessionShadowingTracks, buildStarDrillPlan, buildThemePackPlan, interleavePacks, THEME_PACKS,
 } from "./sessions.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
@@ -47,6 +47,8 @@ const modes = {
   jlpt_star: { mount: mountJlptStar, category: "block" },
   listening: { mount: null, category: "dialogue" },
   keigo: { mount: null, category: "dialogue" },
+  counter: { mount: null, category: "dialogue" },
+  adverb: { mount: null, category: "dialogue" },
 };
 const furiganaValues = [
   { key: "all", label: "全显", description: "全显示" },
@@ -823,12 +825,14 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
-  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.themePack));
+  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.counterDrill || session?.adverbDrill || session?.themePack));
   if (session?.mockExam) $("session-again").textContent = "再测一套";
   else if (session?.dailyLesson) $("session-again").textContent = "再来一组微课";
   else if (session?.starDrill) $("session-again").textContent = "再练 10 题 ★排序";
   else if (session?.listeningDrill) $("session-again").textContent = "再听 10 题盲听";
   else if (session?.keigoDrill) $("session-again").textContent = "再练 12 题敬语";
+  else if (session?.counterDrill) $("session-again").textContent = "再练 12 题量词";
+  else if (session?.adverbDrill) $("session-again").textContent = "再练 12 题副词";
   else if (session?.themePack) $("session-again").textContent = "再来一组同主题";
   else $("session-again").textContent = "再来一轮";
   const completedSession = Boolean(session && !available.length);
@@ -1285,7 +1289,7 @@ $("next-question").addEventListener("click", async () => {
     await waitForRecentHistory();
     if (answer !== result || session) return;
   }
-  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.themePack) session.cursor += 1;
+  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.counterDrill || session?.adverbDrill || session?.themePack) session.cursor += 1;
   else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
   showQuestion();
@@ -1472,6 +1476,48 @@ async function startKeigoDrill(repeat = false) {
   }
 }
 
+async function startCounterDrill(repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  startingReview = true;
+  updateNavigation();
+  try {
+    const mod = await import("./counters.js");
+    modes.counter.mount = mod.mountCounter;
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildCounterDrillPlan({ quizzes: mod.COUNTER_QUIZZES, shuffle, count: 12, recentItemIds });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue: plan.queue, counterDrill: true }, null, "量词・日期读音道场");
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+async function startAdverbDrill(repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  startingReview = true;
+  updateNavigation();
+  try {
+    const mod = await import("./adverbs.js");
+    modes.adverb.mount = mod.mountAdverb;
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildAdverbDrillPlan({ quizzes: mod.ADVERB_QUIZZES, shuffle, count: 12, recentItemIds });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue: plan.queue, adverbDrill: true }, null, "高频副词与拟态词道场");
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
 async function startThemePack(themeId, repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
@@ -1597,6 +1643,10 @@ $("session-again").addEventListener("click", async () => {
     if (await startListeningDrill(session.listeningDrill.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.keigoDrill) {
     if (await startKeigoDrill(true)) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.counterDrill) {
+    if (await startCounterDrill(true)) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.adverbDrill) {
+    if (await startAdverbDrill(true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.themePack) {
     if (await startThemePack(session.themePack.themeId, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.dailyLesson) {
@@ -1991,7 +2041,7 @@ function readingText() {
   if (!current) return "";
   if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   if (currentMode() === "dialogue" || currentMode() === "passage") return mounted?.speechText() || "";
-  if (current.listening || current.keigo) return current.target_jp || "";
+  if (current.listening || current.keigo || current.counter || current.adverb) return current.target_jp || "";
   if (current.contraction) return current.target_jp || current.full_jp || "";
   if (current.rapid || current.classify) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
@@ -2530,6 +2580,20 @@ const curriculum = setupCurriculum({
     $("details-content").replaceChildren(keigoMod.buildKeigoReferenceContent({ el, button, speech }));
     if (!$("details-dialog").open) $("details-dialog").showModal();
   },
+  startCounterDrill: () => startCounterDrill(false),
+  async openCounterReference() {
+    const mod = await import("./counters.js");
+    $("details-title").textContent = "12 组量词与日期读音速查表";
+    $("details-content").replaceChildren(mod.buildCounterReferenceContent({ el, button, speech }));
+    if (!$("details-dialog").open) $("details-dialog").showModal();
+  },
+  startAdverbDrill: () => startAdverbDrill(false),
+  async openAdverbReference() {
+    const mod = await import("./adverbs.js");
+    $("details-title").textContent = "6 组高频易混副词速查表";
+    $("details-content").replaceChildren(mod.buildAdverbReferenceContent({ el, button, speech }));
+    if (!$("details-dialog").open) $("details-dialog").showModal();
+  },
   startThemePack: (themeId) => startThemePack(themeId, false),
   themePacks: THEME_PACKS,
   getExamHistory: () => examHistory,
@@ -2603,6 +2667,20 @@ const shadowing = setupShadowing({
         });
       }
       return sentences.slice(0, 24);
+    }
+    if (source === "keigo_listen") {
+      const { KEIGO_QUIZZES } = await import("./keigo.js");
+      return shuffle([...KEIGO_QUIZZES]).map((q) => {
+        const full = `${q.before}${q.answer}${q.after}`;
+        return {
+          level: q.level,
+          register: "formal",
+          scenario: `敬语 · ${q.scenario}`,
+          target_jp: full,
+          target_zh: q.prompt,
+          blocks: [{ text: full }],
+        };
+      });
     }
     if (source === "vocab_notebook") {
       return vocabNotebook.map((entry) => ({
