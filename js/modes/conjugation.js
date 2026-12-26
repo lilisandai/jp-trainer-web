@@ -80,7 +80,31 @@ export function buildConjugationTable(word, el, japanese) {
     th.scope = "row";
     const tdForm = el("td");
     tdForm.append(japanese({ text: result.text, ruby: result.reading }));
-    const tdHint = el("td", "verb-table-hint", FORM_HINTS[form] || "");
+    const tdHint = el("td", "verb-table-hint");
+    tdHint.append(el("span", "", FORM_HINTS[form] || ""));
+    if (result.steps?.length) {
+      const stepBox = el("details", "verb-step-details");
+      stepBox.append(el("summary", "verb-step-summary", "看推演"));
+      const ol = el("ol", "verb-step-list");
+      // Highlight stem vs changed ending using common prefix with dict_form
+      let prefixLen = 0;
+      const base = word.dict_form || "";
+      while (prefixLen < base.length && prefixLen < result.text.length && base[prefixLen] === result.text[prefixLen]) {
+        prefixLen += 1;
+      }
+      if (prefixLen > 0 && prefixLen < result.text.length) {
+        const diffLi = el("li", "verb-step-diff");
+        diffLi.append(
+          el("span", "verb-stem", result.text.slice(0, prefixLen)),
+          el("strong", "verb-ending", result.text.slice(prefixLen)),
+          el("small", "", `（词干「${result.text.slice(0, prefixLen)}」+ 变化尾「${result.text.slice(prefixLen)}」）`),
+        );
+        ol.append(diffLi);
+      }
+      for (const step of result.steps) ol.append(el("li", "", step));
+      stepBox.append(ol);
+      tdHint.append(stepBox);
+    }
     row.append(th, tdForm, tdHint);
   }
   return table;

@@ -1,8 +1,6 @@
 /** Offline Audio Shadowing Player ("磨耳朵跟读") using Web Speech API + Local AB Recording. */
 
-import { createShadowRecorder } from "./recorder.js";
-
-export function setupShadowing({ el, japanese, speech, getPlaylist }) {
+export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, savePrefs }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("shadowing-dialog");
   const sourceEl = $("shadow-source");
@@ -24,13 +22,29 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
   const abBtn = $("shadow-ab");
   const speechCheckBtn = $("shadow-speech-check");
   const recordStatus = $("shadow-record-status");
-  const recorder = createShadowRecorder();
+  let recorder = {
+    isRecording: () => false,
+    hasRecording: () => false,
+    stopRecognition: () => {},
+    stopPlayback: () => {},
+    clearRecording: () => {},
+    cleanup: () => {},
+  };
+  let recorderLoaded = false;
+  async function ensureRecorder() {
+    if (recorderLoaded) return recorder;
+    const mod = await import("./recorder.js");
+    recorder = mod.createShadowRecorder();
+    recorderLoaded = true;
+    return recorder;
+  }
 
   let tracks = [];
   let cursor = 0;
   let playing = false;
   let loopOne = false;
   let revealed = false;
+  let forceBlind = false;
   let runId = 0;
   let timer = null;
 
@@ -51,6 +65,36 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     });
   }
 
+  function syncMediaSession() {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      const track = tracks[cursor];
+      if (!track) return;
+      if (typeof MediaMetadata !== "undefined") {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.scenario || track.target_jp?.slice(0, 24) || "磨耳朵跟读",
+          artist: `${track.level || "日语"} · 句块工房`,
+          album: "离线磨耳朵随身听",
+        });
+      }
+      navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+      navigator.mediaSession.setActionHandler("play", () => { if (!playing && tracks.length) startPlayback(); });
+      navigator.mediaSession.setActionHandler("pause", () => { if (playing) stopPlayback("已通过耳机暂停"); });
+      navigator.mediaSession.setActionHandler("previoustrack", () => prevBtn.click());
+      navigator.mediaSession.setActionHandler("nexttrack", () => nextBtn.click());
+    } catch {
+      // Ignore browsers that partially implement MediaSession
+    }
+  }
+
+  function persistPrefs() {
+    savePrefs?.({
+      speed: speedEl.value,
+      pause: pauseEl.value,
+      blind: Boolean(blindEl.checked),
+    });
+  }
+
   function stopPlayback(statusText = "已暂停") {
     runId += 1;
     playing = false;
@@ -59,6 +103,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     playBtn.textContent = "开始跟读";
     playBtn.setAttribute("aria-pressed", "false");
     phaseEl.textContent = tracks.length ? statusText : "当前来源暂无可听句子";
+    syncMediaSession();
   }
 
   function updateRecordButtons() {
@@ -104,7 +149,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     const metaParts = [`${cursor + 1} / ${tracks.length}`, track.level, track.scenario, reg].filter(Boolean);
     metaEl.textContent = metaParts.join(" · ");
 
-    const hideText = Boolean(blindEl.checked && !revealed);
+    const hideText = Boolean((blindEl.checked || forceBlind) && !revealed);
     revealBtn.hidden = !hideText;
     sentenceEl.replaceChildren();
     if (track.roleplay) {
@@ -153,7 +198,9 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     while (id === runId && playing && tracks.length) {
       const track = tracks[cursor];
       revealed = false;
+      forceBlind = false;
       renderCurrent();
+      syncMediaSession();
 
       const speedMode = speedEl.value;
       const pauseMs = Number(pauseEl.value) || 3000;
@@ -181,6 +228,38 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
           await speech.speakAsync(text, speedMode === "slow" ? 0.76 : 0.96);
           if (id !== runId || !playing) break;
           if (!await sleep(Math.min(pauseMs, 1800), id)) break;
+        }
+        if (!loopOne) cursor = (cursor + 1) % tracks.length;
+        continue;
+      }
+
+      if (speedMode === "progressive") {
+        // 3-pass mastery loop: ① Slow clear -> ② Normal shadow -> ③ Blind ear check
+        if (!hasVoice) {
+          phaseEl.textContent = "三遍递进（未检测到语音 · 默读计时中）";
+          if (!await sleep(Math.max(1500, Math.min(pauseMs, 2500)), id)) break;
+        } else {
+          phaseEl.textContent = "① 慢速听清音节（0.72×）…";
+          await speech.speakAsync(text, 0.72);
+          if (id !== runId || !playing) break;
+          if (!await sleep(Math.min(pauseMs, 1400), id)) break;
+
+          phaseEl.textContent = "② 常速自然朗读…";
+          await speech.speakAsync(text, 1);
+          if (id !== runId || !playing) break;
+          phaseEl.textContent = `② 请开口跟读（停顿 ${pauseMs / 1000} 秒）…`;
+          if (!await sleep(pauseMs, id)) break;
+
+          forceBlind = true;
+          revealed = false;
+          renderCurrent();
+          phaseEl.textContent = "③ 盲听脱稿检验…";
+          await speech.speakAsync(text, 1);
+          if (id !== runId || !playing) break;
+          if (!await sleep(Math.min(pauseMs, 1800), id)) break;
+          forceBlind = false;
+          revealed = true;
+          renderCurrent();
         }
         if (!loopOne) cursor = (cursor + 1) % tracks.length;
         continue;
@@ -253,8 +332,11 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
   }
 
   sourceEl.addEventListener("change", () => void loadSource());
+  speedEl.addEventListener("change", persistPrefs);
+  pauseEl.addEventListener("change", persistPrefs);
   blindEl.addEventListener("change", () => {
     revealed = false;
+    persistPrefs();
     renderCurrent();
   });
   revealBtn.addEventListener("click", () => {
@@ -294,6 +376,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
   if (recordBtn) {
     recordBtn.addEventListener("click", async () => {
       if (!tracks.length) return;
+      await ensureRecorder();
       if (recorder.isRecording()) {
         const ok = await recorder.stopRecording();
         recordStatus.textContent = ok
@@ -340,6 +423,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
   if (speechCheckBtn) {
     speechCheckBtn.addEventListener("click", async () => {
       if (!tracks.length) return;
+      await ensureRecorder();
       stopPlayback("语音核对中");
       const track = tracks[cursor];
       speechCheckBtn.disabled = true;
@@ -381,8 +465,17 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     }
   });
 
+  function applySavedPrefs() {
+    const saved = getPrefs?.();
+    if (!saved || typeof saved !== "object") return;
+    if (saved.speed && [...speedEl.options].some((o) => o.value === saved.speed)) speedEl.value = saved.speed;
+    if (saved.pause && [...pauseEl.options].some((o) => o.value === String(saved.pause))) pauseEl.value = String(saved.pause);
+    if (typeof saved.blind === "boolean") blindEl.checked = saved.blind;
+  }
+
   return {
     open(defaultSource) {
+      applySavedPrefs();
       const tempOpt = sourceEl.querySelector('option[value="__session__"]');
       if (tempOpt) tempOpt.remove();
       customPlaylist = null;

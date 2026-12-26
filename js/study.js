@@ -243,7 +243,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
-  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, waitComfortReady,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -938,6 +938,7 @@ export function setupStudy({
     if (loading) return;
     loading = true;
     focus.disabled = true;
+    if (waitComfortReady) await waitComfortReady().catch(() => {});
     paintDailyGoal();
     renderBookmarks();
     renderVocabNotebook();

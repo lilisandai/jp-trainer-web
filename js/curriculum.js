@@ -266,6 +266,7 @@ const VIEWS = [
 export function setupCurriculum({
   el, button, links, getProgress, canStart, openCard, startCardPractice, startStagePractice,
   startConfusionDrill, startMockExam, startStarDrill, startJlptExam, startListeningDrill,
+  startKeigoDrill, openKeigoReference, startThemePack, themePacks = [],
   getExamHistory, speakText,
 }) {
   const $ = (id) => document.getElementById(id);
@@ -472,6 +473,53 @@ export function setupCurriculum({
       }
       listenBox.append(listenRow);
 
+      // Keigo Practical Dojo (v50)
+      const keigoBox = el("section", "path-stage keigo-box");
+      keigoBox.append(
+        el("h3", "", "敬语实战道场（尊敬语 vs 自谦语 · 36 题高频避坑）"),
+        el("p", "path-stage-goal", "专治中国人最容易搞反的「把尊敬语用到自己身上 / 双重敬语」陷阱，覆盖职场汇报、邮件、面试与旅游点餐。"),
+      );
+      const keigoRow = el("div", "path-stage-actions");
+      const keigoRefBtn = button("14 组特殊敬语对照表", "btn");
+      keigoRefBtn.dataset.action = "open-keigo-ref";
+      keigoRefBtn.addEventListener("click", () => {
+        dialog.close();
+        openKeigoReference?.();
+      });
+      const keigoStartBtn = button("开始 12 题敬语实战", "btn btn-primary");
+      keigoStartBtn.dataset.action = "start-keigo-drill";
+      keigoStartBtn.disabled = !canGo;
+      keigoStartBtn.addEventListener("click", async () => {
+        if (await startKeigoDrill?.()) {
+          dialog.close();
+          $("leave-review").focus({ preventScroll: true });
+        }
+      });
+      keigoRow.append(keigoRefBtn, keigoStartBtn);
+      keigoBox.append(keigoRow);
+
+      // 5 Real-Life Scenario Theme Packs (v54)
+      const themeBox = el("section", "path-stage theme-packs-box");
+      themeBox.append(
+        el("h3", "", "真实情景主题包（单句 + 对话 + 短文一站串刷）"),
+        el("p", "path-stage-goal", "按真实生活或出行目标挑一个主题，12 题自动串联该场景下的助词、动词、语块、对话与短文完形。"),
+      );
+      const themeGrid = el("div", "theme-pack-grid");
+      for (const packDef of themePacks) {
+        const btn = button("", "btn theme-pack-btn");
+        btn.dataset.themePack = packDef.id;
+        btn.disabled = !canGo;
+        btn.append(el("strong", "", packDef.title), el("small", "theme-pack-desc", packDef.desc));
+        btn.addEventListener("click", async () => {
+          if (await startThemePack?.(packDef.id)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        themeGrid.append(btn);
+      }
+      themeBox.append(themeGrid);
+
       const history = getExamHistory?.() || [];
       const historyBox = el("section", "path-stage");
       historyBox.append(el("h3", "", "历史模考成绩走势"));
@@ -491,7 +539,7 @@ export function setupCurriculum({
         historyBox.append(list);
       }
 
-      extraEl.replaceChildren(grid, jlptBox, listenBox, historyBox);
+      extraEl.replaceChildren(grid, jlptBox, listenBox, keigoBox, themeBox, historyBox);
       return;
     }
 

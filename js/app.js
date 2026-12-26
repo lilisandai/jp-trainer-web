@@ -4,9 +4,7 @@ import { buildConjugationTable, mountConjugation } from "./modes/conjugation.js"
 import { mountDialogue } from "./modes/dialogue.js";
 import { mountPassage } from "./modes/passage.js";
 import { mountJlptStar } from "./modes/jlpt_star.js";
-import { mountListening } from "./modes/listening.js";
 import { buildContractionItems } from "./contractions.js";
-import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import {
@@ -25,10 +23,10 @@ import { setupCurriculum } from "./curriculum.js";
 import { setupShadowing } from "./shadowing.js";
 import { renderFeedbackPanel, renderSessionSummaryPanel } from "./feedback.js";
 import { renderPitchBadge } from "./pitch.js";
-import { buildVocabIndex, setupVocabLookup } from "./vocab.js";
 import {
-  buildDailyLessonPlan, buildJlptFullExamPlan, buildListeningDrillPlan, buildMockExamPlan,
-  buildRegisterSwapPlan, buildSessionShadowingTracks, buildStarDrillPlan, interleavePacks,
+  buildDailyLessonPlan, buildJlptFullExamPlan, buildKeigoDrillPlan, buildListeningDrillPlan,
+  buildMockExamPlan, buildRegisterSwapPlan, buildSessionShadowingTracks, buildStarDrillPlan,
+  buildThemePackPlan, interleavePacks, THEME_PACKS,
 } from "./sessions.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
@@ -47,7 +45,8 @@ const modes = {
   dialogue: { mount: mountDialogue, category: "dialogue" },
   passage: { mount: mountPassage, category: "passage" },
   jlpt_star: { mount: mountJlptStar, category: "block" },
-  listening: { mount: mountListening, category: "dialogue" },
+  listening: { mount: null, category: "dialogue" },
+  keigo: { mount: null, category: "dialogue" },
 };
 const furiganaValues = [
   { key: "all", label: "全显", description: "全显示" },
@@ -146,6 +145,9 @@ let vocabIndex = null;
 let examHistory = [];
 let examHistoryTouched = false;
 let examHistoryWrites = Promise.resolve();
+let shadowPrefs = null;
+let shadowPrefsTouched = false;
+let shadowPrefsWrites = Promise.resolve();
 
 function paintTodayCount() {
   const count = todayReviewCount(recentHistory);
@@ -821,11 +823,13 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
-  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill || session?.listeningDrill));
+  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.themePack));
   if (session?.mockExam) $("session-again").textContent = "再测一套";
   else if (session?.dailyLesson) $("session-again").textContent = "再来一组微课";
   else if (session?.starDrill) $("session-again").textContent = "再练 10 题 ★排序";
   else if (session?.listeningDrill) $("session-again").textContent = "再听 10 题盲听";
+  else if (session?.keigoDrill) $("session-again").textContent = "再练 12 题敬语";
+  else if (session?.themePack) $("session-again").textContent = "再来一组同主题";
   else $("session-again").textContent = "再来一轮";
   const completedSession = Boolean(session && !available.length);
   const wrongCount = completedSession ? (session.stats?.wrongEntries.length || 0) : 0;
@@ -1281,7 +1285,7 @@ $("next-question").addEventListener("click", async () => {
     await waitForRecentHistory();
     if (answer !== result || session) return;
   }
-  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill || session?.listeningDrill) session.cursor += 1;
+  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.themePack) session.cursor += 1;
   else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
   showQuestion();
@@ -1428,6 +1432,10 @@ async function startListeningDrill(levelChoice = "N5", repeat = false) {
   startingReview = true;
   updateNavigation();
   try {
+    if (!modes.listening.mount) {
+      const mod = await import("./modes/listening.js");
+      modes.listening.mount = mod.mountListening;
+    }
     if (historyRefresh) await waitForRecentHistory();
     const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
     const plan = buildListeningDrillPlan({ pack, levels, recentItemIds, recentHistory, shuffle, count: 10 });
@@ -1436,6 +1444,47 @@ async function startListeningDrill(levelChoice = "N5", repeat = false) {
     practiceTouched = true;
     const title = levelChoice === "ALL" ? "三级混合情景听辨" : `${levelChoice} 情景听辨实战`;
     showReview({ queue: plan.queue, listeningDrill: { levelChoice } }, null, title);
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+async function startKeigoDrill(repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  startingReview = true;
+  updateNavigation();
+  try {
+    const keigoMod = await import("./keigo.js");
+    modes.keigo.mount = keigoMod.mountKeigo;
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildKeigoDrillPlan({ quizzes: keigoMod.KEIGO_QUIZZES, shuffle, count: 12, recentItemIds });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue: plan.queue, keigoDrill: true }, null, "敬语实战道场");
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+async function startThemePack(themeId, repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  startingReview = true;
+  updateNavigation();
+  try {
+    if (historyRefresh) await waitForRecentHistory();
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildThemePackPlan({ pack, themeId, recentItemIds, recentHistory, shuffle, count: 12 });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue: plan.queue, themePack: { themeId } }, null, `情景主题 · ${plan.theme.title}`);
     return true;
   } finally {
     startingReview = false;
@@ -1546,6 +1595,10 @@ $("session-again").addEventListener("click", async () => {
     if (await startStarDrill(session.starDrill.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.listeningDrill) {
     if (await startListeningDrill(session.listeningDrill.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.keigoDrill) {
+    if (await startKeigoDrill(true)) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.themePack) {
+    if (await startThemePack(session.themePack.themeId, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.dailyLesson) {
     if (await startDailyLesson(true)) $("leave-review").focus({ preventScroll: true });
   }
@@ -1772,6 +1825,102 @@ function paintFurigana() {
   $("furigana-toggle").setAttribute("aria-label", `振假名，目前${description}`);
 }
 
+let pendingComfortLoad = null;
+let comfortReady = Promise.resolve();
+
+function loadComfortPreferences(request, remount) {
+  const comfortSignal = timeoutSignal(4000);
+  const run = Promise.allSettled([
+    storage.getMeta("daily_goal", { signal: comfortSignal }),
+    storage.getMeta("bookmarked_items", { signal: comfortSignal }),
+    storage.getMeta("blind_listen", { signal: comfortSignal }),
+    storage.getMeta("theme_mode", { signal: comfortSignal }),
+    storage.getMeta("font_scale", { signal: comfortSignal }),
+    storage.getMeta("particle_input_mode", { signal: comfortSignal }),
+    storage.getMeta("adaptive_scaffold", { signal: comfortSignal }),
+  ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, pInputSaved, scaffoldSaved]) => {
+    if (request !== submodePreferenceRequest) return;
+    if (!bookmarksTouched && bookmarksSaved.status === "fulfilled" && Array.isArray(bookmarksSaved.value)) {
+      bookmarks = bookmarksSaved.value
+        .filter((entry) => entry && typeof entry.id === "string" && typeof entry.category === "string")
+        .slice(0, 120);
+      paintBookmarkButton();
+    }
+    if (!particleInputModeTouched && pInputSaved.status === "fulfilled") {
+      particleInputMode = pInputSaved.value === "typing" ? "typing" : "choice";
+      if (remount && !session && !result && mode === "particles") showQuestion();
+    }
+    if (!adaptiveScaffoldTouched && scaffoldSaved.status === "fulfilled" && typeof scaffoldSaved.value === "boolean") {
+      adaptiveScaffold = scaffoldSaved.value;
+    }
+    if (!themeTouched && themeSaved.status === "fulfilled" && (themeSaved.value === "dark" || themeSaved.value === "light")) {
+      themeMode = themeSaved.value;
+      paintTheme();
+    }
+    if (!fontTouched && fontSaved.status === "fulfilled" && (fontSaved.value === "large" || fontSaved.value === "normal")) {
+      fontScale = fontSaved.value;
+      paintFontScale();
+    }
+    if (!blindListenTouched && blindSaved.status === "fulfilled" && typeof blindSaved.value === "boolean") {
+      blindListen = blindSaved.value;
+      paintBlindListen();
+    }
+    if (!dailyGoalTouched && goalSaved.status === "fulfilled") {
+      const n = Number(goalSaved.value);
+      if ([10, 15, 20, 30].includes(n)) {
+        dailyGoal = n;
+        paintTodayCount();
+      }
+    }
+    const wave2Signal = timeoutSignal(4000);
+    return Promise.allSettled([
+      storage.getMeta("early_review_keys", { signal: wave2Signal }),
+      storage.getMeta("grammar_notes", { signal: wave2Signal }),
+      storage.getMeta("vocab_notebook", { signal: wave2Signal }),
+      storage.getMeta("exam_history", { signal: wave2Signal }),
+      storage.getMeta("shadow_prefs", { signal: wave2Signal }),
+      storage.getMeta("assembly_neutral_hints", { signal: wave2Signal }),
+      storage.getMeta("tts_auto_speak", { signal: wave2Signal }),
+      storage.getMeta("tts_voice_name", { signal: wave2Signal }),
+    ]).then(([earlySaved, notesSaved, vocabSaved, examSaved, shadowSaved, neutralSaved, autoSpeakSaved, voiceSaved]) => {
+      if (request !== submodePreferenceRequest) return;
+      if (neutralSaved.status === "fulfilled" && typeof neutralSaved.value === "boolean" && neutralSaved.value !== neutralHints) {
+        neutralHints = neutralSaved.value;
+        if (pack && currentMode() === "assembly" && !result) showQuestion();
+      }
+      if (autoSpeakSaved.status === "fulfilled" && typeof autoSpeakSaved.value === "boolean") {
+        speech.setAutoSpeak(autoSpeakSaved.value);
+      }
+      if (voiceSaved.status === "fulfilled" && typeof voiceSaved.value === "string") {
+        speech.setPreferredVoice(voiceSaved.value);
+      }
+      if (!shadowPrefsTouched && shadowSaved.status === "fulfilled" && shadowSaved.value && typeof shadowSaved.value === "object") {
+        shadowPrefs = shadowSaved.value;
+      }
+      if (!examHistoryTouched && examSaved.status === "fulfilled" && Array.isArray(examSaved.value)) {
+        examHistory = examSaved.value.filter((r) => r && typeof r.pct === "number").slice(0, 20);
+      }
+      if (!vocabNotebookTouched && vocabSaved.status === "fulfilled" && Array.isArray(vocabSaved.value)) {
+        vocabNotebook = vocabSaved.value
+          .filter((entry) => entry && typeof entry.w === "string")
+          .slice(0, 200);
+      }
+      if (!grammarNotesTouched && notesSaved.status === "fulfilled" && notesSaved.value && typeof notesSaved.value === "object" && !Array.isArray(notesSaved.value)) {
+        const cleaned = {};
+        for (const [k, v] of Object.entries(notesSaved.value)) {
+          if (typeof v === "string" && v.trim()) cleaned[k] = v.trim().slice(0, 120);
+        }
+        grammarNotes = cleaned;
+      }
+      if (!earlyReviewTouched && earlySaved.status === "fulfilled" && Array.isArray(earlySaved.value)) {
+        earlyReviewKeys = new Set(earlySaved.value.filter((k) => typeof k === "string"));
+      }
+    });
+  });
+  comfortReady = run;
+  return run;
+}
+
 function loadPreferences({ remount = false } = {}) {
   void storage.getMeta("furigana_mode").then((saved) => {
     const position = furiganaValues.findIndex(({ key }) => key === saved);
@@ -1781,23 +1930,8 @@ function loadPreferences({ remount = false } = {}) {
     }
   }).catch(() => {});
 
-  void storage.getMeta("assembly_neutral_hints").then((saved) => {
-    if (typeof saved === "boolean" && saved !== neutralHints) {
-      neutralHints = saved;
-      if (pack && currentMode() === "assembly" && !result) showQuestion();
-    }
-  }).catch(() => {});
-
-  void storage.getMeta("tts_auto_speak").then((saved) => {
-    if (typeof saved === "boolean") speech.setAutoSpeak(saved);
-  }).catch(() => {});
-
-  void storage.getMeta("tts_voice_name").then((saved) => {
-    if (typeof saved === "string") speech.setPreferredVoice(saved);
-  }).catch(() => {});
-
   const request = ++submodePreferenceRequest;
-  const signal = timeoutSignal(1500);
+  const signal = timeoutSignal(4000);
   const submodeReady = Promise.allSettled([
     storage.getMeta("particle_variant", { signal }),
     storage.getMeta("particle_focus", { signal }),
@@ -1835,75 +1969,12 @@ function loadPreferences({ remount = false } = {}) {
           || (mode === "conjugation" && inputMode !== previousInput))) showQuestion();
   });
 
-  // Load comfort & secondary preferences after critical submode fetches so startup never starves HTTP/1.1 sockets.
-  void submodeReady.then(() => {
-    const comfortSignal = timeoutSignal(3000);
-    return Promise.allSettled([
-      storage.getMeta("daily_goal", { signal: comfortSignal }),
-      storage.getMeta("bookmarked_items", { signal: comfortSignal }),
-      storage.getMeta("blind_listen", { signal: comfortSignal }),
-      storage.getMeta("theme_mode", { signal: comfortSignal }),
-      storage.getMeta("font_scale", { signal: comfortSignal }),
-      storage.getMeta("early_review_keys", { signal: comfortSignal }),
-      storage.getMeta("grammar_notes", { signal: comfortSignal }),
-      storage.getMeta("particle_input_mode", { signal: comfortSignal }),
-      storage.getMeta("adaptive_scaffold", { signal: comfortSignal }),
-      storage.getMeta("vocab_notebook", { signal: comfortSignal }),
-      storage.getMeta("exam_history", { signal: comfortSignal }),
-    ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, earlySaved, notesSaved, pInputSaved, scaffoldSaved, vocabSaved, examSaved]) => {
-      if (request !== submodePreferenceRequest) return;
-      if (!examHistoryTouched && examSaved.status === "fulfilled" && Array.isArray(examSaved.value)) {
-        examHistory = examSaved.value.filter((r) => r && typeof r.pct === "number").slice(0, 20);
-      }
-      if (!vocabNotebookTouched && vocabSaved.status === "fulfilled" && Array.isArray(vocabSaved.value)) {
-        vocabNotebook = vocabSaved.value
-          .filter((entry) => entry && typeof entry.w === "string")
-          .slice(0, 200);
-      }
-      if (!particleInputModeTouched && pInputSaved.status === "fulfilled") {
-        particleInputMode = pInputSaved.value === "typing" ? "typing" : "choice";
-        if (remount && !session && !result && mode === "particles") showQuestion();
-      }
-      if (!adaptiveScaffoldTouched && scaffoldSaved.status === "fulfilled" && typeof scaffoldSaved.value === "boolean") {
-        adaptiveScaffold = scaffoldSaved.value;
-      }
-      if (!grammarNotesTouched && notesSaved.status === "fulfilled" && notesSaved.value && typeof notesSaved.value === "object" && !Array.isArray(notesSaved.value)) {
-        const cleaned = {};
-        for (const [k, v] of Object.entries(notesSaved.value)) {
-          if (typeof v === "string" && v.trim()) cleaned[k] = v.trim().slice(0, 120);
-        }
-        grammarNotes = cleaned;
-      }
-      if (!themeTouched && themeSaved.status === "fulfilled" && (themeSaved.value === "dark" || themeSaved.value === "light")) {
-        themeMode = themeSaved.value;
-        paintTheme();
-      }
-      if (!fontTouched && fontSaved.status === "fulfilled" && (fontSaved.value === "large" || fontSaved.value === "normal")) {
-        fontScale = fontSaved.value;
-        paintFontScale();
-      }
-      if (!earlyReviewTouched && earlySaved.status === "fulfilled" && Array.isArray(earlySaved.value)) {
-        earlyReviewKeys = new Set(earlySaved.value.filter((k) => typeof k === "string"));
-      }
-      if (!blindListenTouched && blindSaved.status === "fulfilled" && typeof blindSaved.value === "boolean") {
-        blindListen = blindSaved.value;
-        paintBlindListen();
-      }
-      if (!dailyGoalTouched && goalSaved.status === "fulfilled") {
-        const n = Number(goalSaved.value);
-        if ([10, 15, 20, 30].includes(n)) {
-          dailyGoal = n;
-          paintTodayCount();
-        }
-      }
-      if (!bookmarksTouched && bookmarksSaved.status === "fulfilled" && Array.isArray(bookmarksSaved.value)) {
-        bookmarks = bookmarksSaved.value
-          .filter((entry) => entry && typeof entry.id === "string" && typeof entry.category === "string")
-          .slice(0, 120);
-        paintBookmarkButton();
-      }
-    });
-  });
+  // Defer comfort preferences until loadPack renders the first question on cold boot so HTTP/1.1 sockets never starve.
+  if (remount) {
+    void submodeReady.then(() => loadComfortPreferences(request, true));
+  } else {
+    pendingComfortLoad = () => loadComfortPreferences(request, false);
+  }
 
   return submodeReady;
 }
@@ -1920,7 +1991,7 @@ function readingText() {
   if (!current) return "";
   if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   if (currentMode() === "dialogue" || currentMode() === "passage") return mounted?.speechText() || "";
-  if (current.listening) return current.target_jp || "";
+  if (current.listening || current.keigo) return current.target_jp || "";
   if (current.contraction) return current.target_jp || current.full_jp || "";
   if (current.rapid || current.classify) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
@@ -1967,10 +2038,15 @@ $("prompt-speak-slow").addEventListener("click", (event) => {
 });
 
 let lanUrl = "";
-function paintPhoneQr(url) {
+let qrRenderer = null;
+async function paintPhoneQr(url) {
   lanUrl = url;
+  if (!qrRenderer) {
+    const mod = await import("./qrcode.js");
+    qrRenderer = mod.renderQrSvg;
+  }
   const theme = getComputedStyle(document.documentElement);
-  $("qr-frame").innerHTML = renderQrSvg(lanUrl, {
+  $("qr-frame").innerHTML = qrRenderer(lanUrl, {
     darkColor: theme.getPropertyValue("--ink").trim(),
     lightColor: theme.getPropertyValue("--bg-card").trim(),
   });
@@ -2178,7 +2254,7 @@ async function loadPack(preferencesReady) {
   let resumeReadFailed = false;
   try {
     const signal = timeoutSignal(20000);
-    const customSignal = timeoutSignal(1500);
+    const customSignal = timeoutSignal(4000);
     const levels = levelInputs.map(({ value }) => value);
     const historyReady = refreshRecentHistory(customSignal);
     const [lexemes, dialogues, grammarCards, passages, custom, position, preferredOrder, verbView, ...packs] = await Promise.all([
@@ -2256,9 +2332,28 @@ async function loadPack(preferencesReady) {
     if (request !== packRequest) return;
     if (!practiceTouched && !historyOnlyPractice()) void jumpToSyncedResume();
     refreshDueSummary();
+    if (pendingComfortLoad) {
+      const runComfort = pendingComfortLoad;
+      pendingComfortLoad = null;
+      void runComfort();
+    }
     if (!vocabIndex) {
-      void storage.getDataPack("vocab_lookup.json").then((list) => {
-        if (Array.isArray(list)) vocabIndex = buildVocabIndex(list);
+      void Promise.all([import("./vocab.js"), storage.getDataPack("vocab_lookup.json")]).then(([vocabMod, list]) => {
+        if (Array.isArray(list)) vocabIndex = vocabMod.buildVocabIndex(list);
+        if (!vocabLookupReady) {
+          vocabLookupReady = true;
+          vocabMod.setupVocabLookup({
+            el,
+            button,
+            speech,
+            getIndex: () => vocabIndex,
+            getLexemes: () => pack?.lexemes,
+            getSentences: () => pack?.practiceItems,
+            getNotebook: () => vocabNotebook,
+            toggleNotebookWord: toggleVocabWord,
+            openWordTable: showWordTableDialog,
+          });
+        }
       }).catch(() => {});
     }
   } catch {
@@ -2428,6 +2523,15 @@ const curriculum = setupCurriculum({
   startStarDrill: (levelChoice) => startStarDrill(levelChoice, false),
   startJlptExam: (levelChoice) => startJlptExam(levelChoice, false),
   startListeningDrill: (levelChoice) => startListeningDrill(levelChoice, false),
+  startKeigoDrill: () => startKeigoDrill(false),
+  async openKeigoReference() {
+    const keigoMod = await import("./keigo.js");
+    $("details-title").textContent = "14 组必背特殊敬语对照表";
+    $("details-content").replaceChildren(keigoMod.buildKeigoReferenceContent({ el, button, speech }));
+    if (!$("details-dialog").open) $("details-dialog").showModal();
+  },
+  startThemePack: (themeId) => startThemePack(themeId, false),
+  themePacks: THEME_PACKS,
   getExamHistory: () => examHistory,
   speakText: (text) => speech.speak(text, 1),
 });
@@ -2441,6 +2545,12 @@ const shadowing = setupShadowing({
   el,
   japanese,
   speech,
+  getPrefs: () => shadowPrefs,
+  savePrefs(prefs) {
+    shadowPrefs = prefs;
+    shadowPrefsTouched = true;
+    shadowPrefsWrites = shadowPrefsWrites.then(() => storage.setMeta("shadow_prefs", prefs)).catch(() => {});
+  },
   async getPlaylist(source) {
     if (!pack) return [];
     const withPair = (item) => ({
@@ -2542,17 +2652,7 @@ const shadowing = setupShadowing({
   },
 });
 
-setupVocabLookup({
-  el,
-  button,
-  speech,
-  getIndex: () => vocabIndex,
-  getLexemes: () => pack?.lexemes,
-  getSentences: () => pack?.practiceItems,
-  getNotebook: () => vocabNotebook,
-  toggleNotebookWord: toggleVocabWord,
-  openWordTable: showWordTableDialog,
-});
+let vocabLookupReady = false;
 
 $("shadowing-open").addEventListener("click", () => shadowing.open());
 $("tts-open-shadowing").addEventListener("click", () => {
@@ -2623,6 +2723,7 @@ setupStudy({
     dailyGoalWrites = dailyGoalWrites.then(() => storage.setMeta("daily_goal", value)).catch(() => {});
   },
   getTodayCount: () => todayReviewCount(recentHistory),
+  waitComfortReady: () => comfortReady,
   getBookmarks: () => bookmarks,
   getVocabNotebook: () => vocabNotebook,
   removeVocabWord(word) {
@@ -2783,6 +2884,8 @@ function reloadRestoredProgress(count) {
   vocabNotebook = [];
   examHistoryTouched = false;
   examHistory = [];
+  shadowPrefsTouched = false;
+  shadowPrefs = null;
   dailyGoal = 15;
   touchedRapidPreferences.clear();
   void loadPack(loadPreferences());

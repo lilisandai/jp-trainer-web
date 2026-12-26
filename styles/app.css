@@ -1997,6 +1997,164 @@
   }
 }
 
+/* v50-v54: Keigo Dojo, Syntax Skeleton Tree, Verb Step Expansion, Scenario Theme Packs */
+.keigo-stage {
+  display: grid;
+  gap: var(--space-3);
+}
+.keigo-dir-badge {
+  display: inline-block;
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.keigo-ref-wrap {
+  display: grid;
+  gap: var(--space-2);
+}
+.keigo-ref-table td, .keigo-ref-table th {
+  font-size: 0.86rem;
+  vertical-align: top;
+}
+.keigo-ref-note {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  background: var(--surface-alt);
+  padding: 6px 8px;
+}
+.syntax-tree-box {
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  padding: 8px 10px;
+}
+.syntax-tree-summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.syntax-tree-body {
+  margin-top: 8px;
+  display: grid;
+  gap: 10px;
+}
+.syntax-section-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.syntax-trunk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.syntax-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.syntax-role-tag {
+  font-size: 0.74rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.syntax-branch-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.syntax-branch-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  padding: 4px 8px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.syntax-arrow {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+.verb-step-details {
+  margin-top: 4px;
+}
+.verb-step-summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.verb-step-list {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  display: grid;
+  gap: 2px;
+}
+.verb-step-diff {
+  list-style: none;
+  margin-inline-start: -18px;
+  margin-bottom: 2px;
+  color: var(--ink);
+}
+.verb-stem {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-alt);
+}
+.verb-ending {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.theme-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.theme-pack-btn {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  justify-items: start;
+  padding: 10px 12px;
+  min-height: 56px;
+  height: auto;
+  white-space: normal;
+}
+.theme-pack-desc {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+  line-height: 1.38;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -228,6 +228,7 @@
       <label>朗读节奏
         <select id="shadow-speed">
           <option value="normal_slow">常速 → 停顿 → 慢速复读</option>
+          <option value="progressive">三遍递进（慢听 → 常速跟读 → 盲听检验）</option>
           <option value="normal">仅常速跟读</option>
           <option value="slow">仅慢速精听</option>
         </select>
@@ -687,7 +688,17 @@
         }
       });
       showInstall();
-      import("./js/app.js").catch((error) => {
+      import("./js/app.js").then(() => {
+        try { sessionStorage.removeItem("jp_boot_retried"); } catch {}
+      }).catch((error) => {
+        try {
+          if (location.protocol !== "file:" && !sessionStorage.getItem("jp_boot_retried")) {
+            sessionStorage.setItem("jp_boot_retried", "1");
+            location.reload();
+            return;
+          }
+          sessionStorage.removeItem("jp_boot_retried");
+        } catch {}
         console.error("Unable to start practice", error);
         message.textContent = "练习页面未能启动，请刷新重试。";
         const retry = document.getElementById("retry-load");

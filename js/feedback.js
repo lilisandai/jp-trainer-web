@@ -6,6 +6,68 @@
 import { buildWrongDiagnostic } from "./diagnostics.js";
 import { detectSurfaceGrammar, relatedGrammar } from "./grammar.js";
 
+const SYNTAX_ROLE_ZH = {
+  topic: "主题", subject: "主语", object: "宾语", predicate: "谓语",
+  time: "时间", place: "地点", modifier: "修饰", clause: "从句",
+  connector: "接续", adverb: "副词", target: "对象", means: "方式", reason: "原因",
+};
+const SYNTAX_CORE_ROLES = new Set(["topic", "subject", "object", "predicate"]);
+
+export function buildSyntaxTree(item, { el, japanese }) {
+  const blocks = item?.blocks;
+  if (!Array.isArray(blocks) || blocks.length < 3) return null;
+  if (item.rapid || item.classify || item.contraction || item.keigo) return null;
+  if (!blocks.some((b) => b.role || typeof b.modifies === "number")) return null;
+
+  const details = el("details", "syntax-tree-box");
+  details.append(el("summary", "syntax-tree-summary", `查看句法骨架（谁修饰谁 · ${blocks.length} 块）`));
+  const body = el("div", "syntax-tree-body");
+
+  const coreBlocks = blocks.map((b, i) => ({ b, i })).filter(({ b }) => SYNTAX_CORE_ROLES.has(b.role) || b.modifies === null);
+  if (coreBlocks.length) {
+    const trunk = el("div", "syntax-trunk");
+    trunk.append(el("span", "syntax-section-label", "核心主干"));
+    const chips = el("div", "syntax-trunk-chips");
+    for (const { b } of coreBlocks) {
+      const chip = el("span", "syntax-chip");
+      if (b.role) chip.dataset.role = b.role;
+      chip.append(el("small", "syntax-role-tag", SYNTAX_ROLE_ZH[b.role] || "主干"), " ");
+      const txt = el("span", "jp-text");
+      txt.lang = "ja";
+      txt.append(japanese ? japanese(b) : b.text);
+      chip.append(txt);
+      chips.append(chip);
+    }
+    trunk.append(chips);
+    body.append(trunk);
+  }
+
+  const branches = blocks
+    .map((b, i) => ({ b, i }))
+    .filter(({ b, i }) => typeof b.modifies === "number" && b.modifies >= 0 && b.modifies < blocks.length && b.modifies !== i);
+  if (branches.length) {
+    const branchBox = el("div", "syntax-branches");
+    branchBox.append(el("span", "syntax-section-label", "修饰指向（谁修饰谁）"));
+    const list = el("ul", "syntax-branch-list");
+    for (const { b } of branches) {
+      const target = blocks[b.modifies];
+      const li = el("li", "syntax-branch-item");
+      const src = el("span", "jp-text syntax-src");
+      src.lang = "ja";
+      src.append(japanese ? japanese(b) : b.text);
+      const dst = el("strong", "jp-text syntax-dst");
+      dst.lang = "ja";
+      dst.append(japanese ? japanese(target) : target.text);
+      li.append(el("span", "syntax-role-tag", SYNTAX_ROLE_ZH[b.role] || "修饰"), src, el("span", "syntax-arrow", "↳ 修饰"), dst);
+      list.append(li);
+    }
+    branchBox.append(list);
+    body.append(branchBox);
+  }
+  details.append(body);
+  return details;
+}
+
 export function buildPairComparison(pair, { el, japanese, makeSpeakButton }) {
   const box = el("div", "pair-compare");
   const isFormal = pair.register === "formal";
@@ -214,6 +276,8 @@ export function renderFeedbackPanel(feedback, answer, {
   }
   if (actions.children.length) feedback.append(actions);
   if (pairPanel) feedback.append(pairPanel);
+  const syntaxTree = buildSyntaxTree(current, { el, japanese });
+  if (syntaxTree) feedback.append(syntaxTree);
   const main = el("div", "feedback-main-grammar");
   renderGrammarCards(main, "本题语法：", mainCards, "btn grammar-main-chip");
   const sentences = current.rounds

@@ -1,12 +1,12 @@
 // publish_pages.py replaces this version with a hash of the published files.
-const VERSION = "420875ac075ec988";
+const VERSION = "b182260fbec71613";
 const ROOT = new URL("./", self.location.href);
 const PREFIX = "jp-trainer-shell:" + ROOT.pathname + ":";
 const CACHE = PREFIX + VERSION;
 const ASSETS = [
   "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png",
   "styles/theme.css", "styles/app.css",
-  "js/app.js", "js/storage.js", "js/study.js", "js/grammar.js", "js/curriculum.js", "js/shadowing.js", "js/diagnostics.js", "js/contractions.js", "js/feedback.js", "js/sessions.js", "js/pitch.js", "js/recorder.js", "js/vocab.js", "js/custom-items.js", "js/qrcode.js",
+  "js/app.js", "js/storage.js", "js/study.js", "js/grammar.js", "js/curriculum.js", "js/shadowing.js", "js/diagnostics.js", "js/contractions.js", "js/feedback.js", "js/sessions.js", "js/pitch.js", "js/recorder.js", "js/vocab.js", "js/keigo.js", "js/custom-items.js", "js/qrcode.js",
   "js/conjugator.js", "js/romaji.js", "js/srs.js", "js/tts.js", "js/cloud-sync.js",
   "js/cloud-panel.js", "js/sync-merge.js", "js/idb-storage.js", "js/vendor/nayuki-qrcode.js",
   "js/modes/assembly.js", "js/modes/conjugation.js", "js/modes/dialogue.js", "js/modes/particles.js", "js/modes/passage.js", "js/modes/jlpt_star.js", "js/modes/listening.js",

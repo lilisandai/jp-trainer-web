@@ -314,6 +314,110 @@ export function buildListeningDrillPlan({ pack, levels, recentItemIds = new Set(
   return queue.length ? { queue } : null;
 }
 
+export const THEME_PACKS = [
+  {
+    id: "travel", title: "日本自由行与餐饮",
+    desc: "点餐结账、问路换乘、酒店预约、景点参观与购物退换",
+    pattern: /点餐|餐|咖啡|茶|店|买|购|车站|电车|机场|酒店|旅|路|地图|美术馆|票|行李|包|伞|北海道|涩谷|餐厅|预约/,
+  },
+  {
+    id: "work", title: "日本职场与商务沟通",
+    desc: "汇报进度、会议室准备、发邮件报价、客户对接、交期变更与敬语",
+    pattern: /会议|资料|报告|邮件|客户|部长|上司|公司|出差|加班|同事|前辈|后辈|合同|报价|交期|项目|方案|办公|职场|转职|研修|值班|上线|企划|发表/,
+  },
+  {
+    id: "living", title: "租房搬家与日常生活",
+    desc: "看房签约、水电网络、快递收发、垃圾分类、做饭打扫与邻里往来",
+    pattern: /房|租|搬|快递|包裹|寄|邮局|家|厨房|打扫|洗|灯|窗|空调|冰箱|邻居|超市|便当|手机|充电|天气|雨|修|钥匙/,
+  },
+  {
+    id: "health", title: "就医买药与应急求助",
+    desc: "感冒发烧请假、药房问诊、身体不适、遗失物品、台风延误与警示标牌",
+    pattern: /病|药|医|感冒|发烧|请假|喉|痛|伤|失|忘|丢|门禁|台风|延误|事故|停|急|警示|安全|休|困|累|睡/,
+  },
+  {
+    id: "campus", title: "校园学习与朋友社交",
+    desc: "课堂作业、考试备考、社团活动、周末邀约、兴趣爱好与聚会聊天",
+    pattern: /学|课|考试|作业|老师|图书馆|留学|日语|词|汉字|电影|书|音乐|运动|周末|连休|朋友|聚会|邀|生日|旅行经历|兴趣|散步/,
+  },
+];
+
+export function buildKeigoDrillPlan({ quizzes = [], shuffle, count = 12, recentItemIds = new Set() }) {
+  const mix = shuffle || ((arr) => [...arr]);
+  const ordered = mix([...quizzes]).sort((a, b) =>
+    Number(recentItemIds.has(a.id)) - Number(recentItemIds.has(b.id)));
+  const picks = ordered.slice(0, count);
+  const queue = picks.map((q) => ({
+    key: cardKey(q.level, "dialogue", "keigo_practical"),
+    item: {
+      ...q,
+      keigo: true,
+      register: "formal",
+      target_jp: `${q.before}${q.answer}${q.after}`,
+      target_zh: q.prompt,
+      grammar_tags: ["keigo_practical"],
+    },
+    mode: "keigo",
+    category: "dialogue",
+    tag: "keigo_practical",
+  }));
+  return queue.length ? { queue } : null;
+}
+
+export function buildThemePackPlan({ pack, themeId, recentItemIds = new Set(), recentHistory, shuffle, count = 12 }) {
+  const theme = THEME_PACKS.find((t) => t.id === themeId);
+  if (!theme) return null;
+  const mix = shuffle || ((arr) => [...arr]);
+  const now = new Date();
+  const matchesText = (obj) => theme.pattern.test(
+    `${obj.scenario || ""} ${obj.title || ""} ${obj.genre || ""} ${obj.target_zh || ""} ${obj.full_zh || ""}`,
+  );
+  const sents = mix(pack.practiceItems.filter((item) => !item.custom && matchesText(item)));
+  const dlgs = mix((pack.dialogues || []).filter((d) => matchesText(d)));
+  const psgs = mix((pack.passages || []).filter((p) => matchesText(p)));
+
+  const seenPairs = new Set();
+  const pickFresh = (list, cat, limit) => {
+    const out = [];
+    const sorted = [...list].sort((a, b) =>
+      Number(recentItemIds.has(a.id)) - Number(recentItemIds.has(b.id))
+      || itemFreshness(recentHistory, a.id, cat, { now }).tier
+      - itemFreshness(recentHistory, b.id, cat, { now }).tier);
+    for (const item of sorted) {
+      if (out.length >= limit) break;
+      const pKey = item.pair_id ? [item.id, item.pair_id].sort().join("|") : item.id;
+      if (seenPairs.has(pKey)) continue;
+      seenPairs.add(pKey);
+      out.push(item);
+    }
+    return out;
+  };
+
+  const queue = [];
+  for (const item of pickFresh(sents.filter((s) => s.particle_slots?.length), "particle", 4)) {
+    const slot = item.particle_slots[0];
+    const tag = slot.tag || `particle_${slot.answer}`;
+    queue.push({ key: cardKey(item.level, "particle", tag), item, slot, mode: "particles", category: "particle", tag });
+  }
+  for (const item of pickFresh(sents.filter((s) => s.verb_slot), "conjugation", 3)) {
+    const tag = `verb_${item.verb_slot.target_form}`;
+    queue.push({ key: cardKey(item.level, "conjugation", tag), item, mode: "conjugation", category: "conjugation", tag });
+  }
+  for (const item of pickFresh(sents, "block", 2)) {
+    const tag = item.grammar_tags?.[0] || "syntax_block_order";
+    queue.push({ key: cardKey(item.level, "block", tag), item, mode: "assembly", category: "block", tag });
+  }
+  for (const dlg of pickFresh(dlgs, "dialogue", 2)) {
+    const tag = dlg.grammar_tags?.[0] || "dialogue_scene";
+    queue.push({ key: cardKey(dlg.level, "dialogue", tag), item: dlg, mode: "dialogue", category: "dialogue", tag });
+  }
+  for (const psg of pickFresh(psgs, "passage", 1)) {
+    const tag = `passage_${psg.id}`;
+    queue.push({ key: cardKey(psg.level, "passage", tag), item: psg, mode: "passage", category: "passage", tag });
+  }
+  return queue.length ? { queue: queue.slice(0, count), theme } : null;
+}
+
 export function buildSessionShadowingTracks(session, pack) {
   const wrongIds = new Set((session.stats?.wrongEntries || []).map(({ entry }) => entry?.item?.id).filter(Boolean));
   const seen = new Set();
