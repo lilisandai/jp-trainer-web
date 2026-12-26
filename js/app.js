@@ -1081,7 +1081,7 @@ async function saveReview() {
         historyRefresh?.savedAnswers.push(answer);
         savedCard = saved.card || schedule;
         if (saved.card) cards.set(review.card_key, saved.card);
-        if (earlyReviewKeys.has(review.card_key)) {
+        if (earlyReviewKeys.has(review.card_key) && review.is_correct && !review.assisted) {
           earlyReviewKeys.delete(review.card_key);
           saveEarlyReviewKeys();
         }
@@ -1324,7 +1324,7 @@ async function startRandomGrammar(links, count, label, register = selectedScope(
       $("review-status").textContent = "这组语法暂时没有可练的题。";
       return false;
     }
-    if (!repeat && result) advancePractice();
+    if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
     showReview({ queue, randomGrammar: { links, count, label, register, modeFilter } }, null, label);
     return true;
@@ -1381,7 +1381,7 @@ async function startRegisterSwap(levels, register, repeat = false) {
       return catalog.get(key)?.find((entry) => entry.item.id === item.id);
     }).filter(Boolean);
     if (!queue.length) return false;
-    if (!repeat && result) advancePractice();
+    if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
     showReview({ queue, registerSwap: { levels: new Set(levels), register } }, catalog, "敬体↔简体互译");
     return true;
@@ -1393,7 +1393,7 @@ async function startRegisterSwap(levels, register, repeat = false) {
 
 async function startMockExam(levelChoice = "ALL", repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
-  if (!repeat && session) return false;
+  if (!repeat && inActiveReview()) return false;
   const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
   startingReview = true;
   updateNavigation();
@@ -1430,7 +1430,7 @@ async function startMockExam(levelChoice = "ALL", repeat = false) {
     }
     const queue = interleavePacks(picksByCat);
     if (!queue.length) return false;
-    if (!repeat && result) advancePractice();
+    if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
     const title = levelChoice === "ALL" ? "N5–N3 综合小测" : `${levelChoice} 综合小测`;
     showReview({ queue, mockExam: { levelChoice } }, catalog, title);
@@ -2257,7 +2257,8 @@ setupLibrary({
   },
 });
 
-const canStartFocusedReview = () => !session && !pendingSave && !startingReview && !loadingTrack && !failedTrack;
+const inActiveReview = () => Boolean(session && reviewEntry());
+const canStartFocusedReview = () => !inActiveReview() && !pendingSave && !startingReview && !loadingTrack && !failedTrack;
 const readGrammarProgress = async () => new Map((await storage.getSrsCards()).map((card) => [card.card_key, card]));
 const grammar = setupGrammar({
   el, button, japanese, speakButton: makeSpeakButton,

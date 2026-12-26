@@ -302,7 +302,9 @@ export function setupGrammar({
     const tokens = normalize(search.value).trim().split(/\s+/).filter(Boolean);
     const matches = links().filter(({ card, mastery, terms }) =>
       (!level.value || card.level === level.value) && (!category.value || card.category === category.value)
-      && (!status.value || (progress && grammarStatus(mastery, progress) === status.value))
+      && (!status.value || (status.value === "有笔记"
+        ? Boolean(getNote?.(card.id))
+        : (progress && grammarStatus(mastery, progress) === status.value)))
       && tokens.every((token) => terms.includes(token)));
     filtered = matches.filter(({ catalog }) => catalog.size);
     randomFiltered.disabled = !canStart() || !filtered.length;
@@ -440,6 +442,15 @@ export function setupGrammar({
         event.preventDefault();
         setNote(card.id, input.value.trim());
         showDetail(entry);
+      });
+      noteEditor.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          noteEditor.hidden = true;
+          noteToggle?.setAttribute("aria-expanded", "false");
+          noteToggle?.focus({ preventScroll: true });
+        }
       });
       noteEditor.append(input, saveBtn, clearBtn);
       detail.append(noteEditor);

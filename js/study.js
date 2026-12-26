@@ -15,12 +15,12 @@ const MISTAKE_CATEGORIES = { block: "语块拼装", particle: "助词卡扣", co
 function weaknessLabel(row, entry) {
   if (row.category === "conjugation") {
     const [form, bucket] = row.tag.replace(/^verb_/, "").split("__");
-    const label = FORM_LABELS[form] || entry?.item.verb_slot.display_hint || form;
+    const label = FORM_LABELS[form] || entry?.item?.verb_slot?.display_hint || form;
     return [label, VERB_BUCKET_LABELS[bucket]].filter(Boolean).join(" · ");
   }
   if (!entry) return "旧记录中的考点";
-  const context = PARTICLE_CONTEXT[row.tag.split("_").at(-1)] || entry.item.scenario;
-  return `${entry.slot.answer} · ${context}`;
+  const context = PARTICLE_CONTEXT[row.tag.split("_").at(-1)] || entry.item?.scenario || "";
+  return entry.slot?.answer ? `${entry.slot.answer} · ${context}` : context;
 }
 
 function lexemeClassLabel(word) {

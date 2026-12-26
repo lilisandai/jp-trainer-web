@@ -102,15 +102,27 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
       const speedMode = speedEl.value;
       const pauseMs = Number(pauseEl.value) || 3000;
       const text = track.target_jp;
+      const hasVoice = speech.hasVoice();
 
-      if (speedMode === "slow") {
+      if (!hasVoice) {
+        phaseEl.textContent = "未检测到日语语音（默读计时跟练中）";
+        if (!await sleep(Math.max(1500, Math.min(pauseMs, 2500)), id)) break;
+      } else if (speedMode === "slow") {
         phaseEl.textContent = "慢速朗读中…";
-        await speech.speakAsync(text, 0.74);
+        const ok = await speech.speakAsync(text, 0.74);
         if (id !== runId || !playing) break;
+        if (!ok) {
+          phaseEl.textContent = "语音播报受限（默读计时跟练中）";
+          if (!await sleep(1500, id)) break;
+        }
       } else {
         phaseEl.textContent = "常速朗读中…";
-        await speech.speakAsync(text, 1);
+        const ok = await speech.speakAsync(text, 1);
         if (id !== runId || !playing) break;
+        if (!ok) {
+          phaseEl.textContent = "语音播报受限（默读计时跟练中）";
+          if (!await sleep(1500, id)) break;
+        }
       }
 
       phaseEl.textContent = `请开口跟读（停顿 ${pauseMs / 1000} 秒）…`;
@@ -121,7 +133,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
         renderCurrent();
       }
 
-      if (speedMode === "normal_slow") {
+      if (hasVoice && speedMode === "normal_slow") {
         phaseEl.textContent = "慢速复读核对…";
         await speech.speakAsync(text, 0.74);
         if (id !== runId || !playing) break;
@@ -191,6 +203,25 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
 
   dialog.addEventListener("close", () => {
     stopPlayback("已暂停");
+  });
+
+  dialog.addEventListener("keydown", (event) => {
+    if (!dialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const tag = event.target instanceof Element ? event.target.tagName : "";
+    if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+    if (event.key === " " && tag !== "BUTTON") {
+      event.preventDefault();
+      playBtn.click();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      prevBtn.click();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      nextBtn.click();
+    } else if ((event.key === "v" || event.key === "V") && !revealBtn.hidden) {
+      event.preventDefault();
+      revealBtn.click();
+    }
   });
 
   return {
