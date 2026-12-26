@@ -3,6 +3,7 @@ import { mountParticles } from "./modes/particles.js";
 import { buildConjugationTable, mountConjugation } from "./modes/conjugation.js";
 import { mountDialogue } from "./modes/dialogue.js";
 import { mountPassage } from "./modes/passage.js";
+import { mountJlptStar } from "./modes/jlpt_star.js";
 import { buildContractionItems } from "./contractions.js";
 import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
@@ -23,9 +24,10 @@ import { setupCurriculum } from "./curriculum.js";
 import { setupShadowing } from "./shadowing.js";
 import { renderFeedbackPanel, renderSessionSummaryPanel } from "./feedback.js";
 import { renderPitchBadge } from "./pitch.js";
+import { buildVocabIndex, setupVocabLookup } from "./vocab.js";
 import {
-  buildDailyLessonPlan, buildMockExamPlan, buildRegisterSwapPlan,
-  buildSessionShadowingTracks, interleavePacks,
+  buildDailyLessonPlan, buildJlptFullExamPlan, buildMockExamPlan, buildRegisterSwapPlan,
+  buildSessionShadowingTracks, buildStarDrillPlan, interleavePacks,
 } from "./sessions.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
@@ -43,6 +45,7 @@ const modes = {
   conjugation: { mount: mountConjugation, category: "conjugation" },
   dialogue: { mount: mountDialogue, category: "dialogue" },
   passage: { mount: mountPassage, category: "passage" },
+  jlpt_star: { mount: mountJlptStar, category: "block" },
 };
 const furiganaValues = [
   { key: "all", label: "全显", description: "全显示" },
@@ -134,6 +137,13 @@ let bookmarkWrites = Promise.resolve();
 let grammarNotes = {};
 let grammarNotesTouched = false;
 let grammarNotesWrites = Promise.resolve();
+let vocabNotebook = [];
+let vocabNotebookTouched = false;
+let vocabNotebookWrites = Promise.resolve();
+let vocabIndex = null;
+let examHistory = [];
+let examHistoryTouched = false;
+let examHistoryWrites = Promise.resolve();
 
 function paintTodayCount() {
   const count = todayReviewCount(recentHistory);
@@ -187,6 +197,16 @@ function saveGrammarNote(cardId, text) {
   grammarNotes = next;
   grammarNotesTouched = true;
   grammarNotesWrites = grammarNotesWrites.then(() => storage.setMeta("grammar_notes", grammarNotes)).catch(() => {});
+}
+
+function toggleVocabWord(entry) {
+  if (!entry?.w) return;
+  const exists = vocabNotebook.some((item) => item.w === entry.w);
+  vocabNotebook = exists
+    ? vocabNotebook.filter((item) => item.w !== entry.w)
+    : [{ ...entry, saved_at: new Date().toISOString() }, ...vocabNotebook].slice(0, 200);
+  vocabNotebookTouched = true;
+  vocabNotebookWrites = vocabNotebookWrites.then(() => storage.setMeta("vocab_notebook", vocabNotebook)).catch(() => {});
 }
 
 function toggleCurrentBookmark() {
@@ -641,7 +661,22 @@ function resetLeaveReview() {
   leave.textContent = session && !reviewEntry() ? "返回练习" : "退出复习";
 }
 
+function recordExamResult(activeSession) {
+  if (!activeSession?.mockExam || activeSession._recordedExam || !activeSession.stats?.firstAttempts) return;
+  activeSession._recordedExam = true;
+  const total = activeSession.stats.firstAttempts;
+  const correct = activeSession.stats.firstCorrect;
+  const pct = Math.round((correct / total) * 100);
+  examHistory = [
+    { title: activeSession.label || "综合小测", pct, correct, total, at: new Date().toISOString() },
+    ...examHistory,
+  ].slice(0, 20);
+  examHistoryTouched = true;
+  examHistoryWrites = examHistoryWrites.then(() => storage.setMeta("exam_history", examHistory)).catch(() => {});
+}
+
 function renderSessionSummary(activeSession) {
+  recordExamResult(activeSession);
   renderSessionSummaryPanel($("session-summary"), activeSession, {
     el, button, openGrammar: grammar.open,
   });
@@ -782,9 +817,10 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
-  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson));
+  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill));
   if (session?.mockExam) $("session-again").textContent = "再测一套";
   else if (session?.dailyLesson) $("session-again").textContent = "再来一组微课";
+  else if (session?.starDrill) $("session-again").textContent = "再练 10 题 ★排序";
   else $("session-again").textContent = "再来一轮";
   const completedSession = Boolean(session && !available.length);
   const wrongCount = completedSession ? (session.stats?.wrongEntries.length || 0) : 0;
@@ -1240,7 +1276,7 @@ $("next-question").addEventListener("click", async () => {
     await waitForRecentHistory();
     if (answer !== result || session) return;
   }
-  if (session?.randomGrammar || session?.registerSwap || session?.mockExam) session.cursor += 1;
+  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill) session.cursor += 1;
   else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
   showQuestion();
@@ -1268,6 +1304,7 @@ function showReview(prepared, catalog, label = "") {
         particle: { ok: 0, total: 0 },
         conjugation: { ok: 0, total: 0 },
         dialogue: { ok: 0, total: 0 },
+        passage: { ok: 0, total: 0 },
       },
     },
   };
@@ -1358,6 +1395,48 @@ async function startMockExam(levelChoice = "ALL", repeat = false) {
   }
 }
 
+async function startStarDrill(levelChoice = "N5", repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  startingReview = true;
+  updateNavigation();
+  try {
+    if (historyRefresh) await waitForRecentHistory();
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildStarDrillPlan({ pack, levels, recentItemIds, recentHistory, count: 10 });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue: plan.queue, starDrill: { levelChoice } }, null, `${levelChoice} ★星号语序排列`);
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+async function startJlptExam(levelChoice = "N5", repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  startingReview = true;
+  updateNavigation();
+  try {
+    if (historyRefresh) await waitForRecentHistory();
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildJlptFullExamPlan({ pack, levels, catalog: practiceCatalog(levels, "all"), recentItemIds, recentHistory });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue: plan.queue, mockExam: { levelChoice, jlptFull: true }, jlptFull: true }, plan.catalog, `${levelChoice} 五维全真模考`);
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
 async function startDailyLesson(repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
@@ -1431,7 +1510,13 @@ $("session-again").addEventListener("click", async () => {
     const { levels, register } = session.registerSwap;
     if (await startRegisterSwap(levels, register, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.mockExam) {
-    if (await startMockExam(session.mockExam.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
+    if (session.mockExam.jlptFull) {
+      if (await startJlptExam(session.mockExam.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
+    } else if (await startMockExam(session.mockExam.levelChoice, true)) {
+      $("leave-review").focus({ preventScroll: true });
+    }
+  } else if (session?.starDrill) {
+    if (await startStarDrill(session.starDrill.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.dailyLesson) {
     if (await startDailyLesson(true)) $("leave-review").focus({ preventScroll: true });
   }
@@ -1734,8 +1819,18 @@ function loadPreferences({ remount = false } = {}) {
       storage.getMeta("grammar_notes", { signal: comfortSignal }),
       storage.getMeta("particle_input_mode", { signal: comfortSignal }),
       storage.getMeta("adaptive_scaffold", { signal: comfortSignal }),
-    ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, earlySaved, notesSaved, pInputSaved, scaffoldSaved]) => {
+      storage.getMeta("vocab_notebook", { signal: comfortSignal }),
+      storage.getMeta("exam_history", { signal: comfortSignal }),
+    ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, earlySaved, notesSaved, pInputSaved, scaffoldSaved, vocabSaved, examSaved]) => {
       if (request !== submodePreferenceRequest) return;
+      if (!examHistoryTouched && examSaved.status === "fulfilled" && Array.isArray(examSaved.value)) {
+        examHistory = examSaved.value.filter((r) => r && typeof r.pct === "number").slice(0, 20);
+      }
+      if (!vocabNotebookTouched && vocabSaved.status === "fulfilled" && Array.isArray(vocabSaved.value)) {
+        vocabNotebook = vocabSaved.value
+          .filter((entry) => entry && typeof entry.w === "string")
+          .slice(0, 200);
+      }
       if (!particleInputModeTouched && pInputSaved.status === "fulfilled") {
         particleInputMode = pInputSaved.value === "typing" ? "typing" : "choice";
         if (remount && !session && !result && mode === "particles") showQuestion();
@@ -2129,6 +2224,11 @@ async function loadPack(preferencesReady) {
     if (request !== packRequest) return;
     if (!practiceTouched && !historyOnlyPractice()) void jumpToSyncedResume();
     refreshDueSummary();
+    if (!vocabIndex) {
+      void storage.getDataPack("vocab_lookup.json").then((list) => {
+        if (Array.isArray(list)) vocabIndex = buildVocabIndex(list);
+      }).catch(() => {});
+    }
   } catch {
     if (request !== packRequest) return;
     $("load-message").textContent = resumeReadFailed
@@ -2293,6 +2393,9 @@ const curriculum = setupCurriculum({
   startConfusionDrill: async (set, setLinks) =>
     startRandomGrammar(setLinks, 10, `易混辨析 · ${set.title.split("（")[0]}`, selectedScope().register, false, ""),
   startMockExam: (levelChoice) => startMockExam(levelChoice, false),
+  startStarDrill: (levelChoice) => startStarDrill(levelChoice, false),
+  startJlptExam: (levelChoice) => startJlptExam(levelChoice, false),
+  getExamHistory: () => examHistory,
 });
 
 $("path-open").addEventListener("click", () => {
@@ -2310,6 +2413,63 @@ const shadowing = setupShadowing({
       ...item,
       pairText: item.pair_id ? (pack.byId.get(item.pair_id)?.target_jp || "") : "",
     });
+    if (source === "dialogue_roleplay") {
+      const { levels, register } = selectedScope();
+      const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3"]);
+      const pool = (pack.dialogues || []).filter((d) => activeLevels.has(d.level)
+        && (register === "all" || d.register === register));
+      const turns = [];
+      for (const dlg of shuffle(pool)) {
+        for (const [rIdx, round] of (dlg.rounds || []).entries()) {
+          turns.push({
+            roleplay: true,
+            level: dlg.level,
+            register: dlg.register,
+            scenario: `${dlg.scenario}（第 ${rIdx + 1} 轮）`,
+            promptJp: round.prompt.jp,
+            promptParts: round.prompt.parts,
+            promptZh: round.prompt.zh,
+            target_jp: round.answer.text,
+            replyParts: round.answer.parts,
+            target_zh: round.target_zh,
+          });
+          if (turns.length >= 24) return turns;
+        }
+      }
+      return turns;
+    }
+    if (source === "passages_listen") {
+      const { levels, register } = selectedScope();
+      const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3"]);
+      const pool = (pack.passages || []).filter((p) => activeLevels.has(p.level)
+        && (register === "all" || p.register === register));
+      const sentences = [];
+      for (const psg of shuffle(pool).slice(0, 8)) {
+        const jpSentences = psg.full_jp.split(/(?<=[。！？])/).map((s) => s.trim()).filter(Boolean);
+        const zhSentences = (psg.full_zh || "").split(/(?<=[。！？])/).map((s) => s.trim()).filter(Boolean);
+        jpSentences.forEach((jp, idx) => {
+          sentences.push({
+            level: psg.level,
+            register: psg.register,
+            scenario: `${psg.genre} · ${psg.title}`,
+            target_jp: jp,
+            target_zh: zhSentences[idx] || psg.full_zh,
+            blocks: [{ text: jp }],
+          });
+        });
+      }
+      return sentences.slice(0, 24);
+    }
+    if (source === "vocab_notebook") {
+      return vocabNotebook.map((entry) => ({
+        level: entry.lv || "生词",
+        register: "",
+        scenario: "我的生词本",
+        target_jp: entry.w,
+        target_zh: `${entry.r ? `（${entry.r}）` : ""}${entry.m || ""}`,
+        blocks: [{ text: entry.w, ruby: entry.r || undefined }],
+      }));
+    }
     if (source === "bookmarks") {
       const seen = new Set();
       return bookmarks
@@ -2346,6 +2506,17 @@ const shadowing = setupShadowing({
     const pool = pack.practiceItems.filter((item) => levels.has(item.level) && item.target_jp);
     return balanceByGrammar(pool, { shuffle }).slice(0, 20).map(withPair);
   },
+});
+
+setupVocabLookup({
+  el,
+  button,
+  speech,
+  getIndex: () => vocabIndex,
+  getLexemes: () => pack?.lexemes,
+  getNotebook: () => vocabNotebook,
+  toggleNotebookWord: toggleVocabWord,
+  openWordTable: showWordTableDialog,
 });
 
 $("shadowing-open").addEventListener("click", () => shadowing.open());
@@ -2418,6 +2589,15 @@ setupStudy({
   },
   getTodayCount: () => todayReviewCount(recentHistory),
   getBookmarks: () => bookmarks,
+  getVocabNotebook: () => vocabNotebook,
+  removeVocabWord(word) {
+    vocabNotebook = vocabNotebook.filter((item) => item.w !== word);
+    vocabNotebookTouched = true;
+    vocabNotebookWrites = vocabNotebookWrites.then(() => storage.setMeta("vocab_notebook", vocabNotebook)).catch(() => {});
+  },
+  speakText: (text) => speech.speak(text, 1),
+  openShadowVocab: () => shadowing.open("vocab_notebook"),
+  getLexemes: () => pack?.lexemes,
   removeBookmark(id, category) {
     saveBookmarks(bookmarks.filter((entry) => !(entry.id === id && entry.category === category)));
   },
@@ -2559,6 +2739,10 @@ function reloadRestoredProgress(count) {
   bookmarks = [];
   grammarNotesTouched = false;
   grammarNotes = {};
+  vocabNotebookTouched = false;
+  vocabNotebook = [];
+  examHistoryTouched = false;
+  examHistory = [];
   dailyGoal = 15;
   touchedRapidPreferences.clear();
   void loadPack(loadPreferences());

@@ -1537,6 +1537,165 @@
   font-size: 0.78em;
 }
 
+#feedback ruby, .passage-body ruby, .dialogue-history ruby, .pair-compare ruby {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.15s ease;
+}
+#feedback ruby:hover, .passage-body ruby:hover, .dialogue-history ruby:hover, .pair-compare ruby:hover {
+  background: var(--accent-soft);
+}
+.vocab-dialog { max-width: 460px; }
+.vocab-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.vocab-pill {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.vocab-pill-muted {
+  background: var(--bg-slot);
+  color: var(--ink-secondary);
+}
+.vocab-reading { font-size: 1rem; color: var(--ink-secondary); }
+.vocab-pitch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+.vocab-meaning {
+  margin: 0 0 14px;
+  font-size: 1.04rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.vocab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shadow-roleplay-prompt, .shadow-roleplay-reply {
+  margin-bottom: 6px;
+  line-height: 1.6;
+}
+.shadow-speaker-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  vertical-align: middle;
+}
+.shadow-speaker-you {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.star-instruction {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+.star-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.star-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 36px;
+  padding: 3px 10px;
+  border-bottom: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-slot);
+  font-size: 1rem;
+}
+.star-slot-target {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.star-slot[data-state="correct"] {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.star-slot[data-state="expected"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.star-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.exam-history-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.exam-history-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-slot);
+  font-size: 0.88rem;
+}
+.exam-history-score { color: var(--accent); }
+
+.study-weekly-report {
+  margin-block: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.weekly-report-title { font-size: 0.94rem; color: var(--accent); }
+.weekly-report-metrics { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+.weekly-report-tip { margin: 0; font-size: 0.84rem; color: var(--ink-secondary); }
+.heatmap-head { margin-top: 10px; margin-bottom: 6px; font-size: 0.86rem; color: var(--ink-secondary); }
+.study-activity[data-range="90"] {
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 4px;
+}
+.study-activity[data-range="90"] li {
+  min-height: 18px;
+  padding: 0;
+  border-radius: 3px;
+}
+
 @media (max-width: 570px) {
   .mode-picker {
     display: flex;

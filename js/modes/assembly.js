@@ -330,8 +330,10 @@ export function mountAssembly(root, item, ui) {
     };
     document.addEventListener("pointerdown", stop, options);
     document.addEventListener("click", (event) => {
+      // Chromium mobile touch-adjustment can retarget the synthetic click up to ~32px onto a
+      // neighboring button after DOM reflow; any real next tap fires pointerdown first (calling stop).
       if (!event.isTrusted || !event.detail
-          || Math.hypot(event.clientX - pointer.clientX, event.clientY - pointer.clientY) >= 4) return;
+          || Math.hypot(event.clientX - pointer.clientX, event.clientY - pointer.clientY) >= 48) return;
       stop();
       event.preventDefault();
       event.stopImmediatePropagation();

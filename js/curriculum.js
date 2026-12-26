@@ -234,7 +234,7 @@ const VIEWS = [
 
 export function setupCurriculum({
   el, button, links, getProgress, canStart, openCard, startCardPractice, startStagePractice,
-  startConfusionDrill, startMockExam,
+  startConfusionDrill, startMockExam, startStarDrill, startJlptExam, getExamHistory,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("path-dialog");
@@ -365,7 +365,61 @@ export function setupCurriculum({
         card.append(start);
         grid.append(card);
       }
-      extraEl.replaceChildren(grid);
+
+      // JLPT ★ Star-Order Special Drills + 14-question Full 5-Dimension JLPT Mock Exam
+      const jlptBox = el("section", "path-stage jlpt-box");
+      jlptBox.append(
+        el("h3", "", "JLPT 专项：★ 星号语序排列 & 五维全真模考"),
+        el("p", "path-stage-goal", "★ 星号排列专攻 JLPT 最易失分的「文の組み立て」（10 题）；五维全真模考含助词 + 活用 + ★星号排序 + 对话 + 2 篇短文完形（14 题）。"),
+      );
+      const starRow = el("div", "path-stage-actions");
+      for (const lv of ["N5", "N4", "N3"]) {
+        const starBtn = button(`${lv} ★星号排序（10 题）`, "btn");
+        starBtn.dataset.starDrill = lv;
+        starBtn.disabled = !canGo;
+        starBtn.addEventListener("click", async () => {
+          if (await startStarDrill?.(lv)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        starRow.append(starBtn);
+      }
+      const fullRow = el("div", "path-stage-actions");
+      for (const lv of ["N5", "N4", "N3"]) {
+        const fullBtn = button(`${lv} 五维全真模考（14 题）`, "btn btn-primary");
+        fullBtn.dataset.jlptExam = lv;
+        fullBtn.disabled = !canGo;
+        fullBtn.addEventListener("click", async () => {
+          if (await startJlptExam?.(lv)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        fullRow.append(fullBtn);
+      }
+      jlptBox.append(starRow, fullRow);
+
+      const history = getExamHistory?.() || [];
+      const historyBox = el("section", "path-stage");
+      historyBox.append(el("h3", "", "历史模考成绩走势"));
+      if (!history.length) {
+        historyBox.append(el("p", "path-stage-goal", "完成任意一次综合小测或五维全真模考后，这里会自动记录你的分数走势。"));
+      } else {
+        const list = el("ul", "exam-history-list");
+        for (const rec of history.slice(0, 8)) {
+          const li = el("li");
+          const day = (rec.at || "").slice(5, 10);
+          li.append(
+            el("span", "exam-history-title", `${rec.title}（${day}）`),
+            el("strong", "exam-history-score", `${rec.pct}% · ${rec.correct}/${rec.total}`),
+          );
+          list.append(li);
+        }
+        historyBox.append(list);
+      }
+
+      extraEl.replaceChildren(grid, jlptBox, historyBox);
       return;
     }
 

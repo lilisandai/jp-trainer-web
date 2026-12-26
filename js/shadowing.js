@@ -100,12 +100,37 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     }
     cursor = ((cursor % tracks.length) + tracks.length) % tracks.length;
     const track = tracks[cursor];
-    const reg = track.register === "formal" ? "正式" : "日常";
-    metaEl.textContent = `${cursor + 1} / ${tracks.length} · ${track.level} · ${track.scenario} · ${reg}`;
+    const reg = track.register === "formal" ? "正式" : track.register === "casual" ? "日常" : "";
+    const metaParts = [`${cursor + 1} / ${tracks.length}`, track.level, track.scenario, reg].filter(Boolean);
+    metaEl.textContent = metaParts.join(" · ");
 
     const hideText = Boolean(blindEl.checked && !revealed);
     revealBtn.hidden = !hideText;
     sentenceEl.replaceChildren();
+    if (track.roleplay) {
+      const promptLine = el("div", "shadow-roleplay-prompt");
+      promptLine.append(el("span", "shadow-speaker-tag", "对方"), " ");
+      promptLine.append(japanese({ text: track.promptJp, parts: track.promptParts }));
+      sentenceEl.append(promptLine);
+      if (hideText) {
+        sentenceEl.append(el("div", "shadow-masked", `轮到你接话：${track.target_zh || "请开口用日语回应"}`));
+        meaningEl.textContent = track.promptZh ? `对方意思：${track.promptZh}` : "";
+        pairEl.hidden = true;
+      } else {
+        const replyLine = el("div", "shadow-roleplay-reply");
+        replyLine.append(el("span", "shadow-speaker-tag shadow-speaker-you", "你接"), " ");
+        replyLine.append(japanese({ text: track.target_jp, parts: track.replyParts }));
+        sentenceEl.append(replyLine);
+        meaningEl.textContent = `接话意图：${track.target_zh || ""}`;
+        if (track.promptZh) {
+          pairEl.textContent = `对方说：${track.promptZh}`;
+          pairEl.hidden = false;
+        } else {
+          pairEl.hidden = true;
+        }
+      }
+      return;
+    }
     if (hideText) {
       sentenceEl.append(el("span", "shadow-masked", "盲听跟读中 · 先听声音复述，再看原文"));
       meaningEl.textContent = "";
@@ -134,6 +159,32 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
       const pauseMs = Number(pauseEl.value) || 3000;
       const text = track.target_jp;
       const hasVoice = speech.hasVoice();
+
+      if (track.roleplay) {
+        // Role-play shadowing: system speaks Partner's line -> pause for user reply -> system reveals & speaks model reply
+        if (!hasVoice) {
+          phaseEl.textContent = "对方发话中（无语音 · 默读计时）";
+          if (!await sleep(1600, id)) break;
+        } else {
+          phaseEl.textContent = "① 对方正在说…";
+          await speech.speakAsync(track.promptJp, speedMode === "slow" ? 0.78 : 1);
+          if (id !== runId || !playing) break;
+        }
+        phaseEl.textContent = `② 轮到你开口接话（停顿 ${pauseMs / 1000} 秒）…`;
+        if (!await sleep(pauseMs, id)) break;
+        if (blindEl.checked && !revealed) {
+          revealed = true;
+          renderCurrent();
+        }
+        if (hasVoice) {
+          phaseEl.textContent = "③ 标准接话示范…";
+          await speech.speakAsync(text, speedMode === "slow" ? 0.76 : 0.96);
+          if (id !== runId || !playing) break;
+          if (!await sleep(Math.min(pauseMs, 1800), id)) break;
+        }
+        if (!loopOne) cursor = (cursor + 1) % tracks.length;
+        continue;
+      }
 
       if (!hasVoice) {
         phaseEl.textContent = "未检测到日语语音（默读计时跟练中）";

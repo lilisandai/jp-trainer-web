@@ -5,6 +5,7 @@
 
 import { CURRICULUM_STAGES } from "./curriculum.js";
 import { grammarStatus, randomGrammarQueue, relatedGrammar } from "./grammar.js";
+import { buildStarPuzzle } from "./modes/jlpt_star.js";
 import {
   balanceByGrammar, buildReviewQueue, cardKey, findLeeches,
   itemFreshness, makeCatalog, practiceTag, selectVariant,
@@ -82,6 +83,80 @@ export function buildMockExamPlan({ catalog, recentItemIds, recentHistory, now =
     picksByCat.push(chosen);
   }
   const queue = interleavePacks(picksByCat);
+  return queue.length ? { queue, catalog } : null;
+}
+
+export function buildStarDrillPlan({ pack, levels, recentItemIds = new Set(), recentHistory, count = 10, now = Date.now() }) {
+  const candidates = [];
+  for (const item of pack.practiceItems || []) {
+    if (!levels.has(item.level)) continue;
+    const starPuzzle = buildStarPuzzle(item);
+    if (!starPuzzle) continue;
+    const tag = practiceTag(item, "block");
+    const key = cardKey(item.level, "block", tag);
+    candidates.push({
+      entry: { key, item: { ...item, starPuzzle }, mode: "jlpt_star", category: "block", tag },
+      recent: recentItemIds.has(item.id),
+      ...itemFreshness(recentHistory, item.id, "block", { now }),
+      tie: Math.random(),
+    });
+  }
+  candidates.sort((a, b) => Number(a.recent) - Number(b.recent) || a.tier - b.tier || a.lastPracticedAt - b.lastPracticedAt || a.tie - b.tie);
+  const queue = [];
+  const seen = new Set();
+  for (const cand of candidates) {
+    if (seen.has(cand.entry.item.id)) continue;
+    seen.add(cand.entry.item.id);
+    queue.push(cand.entry);
+    if (queue.length >= count) break;
+  }
+  return queue.length ? { queue, catalog: null } : null;
+}
+
+export function buildJlptFullExamPlan({ pack, levels, catalog, recentItemIds = new Set(), recentHistory, now = Date.now() }) {
+  // 14-question JLPT 5-dimension full mock exam:
+  // 3 particle + 3 conjugation + 3 JLPT ★ star-order + 3 dialogue + 2 contextual passages
+  const byCat = { particle: [], conjugation: [], dialogue: [] };
+  for (const entries of catalog.values()) {
+    for (const entry of entries) {
+      if (entry.legacy || !byCat[entry.category] || entry.item.classify) continue;
+      byCat[entry.category].push({
+        entry,
+        recent: recentItemIds.has(entry.item.id),
+        ...itemFreshness(recentHistory, entry.item.id, entry.category, { now }),
+        tie: Math.random(),
+      });
+    }
+  }
+  const usedIds = new Set();
+  const picks = [];
+  for (const cat of ["particle", "conjugation", "dialogue"]) {
+    const pool = byCat[cat].sort((a, b) => Number(a.recent) - Number(b.recent)
+      || a.tier - b.tier || a.lastPracticedAt - b.lastPracticedAt || a.tie - b.tie);
+    const chosen = [];
+    for (const cand of pool) {
+      if (usedIds.has(cand.entry.item.id)) continue;
+      usedIds.add(cand.entry.item.id);
+      chosen.push(cand.entry);
+      if (chosen.length === 3) break;
+    }
+    picks.push(chosen);
+  }
+  const starPlan = buildStarDrillPlan({ pack, levels, recentItemIds: new Set([...recentItemIds, ...usedIds]), recentHistory, count: 3, now });
+  if (starPlan?.queue?.length) {
+    for (const e of starPlan.queue) usedIds.add(e.item.id);
+    picks.push(starPlan.queue);
+  }
+  const passagePool = (pack.passages || [])
+    .filter((p) => levels.has(p.level) && !usedIds.has(p.id))
+    .map((p) => ({ p, recent: recentItemIds.has(p.id), ...itemFreshness(recentHistory, p.id, "passage", { now }), tie: Math.random() }))
+    .sort((a, b) => Number(a.recent) - Number(b.recent) || a.tier - b.tier || a.lastPracticedAt - b.lastPracticedAt || a.tie - b.tie);
+  const passageEntries = passagePool.slice(0, 2).map(({ p }) => {
+    const key = cardKey(p.level, "passage", `passage_${p.id}`);
+    return { key, item: p, mode: "passage", category: "passage", tag: `passage_${p.id}` };
+  });
+  const mainQueue = interleavePacks(picks);
+  const queue = [...mainQueue, ...passageEntries];
   return queue.length ? { queue, catalog } : null;
 }
 

@@ -65,7 +65,7 @@ export function renderSessionSummaryPanel(box, activeSession, { el, button, open
         ? "基本过关！建议一键订正下方错题，再刷一组易混辨析巩固。"
         : "发现几处关键短板，建议先订正本卷错题，再回「学习路径」逐阶打牢。";
     box.append(el("p", "exam-verdict", verdict));
-    const names = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
+    const names = { block: activeSession.jlptFull ? "★星号排序" : "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话", passage: "短文完形" };
     const breakdown = el("div", "exam-breakdown");
     for (const [cat, label] of Object.entries(names)) {
       const c = stats.byCategory[cat];

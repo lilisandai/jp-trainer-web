@@ -243,6 +243,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -267,6 +268,8 @@ export function setupStudy({
   let busy = false;
   let backup;
   let pendingCustom;
+  let lastStats = null;
+  let heatmapRange = 14;
   let focusKeys = [];
   let leechKeys = [];
   let pendingMistakes = [];
@@ -327,6 +330,14 @@ export function setupStudy({
       unstar.addEventListener("click", () => {
         removeBookmark?.(saved.id, saved.category);
         renderBookmarks();
+    renderVocabNotebook();
+    if (reviews.status === "fulfilled") {
+      renderWeeklyReport(
+        reviews.value,
+        srsCards.status === "fulfilled" ? srsCards.value : [],
+        stats.status === "fulfilled" ? stats.value : null,
+      );
+    }
       });
       actions.append(unstar);
       row.append(actions);
@@ -451,7 +462,132 @@ export function setupStudy({
     leechesList.replaceChildren(...rows);
   }
 
+  function renderVocabNotebook() {
+    const list = $("vocab-list");
+    const summary = $("vocab-summary");
+    const shadowBtn = $("vocab-shadow-all");
+    if (!list || !summary) return;
+    const saved = getVocabNotebook?.() || [];
+    summary.textContent = `我的生词本（${saved.length}）`;
+    if (shadowBtn) shadowBtn.disabled = !saved.length;
+    if (!saved.length) {
+      list.replaceChildren(el("li", "study-empty", "还没有收藏生词。做题答后反馈或短文中点击任意汉字即可查词加入。"));
+      return;
+    }
+    const lexemes = getLexemes?.();
+    const rows = saved.map((entry) => {
+      const li = el("li");
+      li.dataset.vocabWord = entry.w;
+      const info = el("div", "study-mistake-meta");
+      const head = el("div", "lexeme-head");
+      head.append(el("strong", "jp-text", entry.w));
+      if (entry.r) head.append(el("span", "vocab-reading jp-text", entry.r));
+      const lex = entry.lid ? lexemes?.get(entry.lid) : null;
+      const pitch = lex ? renderPitchBadge(lex, el, { compact: true }) : null;
+      if (pitch) head.append(pitch);
+      info.append(head, el("span", "", entry.m || "句中词块"));
+      const actions = el("div", "study-item-actions");
+      if (speakText) {
+        const spk = button("朗读", "btn");
+        spk.addEventListener("click", () => speakText(entry.w));
+        actions.append(spk);
+      }
+      const del = button("移出", "btn");
+      del.addEventListener("click", () => {
+        removeVocabWord?.(entry.w);
+        renderVocabNotebook();
+      });
+      actions.append(del);
+      li.append(info, actions);
+      return li;
+    });
+    list.replaceChildren(...rows);
+  }
+
+  function renderHeatmap(stats) {
+    if (!stats) return;
+    const activity = new Map(stats.active_days.map(({ day, cnt }) => [day, cnt]));
+    const countDays = heatmapRange;
+    const day = new Date(`${stats.today}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - (countDays - 1));
+    const days = [];
+    const activityDetail = $("study-activity-detail");
+    const titleEl = $("study-heatmap-title");
+    const toggleBtn = $("study-heatmap-toggle");
+    if (titleEl) titleEl.textContent = countDays === 90 ? "最近 90 天季度坚持日历" : "最近 14 天练习记录";
+    if (toggleBtn) {
+      toggleBtn.setAttribute("aria-pressed", String(countDays === 90));
+      toggleBtn.textContent = countDays === 90 ? "切回 14 天视图" : "看 90 天季度日历";
+    }
+    const listEl = $("study-activity");
+    listEl.dataset.range = String(countDays);
+    listEl.setAttribute("aria-label", countDays === 90 ? "最近 90 天练习记录" : "最近 14 天练习记录");
+    for (let i = 0; i < countDays; i += 1) {
+      const date = day.toISOString().slice(0, 10);
+      const count = activity.get(date) || 0;
+      const level = count >= 16 ? "3" : count >= 6 ? "2" : count > 0 ? "1" : "0";
+      const tile = el("li");
+      tile.dataset.active = String(count > 0);
+      tile.dataset.level = level;
+      tile.dataset.date = date;
+      tile.title = `${date}，作答 ${count} 次`;
+      tile.setAttribute("aria-label", tile.title);
+      tile.tabIndex = 0;
+      tile.setAttribute("role", "button");
+      if (countDays === 14) {
+        tile.append(el("span", "activity-day", date.slice(5)), el("small", "activity-count", count ? String(count) : "·"));
+      }
+      const showDetail = () => {
+        if (activityDetail) activityDetail.textContent = `${date} · 作答 ${count} 次`;
+      };
+      tile.addEventListener("click", showDetail);
+      tile.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          showDetail();
+        }
+      });
+      days.push(tile);
+      day.setUTCDate(day.getUTCDate() + 1);
+    }
+    listEl.replaceChildren(...days);
+  }
+
+  function renderWeeklyReport(reviews, srsCards, stats) {
+    const box = $("study-weekly-report");
+    if (!box) return;
+    const week = summarizeRetention(reviews || [], 7);
+    if (!week.attempts) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    const activeMap = new Map((stats?.active_days || []).map(({ day, cnt }) => [day, cnt]));
+    let active7 = 0;
+    if (stats?.today) {
+      const d = new Date(`${stats.today}T00:00:00Z`);
+      for (let i = 0; i < 7; i += 1) {
+        if ((activeMap.get(d.toISOString().slice(0, 10)) || 0) > 0) active7 += 1;
+        d.setUTCDate(d.getUTCDate() - 1);
+      }
+    }
+    const leechesCount = findLeeches(srsCards || [], 2).length;
+    const avgR = averageRetrievability(srsCards || []);
+    const tip = leechesCount > 0
+      ? `本周已有 ${leechesCount} 个反复错题（钉子户），建议明天开局先点「今日微课」优先清掉。`
+      : week.accuracy >= 85
+        ? "本周正确率非常稳，可以放心地推进「学习路径」下一阶或挑战五维全真模考！"
+        : "本周节奏不错，建议配合「磨耳朵」和「易混辨析」再把高频助词和动词音变磨熟。";
+    box.replaceChildren(
+      el("strong", "weekly-report-title", "7 日学习复盘周报"),
+      el("p", "weekly-report-metrics", `近 7 天打卡 ${active7}/7 天 · 作答 ${week.attempts} 题 · 正确率 ${week.accuracy}%${avgR !== null ? ` · FSRS 保留率 ${avgR}%` : ""}`),
+      el("p", "weekly-report-tip", tip),
+    );
+    box.hidden = false;
+  }
+
   function renderStats(stats) {
+    lastStats = stats;
     $("study-streak").textContent = `连续练习 ${stats.streak_days} 天 · 累计作答 ${stats.total_reviews} 次`;
     const progress = LEVELS.map((level) => {
       const { mastered = 0, total = 0 } = stats.by_level[level] || {};
@@ -467,9 +603,6 @@ export function setupStudy({
     $("study-progress").replaceChildren(...progress);
 
     const activity = new Map(stats.active_days.map(({ day, cnt }) => [day, cnt]));
-    const day = new Date(`${stats.today}T00:00:00Z`);
-    day.setUTCDate(day.getUTCDate() - 13);
-    const days = [];
     const activityDetail = $("study-activity-detail");
     const todayCount = activity.get(stats.today) || 0;
     paintDailyGoal(todayCount);
@@ -478,33 +611,7 @@ export function setupStudy({
         ? `今天（${stats.today.slice(5)}）已作答 ${todayCount} 次 · 点任意日期可看当天统计`
         : "点任意日期可看当天作答次数";
     }
-    for (let i = 0; i < 14; i += 1) {
-      const date = day.toISOString().slice(0, 10);
-      const count = activity.get(date) || 0;
-      const level = count >= 16 ? "3" : count >= 6 ? "2" : count > 0 ? "1" : "0";
-      const tile = el("li");
-      tile.dataset.active = String(count > 0);
-      tile.dataset.level = level;
-      tile.dataset.date = date;
-      tile.title = `${date}，作答 ${count} 次`;
-      tile.setAttribute("aria-label", tile.title);
-      tile.tabIndex = 0;
-      tile.setAttribute("role", "button");
-      tile.append(el("span", "activity-day", date.slice(5)), el("small", "activity-count", count ? String(count) : "·"));
-      const showDetail = () => {
-        if (activityDetail) activityDetail.textContent = `${date} · 作答 ${count} 次`;
-      };
-      tile.addEventListener("click", showDetail);
-      tile.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          showDetail();
-        }
-      });
-      days.push(tile);
-      day.setUTCDate(day.getUTCDate() + 1);
-    }
-    $("study-activity").replaceChildren(...days);
+    renderHeatmap(stats);
 
     const entries = [...catalog().values()].map(([entry]) => entry);
     const groups = [];
@@ -685,6 +792,7 @@ export function setupStudy({
     focus.disabled = true;
     paintDailyGoal();
     renderBookmarks();
+    renderVocabNotebook();
     $("study-status").textContent = "正在读取学习记录…";
     mistakeSummary.textContent = "正在读取错题…";
     mistakeList.replaceChildren();
@@ -706,6 +814,11 @@ export function setupStudy({
     }
     if (reviews.status === "fulfilled") {
       renderMistakes(reviews.value);
+      renderWeeklyReport(
+        reviews.value,
+        srsCards.status === "fulfilled" ? srsCards.value : [],
+        stats.status === "fulfilled" ? stats.value : null,
+      );
       const ret = summarizeRetention(reviews.value, 30);
       const avgR = srsCards.status === "fulfilled" ? averageRetrievability(srsCards.value) : null;
       const retNode = $("study-retention");
@@ -838,6 +951,15 @@ export function setupStudy({
     } finally {
       setBusy(false);
     }
+  });
+  $("study-heatmap-toggle")?.addEventListener("click", () => {
+    heatmapRange = heatmapRange === 90 ? 14 : 90;
+    renderHeatmap(lastStats);
+  });
+  $("vocab-shadow-all")?.addEventListener("click", () => {
+    if (!openShadowVocab) return;
+    dialog.close();
+    openShadowVocab();
   });
   $("backup-cancel").addEventListener("click", () => {
     clearBackup();
