@@ -8,7 +8,7 @@ const ATTACH_ENDINGS = new Set([
   "れる", "られる", "せる", "させる", "よう", "そう", "らしい",
   "ね", "よ", "か", "な", "わ", "ぞ",
 ]);
-const LEVELS = new Set(["N5", "N4", "N3"]);
+const LEVELS = new Set(["N5", "N4", "N3", "N2"]);
 const REGISTERS = new Set(["formal", "casual"]);
 
 export function makePracticeId(prefix) {

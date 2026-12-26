@@ -1,5 +1,5 @@
 // publish_pages.py replaces this version with a hash of the published files.
-const VERSION = "59d71e5fafb1bf89";
+const VERSION = "7026c427413bc37e";
 const ROOT = new URL("./", self.location.href);
 const PREFIX = "jp-trainer-shell:" + ROOT.pathname + ":";
 const CACHE = PREFIX + VERSION;
@@ -10,7 +10,7 @@ const ASSETS = [
   "js/conjugator.js", "js/romaji.js", "js/srs.js", "js/tts.js", "js/cloud-sync.js",
   "js/cloud-panel.js", "js/sync-merge.js", "js/idb-storage.js", "js/vendor/nayuki-qrcode.js",
   "js/modes/assembly.js", "js/modes/conjugation.js", "js/modes/dialogue.js", "js/modes/particles.js", "js/modes/passage.js", "js/modes/jlpt_star.js", "js/modes/listening.js",
-  "data/n5.json", "data/n4.json", "data/n3.json", "data/dialogues.json", "data/verbs_adjectives.json",
+  "data/n5.json", "data/n4.json", "data/n3.json", "data/n2.json", "data/dialogues.json", "data/verbs_adjectives.json",
   "data/step3_seed.json", "data/grammar.json", "data/passages.json", "data/vocab_lookup.json",
 ];
 const SHELL = new URL("index.html", ROOT).href;

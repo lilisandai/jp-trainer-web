@@ -128,6 +128,32 @@ export const CURRICULUM_STAGES = [
       "n3_partial_negation", "n3_cannot_afford", "n3_beki", "n3_koto_da", "n3_shika_nai", "n3_koto_wa_nai",
     ],
   },
+
+  // ==================== N2 (3 stages, 24 cards) ====================
+  {
+    id: "n2_s1", level: "N2", order: 1, title: "正式书面介词与范围限定",
+    goal: "打通 N2 商务公文最高频介词「に関して／をめぐって／を問わず／に沿って／を踏まえて／に限らず／のみならず／にしたがって」。",
+    cards: [
+      "n2_ni_kansuru", "n2_wo_megutte", "n2_wo_towazu", "n2_ni_sotte",
+      "n2_wo_fumaete", "n2_ni_kagirazu", "n2_nomi_narazu", "n2_ni_shitagatte",
+    ],
+  },
+  {
+    id: "n2_s2", level: "N2", order: 2, title: "因果・反差转折与前后条件",
+    goal: "精准辨析「ことから／につき／にもかかわらず／どころか／次第／以上は／うえで／からといって」等长难句逻辑骨架。",
+    cards: [
+      "n2_koto_kara", "n2_tsuki", "n2_ni_mo_kakawarazu", "n2_dokoro_ka",
+      "n2_shidai", "n2_ijo_wa", "n2_ue_de", "n2_kara_to_itte",
+    ],
+  },
+  {
+    id: "n2_s3", level: "N2", order: 3, title: "情理判断・委婉拒绝与趋势收尾",
+    goal: "攻克 N2 必考句尾「ざるを得ない／かねない vs かねる／に相違ない／ものだ／わけがない／一方だ vs ばかりだ」。",
+    cards: [
+      "n2_zaru_wo_enai", "n2_kanenai", "n2_kaneru", "n2_ni_souinai",
+      "n2_mono_da", "n2_wake_ga_nai", "n2_ippou_da", "n2_bakari_da",
+    ],
+  },
 ];
 
 export const CONFUSION_SETS = [
@@ -254,12 +280,33 @@ export const CONFUSION_SETS = [
     tip: "わけではない=并非；わけにはいかない=情理不容；ことはない=没必要；かもしれない=也许；に違いない=必定。",
     cards: ["n3_partial_negation", "n3_cannot_afford", "n3_koto_wa_nai", "n3_kamoshirenai", "n3_nichigainai"],
   },
+  // N2 (4)
+  {
+    id: "c_n2_formal_prep", level: "N2", title: "N2 商务书面介词五连（に関して／をめぐって／に沿って／を踏まえて／を問わず）",
+    tip: "に関して=关于主题；をめぐって=围绕争议焦点；に沿って=沿着方针；を踏まえて=基于前提决策；を問わず=不论条件。",
+    cards: ["n2_ni_kansuru", "n2_wo_megutte", "n2_ni_sotte", "n2_wo_fumaete", "n2_wo_towazu"],
+  },
+  {
+    id: "c_n2_scope_contrast", level: "N2", title: "范围扩大与强烈反差（に限らず／のみならず／どころか／にもかかわらず／からといって）",
+    tip: "に限らず/のみならず=不仅限于（同向扩大）；どころか=别说反而（反向升级）；にもかかわらず=尽管却；からといって=虽说但不能。",
+    cards: ["n2_ni_kagirazu", "n2_nomi_narazu", "n2_dokoro_ka", "n2_ni_mo_kakawarazu", "n2_kara_to_itte"],
+  },
+  {
+    id: "c_n2_sequence_premise", level: "N2", title: "顺序前提与依据四连（次第／うえで／以上は／ことから／につき／にしたがって）",
+    tip: "次第=一…就立即（ます干）；たうえで=慎重做完再；以上は=既然就必须；ことから=由此可见/由来；につき=公告因故。",
+    cards: ["n2_shidai", "n2_ue_de", "n2_ijo_wa", "n2_koto_kara", "n2_tsuki", "n2_ni_shitagatte"],
+  },
+  {
+    id: "c_n2_judgment_endings", level: "N2", title: "N2 核心句尾大辨析（かねない vs かねる / 一方だ vs ばかりだ / ざるを得ない / わけがない）",
+    tip: "かねない=担忧坏后果，かねる=委婉拒绝；一方だ=好坏单向持续，ばかりだ=愈发恶化；ざるを得ない=迫不得已；わけがない=绝不可能。",
+    cards: ["n2_kanenai", "n2_kaneru", "n2_zaru_wo_enai", "n2_wake_ga_nai", "n2_mono_da", "n2_ni_souinai", "n2_ippou_da", "n2_bakari_da"],
+  },
 ];
 
-const LEVELS = ["N5", "N4", "N3"];
+const LEVELS = ["N5", "N4", "N3", "N2"];
 const VIEWS = [
-  ["stages", "15 阶路线"],
-  ["confusion", "易混辨析（24 组）"],
+  ["stages", "18 阶路线"],
+  ["confusion", "易混辨析（28 组）"],
   ["exam", "模考与专项"],
 ];
 
@@ -397,7 +444,8 @@ export function setupCurriculum({
         { key: "N5", title: "N5 阶段综合小测", desc: "检验基础格助词、高频日常动词与入门对话掌控力（12 题）" },
         { key: "N4", title: "N4 阶段综合小测", desc: "检验条件句、授受、推量、可能/被动/使役与 3 轮对话（12 题）" },
         { key: "N3", title: "N3 阶段综合小测", desc: "检验复合介词、进阶转折让步、时间节点与职场沟通（12 题）" },
-        { key: "ALL", title: "N5–N3 全级混合小测", desc: "跨三级综合抽题：3 语块 + 3 助词 + 3 活用 + 3 情景对话（12 题）" },
+        { key: "N2", title: "N2 阶段综合小测", desc: "检验 N2 商务书面介词、逻辑转折、委婉拒绝与情理句尾（12 题）" },
+        { key: "ALL", title: "N5–N2 全级混合小测", desc: "跨四级综合抽题：3 语块 + 3 助词 + 3 活用 + 3 情景对话（12 题）" },
       ];
       const grid = el("div", "exam-grid");
       for (const opt of options) {
@@ -426,7 +474,7 @@ export function setupCurriculum({
         el("p", "path-stage-goal", "★ 星号排列专攻 JLPT 最易失分的「文の組み立て」（10 题）；五维全真模考含助词 + 活用 + ★星号排序 + 对话 + 2 篇短文完形（14 题）。"),
       );
       const starRow = el("div", "path-stage-actions");
-      for (const lv of ["N5", "N4", "N3"]) {
+      for (const lv of ["N5", "N4", "N3", "N2"]) {
         const starBtn = button(`${lv} ★星号排序（10 题）`, "btn");
         starBtn.dataset.starDrill = lv;
         starBtn.disabled = !canGo;
@@ -439,7 +487,7 @@ export function setupCurriculum({
         starRow.append(starBtn);
       }
       const fullRow = el("div", "path-stage-actions");
-      for (const lv of ["N5", "N4", "N3"]) {
+      for (const lv of ["N5", "N4", "N3", "N2"]) {
         const fullBtn = button(`${lv} 五维全真模考（14 题）`, "btn btn-primary");
         fullBtn.dataset.jlptExam = lv;
         fullBtn.disabled = !canGo;
@@ -460,8 +508,8 @@ export function setupCurriculum({
         el("p", "path-stage-goal", "先只听自然日语原声（支持 0.72× 慢读重播），从 4 个情景译文中选出听到的意思；交卷后揭晓全注音日文并支持点词即查（10 题）。"),
       );
       const listenRow = el("div", "path-stage-actions");
-      for (const lv of ["N5", "N4", "N3", "ALL"]) {
-        const lBtn = button(lv === "ALL" ? "三级混合盲听（10 题）" : `${lv} 情景听辨（10 题）`, "btn");
+      for (const lv of ["N5", "N4", "N3", "N2", "ALL"]) {
+        const lBtn = button(lv === "ALL" ? "四级混合盲听（10 题）" : `${lv} 情景听辨（10 题）`, "btn");
         lBtn.dataset.listeningDrill = lv;
         lBtn.disabled = !canGo;
         lBtn.addEventListener("click", async () => {
@@ -644,7 +692,7 @@ export function setupCurriculum({
       nextBox.append(head, acts);
       nextBox.hidden = false;
     } else {
-      const done = el("p", "path-all-done", `${activeLevel} 全部 5 阶语法已掌握！可切到下一级别或点任意阶段复习。`);
+      const done = el("p", "path-all-done", `${activeLevel} 全部 ${activeStages.length} 阶语法已掌握！可切到下一级别或点任意阶段复习。`);
       nextBox.append(done);
       nextBox.hidden = false;
     }

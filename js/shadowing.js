@@ -137,7 +137,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
     if (!hasTracks) {
       metaEl.textContent = "0 / 0";
       sentenceEl.replaceChildren();
-      meaningEl.textContent = "当前筛选下还没有句子，可切换其他音源（如 N5 / N4 / N3 精选）。";
+      meaningEl.textContent = "当前筛选下还没有句子，可切换其他音源（如 N5 / N4 / N3 / N2 精选）。";
       pairEl.hidden = true;
       revealBtn.hidden = true;
       phaseEl.textContent = "暂无曲目";

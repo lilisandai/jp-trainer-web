@@ -237,7 +237,7 @@ export function matchesRapidClass(word, slice) {
 
 export function buildClassifyItems(lexemes) {
   const categories = ["pseudo", "ichidan", "godan", "irregular"];
-  const levels = new Map(["N5", "N4", "N3"].map((level) => [level, categories.map(() => [])]));
+  const levels = new Map(["N5", "N4", "N3", "N2"].map((level) => [level, categories.map(() => [])]));
   for (const word of lexemes.values()) {
     const category = isPseudoIchidan(word) ? "pseudo" : verbClass(word);
     const bucket = levels.get(word.level)?.[categories.indexOf(category)];

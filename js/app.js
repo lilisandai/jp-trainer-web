@@ -654,6 +654,9 @@ function emptyPracticeMessage(levels) {
   if (mode === "particles" && particleFocus !== "all") {
     return `当前筛选下暂无「${PARTICLE_FOCUSES[particleFocus].label}」助词题，换个级别或语体试试。`;
   }
+  if (mode === "conjugation" && levels.size === 1 && levels.has("N2") && (verbVariant === "rapid" || verbVariant === "classify")) {
+    return "N2 动词变形以「句中活用」和「口语缩约」为主；如需词尾速刷或分类，可同时勾上 N3/N4 联刷。";
+  }
   if (mode !== "conjugation" || verbVariant !== "rapid") return "这个筛选下暂无练习。";
   const { label, level } = RAPID_FORMS[rapidForm];
   if (level && !levels.has(level)) return `当前级别下没有「${label}」变形，勾上 ${level} 即可开练。`;
@@ -1389,7 +1392,7 @@ async function startRegisterSwap(levels, register, repeat = false) {
 async function startMockExam(levelChoice = "ALL", repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
-  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3", "N2"]) : new Set([levelChoice]);
   startingReview = true;
   updateNavigation();
   try {
@@ -1399,7 +1402,7 @@ async function startMockExam(levelChoice = "ALL", repeat = false) {
     if (!plan) return false;
     if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
-    const title = levelChoice === "ALL" ? "N5–N3 综合小测" : `${levelChoice} 综合小测`;
+    const title = levelChoice === "ALL" ? "N5–N2 综合小测" : `${levelChoice} 综合小测`;
     showReview({ queue: plan.queue, mockExam: { levelChoice } }, plan.catalog, title);
     return true;
   } finally {
@@ -1411,7 +1414,7 @@ async function startMockExam(levelChoice = "ALL", repeat = false) {
 async function startStarDrill(levelChoice = "N5", repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
-  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3", "N2"]) : new Set([levelChoice]);
   startingReview = true;
   updateNavigation();
   try {
@@ -1432,7 +1435,7 @@ async function startStarDrill(levelChoice = "N5", repeat = false) {
 async function startListeningDrill(levelChoice = "N5", repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
-  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3", "N2"]) : new Set([levelChoice]);
   startingReview = true;
   updateNavigation();
   try {
@@ -1446,7 +1449,7 @@ async function startListeningDrill(levelChoice = "N5", repeat = false) {
     if (!plan) return false;
     if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
-    const title = levelChoice === "ALL" ? "三级混合情景听辨" : `${levelChoice} 情景听辨实战`;
+    const title = levelChoice === "ALL" ? "四级混合情景听辨" : `${levelChoice} 情景听辨实战`;
     showReview({ queue: plan.queue, listeningDrill: { levelChoice } }, null, title);
     return true;
   } finally {
@@ -1541,7 +1544,7 @@ async function startThemePack(themeId, repeat = false) {
 async function startJlptExam(levelChoice = "N5", repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
-  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3", "N2"]) : new Set([levelChoice]);
   startingReview = true;
   updateNavigation();
   try {
@@ -1563,7 +1566,7 @@ async function startDailyLesson(repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
   const { levels, register } = selectedScope();
-  const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3"]);
+  const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3", "N2"]);
   startingReview = true;
   updateNavigation();
   $("review-status").textContent = "正在编排今日微课…";
@@ -2333,15 +2336,17 @@ async function loadPack(preferencesReady) {
     const isV26Dialogue = (item) => item.id.startsWith("dialogue_v26_");
     const isV30Dialogue = (item) => item.id.startsWith("dialogue_v30_");
     const isV48Dialogue = (item) => item.id.startsWith("dialogue_v48_");
+    const isV59Dialogue = (item) => item.id.startsWith("dialogue_v59_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
       ...byLevel(dialogues.filter(isV22Dialogue)),
       ...byLevel(dialogues.filter(isV26Dialogue)),
       ...byLevel(dialogues.filter(isV30Dialogue)),
       ...byLevel(dialogues.filter(isV48Dialogue)),
+      ...byLevel(dialogues.filter(isV59Dialogue)),
     ];
     const normalizedPassages = byLevel(passages.map((p) => ({
       ...p, scenario: p.title || p.genre || "短文完形", target_jp: p.full_jp, target_zh: p.full_zh,
@@ -2435,7 +2440,7 @@ function launchWordRapidDrill(words, title) {
   if (!chosen.length) return false;
   if (result) advancePractice();
   practiceTouched = true;
-  const catalog = makeCatalog([], [], new Set(["N5", "N4", "N3"]), "all", { lexemes: pack.lexemes, rapidItems: chosen });
+  const catalog = makeCatalog([], [], new Set(["N5", "N4", "N3", "N2"]), "all", { lexemes: pack.lexemes, rapidItems: chosen });
   const byId = new Map();
   for (const entries of catalog.values()) {
     for (const entry of entries) {
@@ -2623,7 +2628,7 @@ const shadowing = setupShadowing({
     });
     if (source === "dialogue_roleplay") {
       const { levels, register } = selectedScope();
-      const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3"]);
+      const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3", "N2"]);
       const pool = (pack.dialogues || []).filter((d) => activeLevels.has(d.level)
         && (register === "all" || d.register === register));
       const turns = [];
@@ -2648,7 +2653,7 @@ const shadowing = setupShadowing({
     }
     if (source === "passages_listen") {
       const { levels, register } = selectedScope();
-      const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3"]);
+      const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3", "N2"]);
       const pool = (pack.passages || []).filter((p) => activeLevels.has(p.level)
         && (register === "all" || p.register === register));
       const sentences = [];
@@ -2722,7 +2727,7 @@ const shadowing = setupShadowing({
         if (out.length) return out;
       } catch {}
     }
-    const levels = ["N5", "N4", "N3"].includes(source)
+    const levels = ["N5", "N4", "N3", "N2"].includes(source)
       ? new Set([source])
       : selectedScope().levels;
     const pool = pack.practiceItems.filter((item) => levels.has(item.level) && item.target_jp);

@@ -4,7 +4,7 @@ import { grammarStatus } from "./grammar.js";
 import { renderPitchBadge } from "./pitch.js";
 import { averageRetrievability, findLeeches, forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, summarizeRetention, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
 
-const LEVELS = ["N5", "N4", "N3"];
+const LEVELS = ["N5", "N4", "N3", "N2"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
 const BACKUP_LIMIT = 10 * 1024 * 1024;
 const VERB_BUCKET_LABELS = {

@@ -269,7 +269,7 @@ export function buildDailyLessonPlan({
 export function buildListeningDrillPlan({ pack, levels, recentItemIds = new Set(), recentHistory, shuffle, count = 10 }) {
   const mix = shuffle || ((arr) => [...arr]);
   const now = new Date();
-  const activeLevels = levels?.size ? levels : new Set(["N5", "N4", "N3"]);
+  const activeLevels = levels?.size ? levels : new Set(["N5", "N4", "N3", "N2"]);
   const pool = pack.practiceItems.filter((item) => activeLevels.has(item.level)
     && item.target_jp && item.target_zh && !item.custom);
   if (pool.length < 4) return null;
