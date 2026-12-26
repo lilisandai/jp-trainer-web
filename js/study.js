@@ -243,7 +243,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
-  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -330,14 +330,6 @@ export function setupStudy({
       unstar.addEventListener("click", () => {
         removeBookmark?.(saved.id, saved.category);
         renderBookmarks();
-    renderVocabNotebook();
-    if (reviews.status === "fulfilled") {
-      renderWeeklyReport(
-        reviews.value,
-        srsCards.status === "fulfilled" ? srsCards.value : [],
-        stats.status === "fulfilled" ? stats.value : null,
-      );
-    }
       });
       actions.append(unstar);
       row.append(actions);
@@ -462,14 +454,91 @@ export function setupStudy({
     leechesList.replaceChildren(...rows);
   }
 
+  let flashcardQueue = [];
+  let flashcardFlipped = false;
+
+  function renderFlashcard() {
+    const stage = $("vocab-flashcard-stage");
+    if (!stage) return;
+    if (!flashcardQueue.length) {
+      stage.replaceChildren(
+        el("p", "vocab-fc-done", "本轮生词本闪卡已全部过完！"),
+        (() => {
+          const close = button("收起闪卡", "btn");
+          close.addEventListener("click", () => { stage.hidden = true; });
+          return close;
+        })(),
+      );
+      return;
+    }
+    const cur = flashcardQueue[0];
+    const lex = cur.lid ? getLexemes?.()?.get(cur.lid) : null;
+    const pitch = lex ? renderPitchBadge(lex, el, { compact: true }) : null;
+    stage.replaceChildren();
+    const head = el("div", "study-line");
+    head.append(el("small", "vocab-fc-count", `剩余 ${flashcardQueue.length} 词`));
+    const exit = button("退出自测", "btn");
+    exit.addEventListener("click", () => {
+      flashcardQueue = [];
+      stage.hidden = true;
+    });
+    head.append(exit);
+
+    const wordRow = el("div", "vocab-fc-front");
+    const wEl = el("strong", "jp-text vocab-fc-word", cur.w);
+    wEl.lang = "ja";
+    wordRow.append(wEl);
+    if (speakText) {
+      const spk = button("朗读", "btn");
+      spk.addEventListener("click", () => speakText(cur.w));
+      wordRow.append(spk);
+    }
+
+    stage.append(head, wordRow);
+    if (!flashcardFlipped) {
+      const flip = button("翻面看释义与音调", "btn btn-primary");
+      flip.dataset.action = "vocab-fc-flip";
+      flip.addEventListener("click", () => {
+        flashcardFlipped = true;
+        renderFlashcard();
+      });
+      stage.append(flip);
+    } else {
+      const back = el("div", "vocab-fc-back");
+      const meta = el("div", "lexeme-head");
+      if (cur.r) meta.append(el("span", "jp-text vocab-reading", cur.r));
+      if (pitch) meta.append(pitch);
+      back.append(meta, el("p", "vocab-fc-meaning", cur.m || "句中情景词"));
+      const btns = el("div", "study-line");
+      const again = button("还没熟 · 放回队尾", "btn");
+      again.dataset.action = "vocab-fc-again";
+      again.addEventListener("click", () => {
+        flashcardQueue.push(flashcardQueue.shift());
+        flashcardFlipped = false;
+        renderFlashcard();
+      });
+      const ok = button("已记住 ✓", "btn btn-primary");
+      ok.dataset.action = "vocab-fc-known";
+      ok.addEventListener("click", () => {
+        flashcardQueue.shift();
+        flashcardFlipped = false;
+        renderFlashcard();
+      });
+      btns.append(again, ok);
+      stage.append(back, btns);
+    }
+  }
+
   function renderVocabNotebook() {
     const list = $("vocab-list");
     const summary = $("vocab-summary");
     const shadowBtn = $("vocab-shadow-all");
+    const fcBtn = $("vocab-flashcard-start");
     if (!list || !summary) return;
     const saved = getVocabNotebook?.() || [];
     summary.textContent = `我的生词本（${saved.length}）`;
     if (shadowBtn) shadowBtn.disabled = !saved.length;
+    if (fcBtn) fcBtn.disabled = !saved.length;
     if (!saved.length) {
       list.replaceChildren(el("li", "study-empty", "还没有收藏生词。做题答后反馈或短文中点击任意汉字即可查词加入。"));
       return;
@@ -578,11 +647,90 @@ export function setupStudy({
       : week.accuracy >= 85
         ? "本周正确率非常稳，可以放心地推进「学习路径」下一阶或挑战五维全真模考！"
         : "本周节奏不错，建议配合「磨耳朵」和「易混辨析」再把高频助词和动词音变磨熟。";
+    const metricsLine = `近 7 天打卡 ${active7}/7 天 · 作答 ${week.attempts} 题 · 正确率 ${week.accuracy}%${avgR !== null ? ` · FSRS 保留率 ${avgR}%` : ""}`;
+    const headRow = el("div", "study-line weekly-report-head");
+    headRow.append(el("strong", "weekly-report-title", "7 日学习复盘周报"));
+    const copyBtn = button("复制战报", "btn");
+    copyBtn.dataset.action = "copy-weekly-report";
+    copyBtn.addEventListener("click", async () => {
+      const reportText = [
+        `【句块工房 · 7 日日语学习战报（${stats?.today || ""}）】`,
+        metricsLine,
+        `连续打卡：${stats?.streak_days || 0} 天 · 累计作答：${stats?.total_reviews || 0} 次`,
+        `建议：${tip}`,
+      ].join("\n");
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(reportText);
+        copyBtn.textContent = "已复制 ✓";
+      } catch {
+        copyBtn.textContent = "已生成战报";
+      }
+      setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = "复制战报"; }, 2200);
+    });
+    headRow.append(copyBtn);
     box.replaceChildren(
-      el("strong", "weekly-report-title", "7 日学习复盘周报"),
-      el("p", "weekly-report-metrics", `近 7 天打卡 ${active7}/7 天 · 作答 ${week.attempts} 题 · 正确率 ${week.accuracy}%${avgR !== null ? ` · FSRS 保留率 ${avgR}%` : ""}`),
+      headRow,
+      el("p", "weekly-report-metrics", metricsLine),
       el("p", "weekly-report-tip", tip),
     );
+    box.hidden = false;
+  }
+
+  function renderFiveDims(reviews) {
+    const box = $("study-five-dims");
+    if (!box) return;
+    const dims = [
+      { key: "particle", mode: "particles", label: "助词运用" },
+      { key: "conjugation", mode: "conjugation", label: "动词活用" },
+      { key: "block", mode: "assembly", label: "语块语序" },
+      { key: "dialogue", mode: "dialogue", label: "情景对话" },
+      { key: "passage", mode: "passage", label: "短文完形" },
+    ];
+    const counts = Object.fromEntries(dims.map((d) => [d.key, { ok: 0, total: 0 }]));
+    for (const r of (reviews || []).slice(0, 400)) {
+      if (!counts[r.category]) continue;
+      counts[r.category].total += 1;
+      if (r.is_correct) counts[r.category].ok += 1;
+    }
+    const practiced = dims.filter((d) => counts[d.key].total > 0);
+    if (!practiced.length) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    const weakest = practiced.reduce((min, d) => {
+      const rate = counts[d.key].ok / counts[d.key].total;
+      const minRate = counts[min.key].ok / counts[min.key].total;
+      return rate < minRate ? d : min;
+    }, practiced[0]);
+
+    box.replaceChildren(el("h4", "five-dims-title", "五维能力均衡（近 400 题）"));
+    for (const dim of dims) {
+      const { ok, total } = counts[dim.key];
+      const pct = total ? Math.round((ok / total) * 100) : 0;
+      const row = el("div", "five-dims-row");
+      row.dataset.dim = dim.key;
+      if (dim.key === weakest.key && total >= 2 && pct < 85) row.dataset.weakest = "true";
+      const meter = el("meter");
+      meter.max = 100;
+      meter.value = pct;
+      meter.setAttribute("aria-label", `${dim.label}正确率 ${pct}%`);
+      row.append(
+        el("span", "five-dims-label", dim.label),
+        meter,
+        el("span", "five-dims-val", total ? `${pct}%（${ok}/${total}）` : "未练"),
+      );
+      if (jumpToMode) {
+        const go = button("去补强", "btn five-dims-go");
+        go.disabled = busy || !canStartMistake();
+        go.addEventListener("click", () => {
+          dialog.close();
+          jumpToMode(dim.mode);
+        });
+        row.append(go);
+      }
+      box.append(row);
+    }
     box.hidden = false;
   }
 
@@ -814,6 +962,7 @@ export function setupStudy({
     }
     if (reviews.status === "fulfilled") {
       renderMistakes(reviews.value);
+      renderFiveDims(reviews.value);
       renderWeeklyReport(
         reviews.value,
         srsCards.status === "fulfilled" ? srsCards.value : [],
@@ -960,6 +1109,15 @@ export function setupStudy({
     if (!openShadowVocab) return;
     dialog.close();
     openShadowVocab();
+  });
+  $("vocab-flashcard-start")?.addEventListener("click", () => {
+    const saved = getVocabNotebook?.() || [];
+    const stage = $("vocab-flashcard-stage");
+    if (!saved.length || !stage) return;
+    flashcardQueue = [...saved];
+    flashcardFlipped = false;
+    stage.hidden = false;
+    renderFlashcard();
   });
   $("backup-cancel").addEventListener("click", () => {
     clearBackup();

@@ -396,7 +396,7 @@
       <h2 id="path-title">学习路径（N5 → N4 → N3）</h2>
       <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
     </div>
-    <p class="utility-status">按 15 阶系统路线学习、进入 18 组高频易混辨析盲测，或随时发起 12 题阶段综合小测。</p>
+    <p class="utility-status">按 15 阶系统路线学习、进入 24 组高频易混辨析盲测，或随时发起综合小测、★星号排序与情景听辨。</p>
     <div class="pills path-views" id="path-views" role="group" aria-label="学习路径视图"></div>
     <div class="pills path-levels" id="path-levels" role="group" aria-label="选择学习级别"></div>
     <div class="path-next-card" id="path-next-card" hidden></div>
@@ -476,6 +476,7 @@
       <div id="study-weekly-report" class="study-weekly-report" hidden></div>
       <div id="study-grammar-overview" class="study-grammar-overview" hidden></div>
       <div id="study-progress" class="study-progress"></div>
+      <div id="study-five-dims" class="study-five-dims" hidden></div>
       <div class="study-line heatmap-head">
         <span id="study-heatmap-title">最近 14 天练习记录</span>
         <button class="btn" id="study-heatmap-toggle" type="button" aria-pressed="false">看 90 天季度日历</button>
@@ -488,8 +489,12 @@
       <summary id="vocab-summary">我的生词本（0）</summary>
       <div class="study-line">
         <p class="utility-status">做题反馈或短文中点击任意带注音汉字即可查词并加入生词本。</p>
-        <button class="btn" id="vocab-shadow-all" type="button" disabled>磨耳朵连播生词</button>
+        <div class="study-line">
+          <button class="btn btn-primary" id="vocab-flashcard-start" type="button" disabled>闪卡自测</button>
+          <button class="btn" id="vocab-shadow-all" type="button" disabled>磨耳朵连播生词</button>
+        </div>
       </div>
+      <div id="vocab-flashcard-stage" class="vocab-flashcard" hidden></div>
       <ul class="study-custom-list" id="vocab-list"></ul>
     </details>
     <section class="study-section" aria-labelledby="weak-title">

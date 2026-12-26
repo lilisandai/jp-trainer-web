@@ -1780,6 +1780,223 @@
   .action-buttons .btn { flex: 1; }
 }
 
+/* v45-v49: Vocab examples, flashcards, confusion contrast strip, listening mode, 5D balance */
+.vocab-examples {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border);
+  display: grid;
+  gap: 8px;
+}
+.vocab-examples-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.vocab-example-item {
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: grid;
+  gap: 4px;
+}
+.vocab-example-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vocab-example-jp {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.vocab-example-play {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+.vocab-example-zh {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+.vocab-flashcard {
+  margin-block: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  display: grid;
+  gap: var(--space-2);
+}
+.vocab-fc-front {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 6px;
+}
+.vocab-fc-word {
+  font-size: 1.45rem;
+  letter-spacing: 0.03em;
+}
+.vocab-fc-back {
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  display: grid;
+  gap: 6px;
+}
+.vocab-fc-meaning {
+  margin: 0;
+  font-size: 0.96rem;
+}
+.vocab-fc-done {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ok);
+}
+.confusion-pair-strip {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+.confusion-pair-item {
+  background: var(--surface-alt);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  display: grid;
+  gap: 2px;
+}
+.confusion-pair-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.confusion-pair-zh {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+.listening-stage {
+  display: grid;
+  gap: var(--space-3);
+}
+.listening-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.listening-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.listening-status {
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+}
+.listening-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.listening-reveal {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+.listening-reveal-label {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  margin-bottom: 4px;
+}
+.listening-reveal-jp {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.8;
+}
+.listening-choices {
+  display: grid;
+  gap: 8px;
+}
+.listening-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 10px 12px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.listening-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.study-five-dims {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  display: grid;
+  gap: 8px;
+}
+.five-dims-title {
+  margin: 0 0 2px;
+  font-size: 0.9rem;
+}
+.five-dims-row {
+  display: grid;
+  grid-template-columns: 4.8em minmax(60px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+.five-dims-row[data-weakest="true"] .five-dims-label {
+  color: var(--wrong);
+  font-weight: 700;
+}
+.five-dims-val {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.five-dims-go {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+}
+@media (max-width: 570px) {
+  .five-dims-row {
+    grid-template-columns: 4.5em 1fr auto;
+  }
+  .five-dims-go {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

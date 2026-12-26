@@ -266,6 +266,54 @@ export function buildDailyLessonPlan({
   return queue.length ? { queue, catalog } : null;
 }
 
+export function buildListeningDrillPlan({ pack, levels, recentItemIds = new Set(), recentHistory, shuffle, count = 10 }) {
+  const mix = shuffle || ((arr) => [...arr]);
+  const now = new Date();
+  const activeLevels = levels?.size ? levels : new Set(["N5", "N4", "N3"]);
+  const pool = pack.practiceItems.filter((item) => activeLevels.has(item.level)
+    && item.target_jp && item.target_zh && !item.custom);
+  if (pool.length < 4) return null;
+  const seenPairs = new Set();
+  const unique = [];
+  for (const item of mix(pool)) {
+    const pKey = item.pair_id || item.id;
+    if (seenPairs.has(pKey)) continue;
+    seenPairs.add(pKey);
+    unique.push(item);
+  }
+  unique.sort((a, b) => {
+    const aRep = recentItemIds.has(a.id) ? 1 : 0;
+    const bRep = recentItemIds.has(b.id) ? 1 : 0;
+    if (aRep !== bRep) return aRep - bRep;
+    return itemFreshness(recentHistory, a.id, "dialogue", { now }).tier
+      - itemFreshness(recentHistory, b.id, "dialogue", { now }).tier;
+  });
+  const picks = unique.slice(0, count);
+  const queue = picks.map((item) => {
+    const sameLevel = pool.filter((cand) => cand.level === item.level
+      && cand.target_zh !== item.target_zh && cand.pair_id !== item.pair_id);
+    const distractors = [];
+    const seenZh = new Set([item.target_zh]);
+    for (const cand of mix(sameLevel.length >= 6 ? sameLevel : pool)) {
+      if (seenZh.has(cand.target_zh)) continue;
+      seenZh.add(cand.target_zh);
+      distractors.push({ zh: cand.target_zh });
+      if (distractors.length >= 3) break;
+    }
+    const listenChoices = mix([{ zh: item.target_zh }, ...distractors]);
+    const tag = item.grammar_tags?.[0] || "listening";
+    const key = cardKey(item.level, "dialogue", tag);
+    return {
+      key,
+      item: { ...item, listen_choices: listenChoices, listening: true },
+      mode: "listening",
+      category: "dialogue",
+      tag,
+    };
+  });
+  return queue.length ? { queue } : null;
+}
+
 export function buildSessionShadowingTracks(session, pack) {
   const wrongIds = new Set((session.stats?.wrongEntries || []).map(({ entry }) => entry?.item?.id).filter(Boolean));
   const seen = new Set();

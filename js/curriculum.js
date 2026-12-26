@@ -1,4 +1,5 @@
 import { grammarStatus } from "./grammar.js";
+import { findMinimalPair } from "./diagnostics.js";
 
 export const CURRICULUM_STAGES = [
   // ==================== N5 (5 stages, 51 cards) ====================
@@ -161,7 +162,17 @@ export const CONFUSION_SETS = [
     tip: "「が＋自动词」表自然状态变化；「を＋他动词」表人为动作；「ている」接自动词常表结果存续。",
     cards: ["n5_trans_intrans", "n5_naru", "n5_teiru"],
   },
-  // N4 (6)
+  {
+    id: "c_n5_desire_invite", level: "N5", title: "想做・想要与礼貌邀约（たい／ほしい／ましょうか／ませんか）",
+    tip: "动词想做用「たい」，想要物品用「がほしい」；主动帮忙用「ましょうか」，委婉邀请用「ませんか」。",
+    cards: ["n5_desire", "n5_hoshii", "n5_mashou_ka", "n5_masenka"],
+  },
+  {
+    id: "c_n5_listing_compare", level: "N5", title: "列举与比较级（と／や〜など／より〜ほうが／一番）",
+    tip: "完全列举用「と」，举例暗示还有用「や〜など」；两者对比「より〜ほうが」，三者以上用「一番」。",
+    cards: ["n5_to", "n5_ya_nado", "n5_houga_comparison", "n5_ichiban"],
+  },
+  // N4 (8)
   {
     id: "c_n4_conditionals", level: "N4", title: "四大条件句（と／ば／たら／なら）",
     tip: "「と」必然规律；「ば」一般条件；「たら」做完后/万能假设；「なら」承接对方话题提建议。",
@@ -192,7 +203,17 @@ export const CONFUSION_SETS = [
     tip: "「ずに」是「ないで」的书面简练版；「てある」强调人为提前做好留着，「まま」强调原封未动。",
     cards: ["n4_naide", "n4_zuni", "n4_tearu", "n4_mama"],
   },
-  // N3 (6)
+  {
+    id: "c_n4_voices", level: "N4", title: "四大语态攻坚（可能形／受身形／使役形／使役受身形）",
+    tip: "可能形表能力（对象常转が）；受身表被动；使役表让某人做；使役受身表被迫无奈做。",
+    cards: ["n4_potential", "n4_passive", "n4_causative", "n4_causative_passive"],
+  },
+  {
+    id: "c_n4_time_order", level: "N4", title: "动作先后・同时与趋向（てから／あとで／ながら／てくる・ていく）",
+    tip: "「てから」先A后B紧扣；「ながら」一人同时；「てくる」过去至今变化，「ていく」今后继续。",
+    cards: ["n4_tekara", "n4_atode", "n4_nagara_parallel", "n4_te_kuru_iku"],
+  },
+  // N3 (8)
   {
     id: "c_n3_compound_prep", level: "N3", title: "N3 五大核心复合介词（について／に対して／にとって／によって／として）",
     tip: "について=关于主题；に対して=针对对象；にとって=站在某立场；によって=凭借/因人而异；として=作为身份。",
@@ -223,18 +244,29 @@ export const CONFUSION_SETS = [
     tip: "はず=按理应该；わけだ=难怪如此；べき=道义应当；ことだ=过来人忠告；しかない=别无选择只好。",
     cards: ["n3_hazu", "n3_wakeda", "n3_beki", "n3_koto_da", "n3_shika_nai"],
   },
+  {
+    id: "c_n3_tendency_suffix", level: "N3", title: "状态后缀与倾向四连（っぱなし／だらけ／がち／気味）",
+    tip: "っぱなし=放任不管；だらけ=满是脏乱/错误；がち=动辄容易；気味=略微感觉有点。",
+    cards: ["n3_ppanashi", "n3_darake", "n3_gachi", "n3_gimi"],
+  },
+  {
+    id: "c_n3_reason_negation", level: "N3", title: "否定辨析与推量程度（わけではない／わけにはいかない／ことはない／かもしれない／に違いない）",
+    tip: "わけではない=并非；わけにはいかない=情理不容；ことはない=没必要；かもしれない=也许；に違いない=必定。",
+    cards: ["n3_partial_negation", "n3_cannot_afford", "n3_koto_wa_nai", "n3_kamoshirenai", "n3_nichigainai"],
+  },
 ];
 
 const LEVELS = ["N5", "N4", "N3"];
 const VIEWS = [
   ["stages", "15 阶路线"],
-  ["confusion", "易混辨析（18 组）"],
-  ["exam", "阶段综合小测"],
+  ["confusion", "易混辨析（24 组）"],
+  ["exam", "模考与专项"],
 ];
 
 export function setupCurriculum({
   el, button, links, getProgress, canStart, openCard, startCardPractice, startStagePractice,
-  startConfusionDrill, startMockExam, startStarDrill, startJlptExam, getExamHistory,
+  startConfusionDrill, startMockExam, startStarDrill, startJlptExam, startListeningDrill,
+  getExamHistory, speakText,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("path-dialog");
@@ -309,6 +341,25 @@ export function setupCurriculum({
           el("h3", "", set.title),
           el("p", "confusion-tip", set.tip),
         );
+        const pair = findMinimalPair(setLinks.map((e) => e.card));
+        if (pair) {
+          const contrast = el("div", "confusion-pair-strip");
+          for (const side of [pair.a, pair.b]) {
+            const row = el("div", "confusion-pair-item");
+            const top = el("div", "confusion-pair-top");
+            const jp = el("span", "jp-text", side.jp);
+            jp.lang = "ja";
+            top.append(jp);
+            if (speakText) {
+              const spk = button("听", "btn vocab-example-play");
+              spk.addEventListener("click", () => speakText(side.jp));
+              top.append(spk);
+            }
+            row.append(top, el("small", "confusion-pair-zh", side.zh));
+            contrast.append(row);
+          }
+          box.append(contrast);
+        }
         const chips = el("div", "path-card-grid");
         for (const entry of setLinks) {
           const st = progress ? grammarStatus(entry.mastery, progress) : "未练";
@@ -400,6 +451,27 @@ export function setupCurriculum({
       }
       jlptBox.append(starRow, fullRow);
 
+      // Listening Comprehension (blind audio -> meaning) drill
+      const listenBox = el("section", "path-stage listening-box");
+      listenBox.append(
+        el("h3", "", "情景听辨实战（盲听选意 · 摆脱看汉字依赖）"),
+        el("p", "path-stage-goal", "先只听自然日语原声（支持 0.72× 慢读重播），从 4 个情景译文中选出听到的意思；交卷后揭晓全注音日文并支持点词即查（10 题）。"),
+      );
+      const listenRow = el("div", "path-stage-actions");
+      for (const lv of ["N5", "N4", "N3", "ALL"]) {
+        const lBtn = button(lv === "ALL" ? "三级混合盲听（10 题）" : `${lv} 情景听辨（10 题）`, "btn");
+        lBtn.dataset.listeningDrill = lv;
+        lBtn.disabled = !canGo;
+        lBtn.addEventListener("click", async () => {
+          if (await startListeningDrill?.(lv)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        listenRow.append(lBtn);
+      }
+      listenBox.append(listenRow);
+
       const history = getExamHistory?.() || [];
       const historyBox = el("section", "path-stage");
       historyBox.append(el("h3", "", "历史模考成绩走势"));
@@ -419,7 +491,7 @@ export function setupCurriculum({
         historyBox.append(list);
       }
 
-      extraEl.replaceChildren(grid, jlptBox, historyBox);
+      extraEl.replaceChildren(grid, jlptBox, listenBox, historyBox);
       return;
     }
 

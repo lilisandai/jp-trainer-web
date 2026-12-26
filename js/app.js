@@ -4,6 +4,7 @@ import { buildConjugationTable, mountConjugation } from "./modes/conjugation.js"
 import { mountDialogue } from "./modes/dialogue.js";
 import { mountPassage } from "./modes/passage.js";
 import { mountJlptStar } from "./modes/jlpt_star.js";
+import { mountListening } from "./modes/listening.js";
 import { buildContractionItems } from "./contractions.js";
 import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
@@ -26,8 +27,8 @@ import { renderFeedbackPanel, renderSessionSummaryPanel } from "./feedback.js";
 import { renderPitchBadge } from "./pitch.js";
 import { buildVocabIndex, setupVocabLookup } from "./vocab.js";
 import {
-  buildDailyLessonPlan, buildJlptFullExamPlan, buildMockExamPlan, buildRegisterSwapPlan,
-  buildSessionShadowingTracks, buildStarDrillPlan, interleavePacks,
+  buildDailyLessonPlan, buildJlptFullExamPlan, buildListeningDrillPlan, buildMockExamPlan,
+  buildRegisterSwapPlan, buildSessionShadowingTracks, buildStarDrillPlan, interleavePacks,
 } from "./sessions.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
@@ -46,6 +47,7 @@ const modes = {
   dialogue: { mount: mountDialogue, category: "dialogue" },
   passage: { mount: mountPassage, category: "passage" },
   jlpt_star: { mount: mountJlptStar, category: "block" },
+  listening: { mount: mountListening, category: "dialogue" },
 };
 const furiganaValues = [
   { key: "all", label: "全显", description: "全显示" },
@@ -769,6 +771,8 @@ function mountCurrentExercise(activeMode, { bypassScaffold = false } = {}) {
     changed: updateCheckButton,
     onHintReset: resetHint,
     speakButton: makeSpeakButton,
+    speech,
+    submit: () => form.requestSubmit(),
     autoSpeak,
     autoListen,
     blindListen,
@@ -817,10 +821,11 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
-  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill));
+  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson || session?.starDrill || session?.listeningDrill));
   if (session?.mockExam) $("session-again").textContent = "再测一套";
   else if (session?.dailyLesson) $("session-again").textContent = "再来一组微课";
   else if (session?.starDrill) $("session-again").textContent = "再练 10 题 ★排序";
+  else if (session?.listeningDrill) $("session-again").textContent = "再听 10 题盲听";
   else $("session-again").textContent = "再来一轮";
   const completedSession = Boolean(session && !available.length);
   const wrongCount = completedSession ? (session.stats?.wrongEntries.length || 0) : 0;
@@ -884,13 +889,13 @@ function showQuestion() {
   registerLabel.textContent = current.register === "formal" ? "正式" : "日常";
   const registerSwapPair = session?.registerSwap && current.pair_id ? pack.byId.get(current.pair_id) : null;
   const hideDialogue = !registerSwapPair && (classify || rapid || contraction || current.custom || !current.dialogue_prompt?.jp);
-  $("prompt").hidden = activeMode === "dialogue" || activeMode === "passage";
+  $("prompt").hidden = activeMode === "dialogue" || activeMode === "passage" || activeMode === "listening";
   $("dialogue-row").hidden = hideDialogue;
   $("dialogue").hidden = hideDialogue;
   $("prompt-speak").hidden = hideDialogue;
   $("prompt-speak-slow").hidden = hideDialogue;
   $("dialogue-meaning").hidden = hideDialogue;
-  if (activeMode !== "dialogue" && activeMode !== "passage") {
+  if (activeMode !== "dialogue" && activeMode !== "passage" && activeMode !== "listening") {
     if (registerSwapPair) {
       $("dialogue").replaceChildren(...registerSwapPair.blocks.map((block) => japanese(block)));
       const fromLabel = registerSwapPair.register === "formal" ? "正式敬体" : "日常简体";
@@ -1276,7 +1281,7 @@ $("next-question").addEventListener("click", async () => {
     await waitForRecentHistory();
     if (answer !== result || session) return;
   }
-  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill) session.cursor += 1;
+  if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill || session?.listeningDrill) session.cursor += 1;
   else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
   showQuestion();
@@ -1416,6 +1421,28 @@ async function startStarDrill(levelChoice = "N5", repeat = false) {
   }
 }
 
+async function startListeningDrill(levelChoice = "N5", repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3"]) : new Set([levelChoice]);
+  startingReview = true;
+  updateNavigation();
+  try {
+    if (historyRefresh) await waitForRecentHistory();
+    const recentItemIds = new Set(repeat ? session.queue.map(({ item }) => item.id) : []);
+    const plan = buildListeningDrillPlan({ pack, levels, recentItemIds, recentHistory, shuffle, count: 10 });
+    if (!plan) return false;
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    const title = levelChoice === "ALL" ? "三级混合情景听辨" : `${levelChoice} 情景听辨实战`;
+    showReview({ queue: plan.queue, listeningDrill: { levelChoice } }, null, title);
+    return true;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
 async function startJlptExam(levelChoice = "N5", repeat = false) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
@@ -1517,6 +1544,8 @@ $("session-again").addEventListener("click", async () => {
     }
   } else if (session?.starDrill) {
     if (await startStarDrill(session.starDrill.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.listeningDrill) {
+    if (await startListeningDrill(session.listeningDrill.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.dailyLesson) {
     if (await startDailyLesson(true)) $("leave-review").focus({ preventScroll: true });
   }
@@ -1891,6 +1920,7 @@ function readingText() {
   if (!current) return "";
   if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   if (currentMode() === "dialogue" || currentMode() === "passage") return mounted?.speechText() || "";
+  if (current.listening) return current.target_jp || "";
   if (current.contraction) return current.target_jp || current.full_jp || "";
   if (current.rapid || current.classify) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
@@ -2176,14 +2206,16 @@ async function loadPack(preferencesReady) {
     const isV22Dialogue = (item) => item.id.startsWith("dialogue_v22_");
     const isV26Dialogue = (item) => item.id.startsWith("dialogue_v26_");
     const isV30Dialogue = (item) => item.id.startsWith("dialogue_v30_");
+    const isV48Dialogue = (item) => item.id.startsWith("dialogue_v48_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
       ...byLevel(dialogues.filter(isV22Dialogue)),
       ...byLevel(dialogues.filter(isV26Dialogue)),
       ...byLevel(dialogues.filter(isV30Dialogue)),
+      ...byLevel(dialogues.filter(isV48Dialogue)),
     ];
     const normalizedPassages = byLevel(passages.map((p) => ({
       ...p, scenario: p.title || p.genre || "短文完形", target_jp: p.full_jp, target_zh: p.full_zh,
@@ -2395,7 +2427,9 @@ const curriculum = setupCurriculum({
   startMockExam: (levelChoice) => startMockExam(levelChoice, false),
   startStarDrill: (levelChoice) => startStarDrill(levelChoice, false),
   startJlptExam: (levelChoice) => startJlptExam(levelChoice, false),
+  startListeningDrill: (levelChoice) => startListeningDrill(levelChoice, false),
   getExamHistory: () => examHistory,
+  speakText: (text) => speech.speak(text, 1),
 });
 
 $("path-open").addEventListener("click", () => {
@@ -2514,6 +2548,7 @@ setupVocabLookup({
   speech,
   getIndex: () => vocabIndex,
   getLexemes: () => pack?.lexemes,
+  getSentences: () => pack?.practiceItems,
   getNotebook: () => vocabNotebook,
   toggleNotebookWord: toggleVocabWord,
   openWordTable: showWordTableDialog,
@@ -2598,6 +2633,11 @@ setupStudy({
   speakText: (text) => speech.speak(text, 1),
   openShadowVocab: () => shadowing.open("vocab_notebook"),
   getLexemes: () => pack?.lexemes,
+  jumpToMode(targetMode) {
+    if (session || !modes[targetMode]) return;
+    const btn = document.querySelector(`[data-mode="${targetMode}"]`);
+    if (btn) btn.click();
+  },
   removeBookmark(id, category) {
     saveBookmarks(bookmarks.filter((entry) => !(entry.id === id && entry.category === category)));
   },
