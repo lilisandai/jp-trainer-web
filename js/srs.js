@@ -465,13 +465,26 @@ function interleaveByCategory(items) {
 
 export function buildReviewQueue(catalog, cards, now = Date.now(), { earlyReviewKeys = new Set() } = {}) {
   const isDue = (card) => Date.parse(card.due_at) <= now || earlyReviewKeys.has(card.card_key);
-  const dueCards = cards.filter((card) => catalog.has(card.card_key) && isDue(card))
+  const allDue = cards.filter((card) => catalog.has(card.card_key) && isDue(card))
     .sort((left, right) => {
       const lDue = Date.parse(left.due_at) <= now;
       const rDue = Date.parse(right.due_at) <= now;
       return Number(rDue) - Number(lDue) || Date.parse(left.due_at) - Date.parse(right.due_at);
-    })
-    .slice(0, 12);
+    });
+  // Anti-backlog-avalanche scheduling: when >15 cards are overdue, mix 8 freshest due cards
+  // (highest salvageable retrievability) with 4 oldest overdue cards so the learner avoids a wall of lapses.
+  let dueCards;
+  if (allDue.length > 15) {
+    const oldest = allDue.slice(0, 4);
+    const oldestKeys = new Set(oldest.map((c) => c.card_key));
+    const freshest = allDue
+      .filter((c) => !oldestKeys.has(c.card_key))
+      .slice(-8)
+      .reverse();
+    dueCards = [...freshest, ...oldest];
+  } else {
+    dueCards = allDue.slice(0, 12);
+  }
   const due = interleaveByCategory(dueCards);
   const known = new Set(cards.map((card) => card.card_key));
   const candidates = [...catalog].filter(([key, [entry]]) => !known.has(key) && !entry.legacy).map(([key]) => key);
@@ -538,16 +551,43 @@ export function summarizeRetention(reviews = [], days = 30, now = Date.now()) {
   return { attempts, correct, accuracy, days };
 }
 
-export function formatMemoryNote(schedule, { isCorrect, assisted = false, earlyPractice = false } = {}) {
+export function computeScaffoldLevel(card) {
+  if (!card) return 0;
+  const reps = Number(card.repetitions) || 0;
+  const interval = Number(card.interval_days) || 0;
+  if (reps >= 2 && interval >= 4) return 2;
+  if (reps >= 1) return 1;
+  return 0;
+}
+
+export function isHesitantAnswer(review) {
+  if (!review || !review.is_correct || review.assisted) return false;
+  if (review.confidence === "hesitant") return true;
+  if (review.confidence === "fast") return false;
+  const ms = Number(review.duration_ms);
+  if (!Number.isFinite(ms) || ms <= 0) return false;
+  const threshold = review.category === "dialogue" ? 35000 : 20000;
+  return ms >= threshold;
+}
+
+export function formatMemoryNote(schedule, { isCorrect, assisted = false, earlyPractice = false, hesitant = false, boosted = false } = {}) {
   if (!schedule) return "";
   if (!isCorrect) return "已记入错题 · 本考点将立即回到待复习队列";
   if (earlyPractice) return "提前巩固已记录 · 保持原记忆曲线排程";
   const days = Number(schedule.interval_days) || 1;
   const reps = Number(schedule.repetitions) || 1;
+  if (boosted) {
+    return `已标为秒懂 · 下次复习拉长至 ${days} 天后`;
+  }
   if (assisted) {
     return days <= 1
       ? "思路提示辅助答对 · 已安排明天独立巩固"
       : `思路提示辅助答对 · 已缩短至 ${days} 天后独立巩固`;
+  }
+  if (hesitant) {
+    return days <= 1
+      ? "思考偏久 · 已安排明天趁热巩固，强化条件反射"
+      : `思考偏久 · 已适度缩短至 ${days} 天后巩固`;
   }
   if (days <= 1) return "记忆曲线 · 第 1 次答对，明天再次复习";
   if (days === 6) return "记忆曲线 · 连续 2 次答对，6 天后复习";
@@ -560,9 +600,20 @@ export function advanceReview(session, correct) {
   session.cursor += 1;
 }
 
+export function boostScheduleForFastRecall(card, now = Date.now()) {
+  if (!card) return null;
+  const currentInterval = Math.max(1, Number(card.interval_days) || 1);
+  const boostedInterval = Math.min(36500, Math.max(currentInterval + 1, Math.ceil(currentInterval * 1.35)));
+  const ease_factor = Math.min(3.0, Number(((Number(card.ease_factor) || 2.5) + 0.08).toFixed(2)));
+  const due_at = new Date(now + boostedInterval * DAY_MS).toISOString();
+  return { ...card, ease_factor, interval_days: boostedInterval, due_at };
+}
+
 // Adapt SM-2 to automatically graded answers. An open lapse is counted once until the learner passes.
 export function scheduleAnswer(card, review, now = Date.now()) {
   const { card_key, level, category, tag, is_correct, assisted = false } = review;
+  const hesitant = isHesitantAnswer(review);
+  const fast = Boolean(is_correct && !assisted && review.confidence === "fast");
   const last_reviewed_at = new Date(now).toISOString();
   const earlier = card || { interval_days: 0, repetitions: 0, lapses: 0, ease_factor: 2.5 };
   if (is_correct && Date.parse(earlier.due_at) > now) {
@@ -572,12 +623,18 @@ export function scheduleAnswer(card, review, now = Date.now()) {
   const openLapse = earlier.lapses > 0 && earlier.repetitions === 0 && earlier.interval_days === 0;
   const repetitions = is_correct ? earlier.repetitions + 1 : 0;
   const lapses = earlier.lapses + (is_correct || openLapse ? 0 : 1);
-  const change = is_correct ? (openLapse || assisted ? 0 : 0.1) : (openLapse ? 0 : -0.32);
-  const ease_factor = Math.max(1.3, Number((earlier.ease_factor + change).toFixed(2)));
+  const change = is_correct
+    ? (openLapse || assisted || hesitant ? 0 : (fast ? 0.16 : 0.1))
+    : (openLapse ? 0 : -0.32);
+  const ease_factor = Math.max(1.3, Math.min(3.0, Number((earlier.ease_factor + change).toFixed(2))));
   let interval_days = repetitions < 2 ? repetitions : repetitions === 2 ? 6
     : Math.min(36500, Math.ceil(earlier.interval_days * ease_factor));
   if (is_correct && assisted) {
     interval_days = repetitions <= 2 ? 1 : Math.max(2, Math.floor(interval_days * 0.5));
+  } else if (is_correct && hesitant) {
+    interval_days = repetitions <= 1 ? 1 : Math.max(2, Math.floor(interval_days * 0.65));
+  } else if (fast) {
+    interval_days = Math.min(36500, Math.max(interval_days + 1, Math.ceil(interval_days * 1.3)));
   }
   const due_at = new Date(now + interval_days * DAY_MS).toISOString();
   return { card_key, level, category, tag, repetitions, lapses, ease_factor, interval_days, due_at, last_reviewed_at };

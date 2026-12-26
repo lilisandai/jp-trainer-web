@@ -2,21 +2,26 @@ import { mountAssembly } from "./modes/assembly.js";
 import { mountParticles } from "./modes/particles.js";
 import { buildConjugationTable, mountConjugation } from "./modes/conjugation.js";
 import { mountDialogue } from "./modes/dialogue.js";
+import { mountPassage } from "./modes/passage.js";
+import { buildContractionItems } from "./contractions.js";
 import { renderQrSvg } from "./qrcode.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
 import {
-  advanceReview, balanceByGrammar, buildClassifyItems, buildRapidItems, buildRecentHistory, buildReviewQueue, cardKey,
-  formatMemoryNote, itemFreshness, makeCatalog, matchesParticleSlot, matchesRapidClass, PARTICLE_FOCUSES, practiceTag,
-  RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant, todayReviewCount, transitivePartner,
+  advanceReview, balanceByGrammar, boostScheduleForFastRecall, buildClassifyItems, buildRapidItems,
+  buildRecentHistory, buildReviewQueue, cardKey, computeScaffoldLevel, conjugationTag, findLeeches, formatMemoryNote,
+  isHesitantAnswer, itemFreshness, makeCatalog, matchesParticleSlot, matchesRapidClass, PARTICLE_FOCUSES,
+  practiceTag, RAPID_CLASSES, RAPID_FORMS, recordRecentAnswer, scheduleAnswer, selectVariant,
+  todayReviewCount, transitivePartner,
 } from "./srs.js";
 import { makePracticeId, playableCustomItems } from "./custom-items.js";
 import { setupLibrary, setupStudy } from "./study.js";
 import {
-  detectSurfaceGrammar, grammarQueue, linkGrammar, randomGrammarQueue, relatedGrammar, setupGrammar,
+  detectSurfaceGrammar, grammarQueue, grammarStatus, linkGrammar, randomGrammarQueue, relatedGrammar, setupGrammar,
 } from "./grammar.js";
-import { setupCurriculum } from "./curriculum.js";
+import { CURRICULUM_STAGES, setupCurriculum } from "./curriculum.js";
 import { setupShadowing } from "./shadowing.js";
+import { buildWrongDiagnostic } from "./diagnostics.js";
 import { setupCloudPanel } from "./cloud-panel.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
@@ -32,6 +37,7 @@ const modes = {
   particles: { mount: mountParticles, category: "particle" },
   conjugation: { mount: mountConjugation, category: "conjugation" },
   dialogue: { mount: mountDialogue, category: "dialogue" },
+  passage: { mount: mountPassage, category: "passage" },
 };
 const furiganaValues = [
   { key: "all", label: "全显", description: "全显示" },
@@ -48,6 +54,12 @@ let particleVariantWrites = Promise.resolve();
 let particleFocus = "all";
 let particleFocusTouched = false;
 let particleFocusWrites = Promise.resolve();
+let particleInputMode = "choice";
+let particleInputModeTouched = false;
+let particleInputModeWrites = Promise.resolve();
+let adaptiveScaffold = true;
+let adaptiveScaffoldTouched = false;
+let adaptiveScaffoldWrites = Promise.resolve();
 let verbVariant = "sentence";
 let rapidForm = "all";
 let rapidClass = "all";
@@ -229,7 +241,7 @@ function currentMode() {
 }
 
 function isSpecialVerbPractice() {
-  return mode === "conjugation" && (verbVariant === "classify"
+  return mode === "conjugation" && (verbVariant === "classify" || verbVariant === "contraction"
     || (verbVariant === "rapid" && (rapidForm !== "all" || rapidClass !== "all")));
 }
 
@@ -259,6 +271,7 @@ function trackScope() {
 
 function updateNavigation() {
   const busy = startingReview || Boolean(pendingSave);
+  $("start-daily-lesson").disabled = !pack || busy || loadingTrack || failedTrack;
   $("start-review").disabled = !pack || busy || loadingTrack || failedTrack;
   $("jump-to-resume").disabled = busy;
   $("study-open").disabled = !pack || busy || loadingTrack || failedTrack;
@@ -271,6 +284,7 @@ function updateNavigation() {
   $("register-drill").disabled = !pack?.practiceItems?.length || busy || loadingTrack || failedTrack;
   $("session-again").disabled = busy;
   $("session-retry-wrong").disabled = busy;
+  $("session-shadowing").disabled = busy;
   $("session-return").disabled = busy;
   grammar.updateNavigation();
   curriculum?.updateNavigation();
@@ -411,7 +425,7 @@ function applyPromptBlindState(hasPrompt) {
 function showSubmodes() {
   const registerFilter = $("register-filter");
   if (registerFilter) {
-    registerFilter.hidden = Boolean(session) || (mode === "conjugation" && (verbVariant === "rapid" || verbVariant === "classify"));
+    registerFilter.hidden = Boolean(session) || (mode === "conjugation" && (verbVariant === "rapid" || verbVariant === "classify" || verbVariant === "contraction"));
   }
   const submodes = $("submodes");
   submodes.replaceChildren();
@@ -455,6 +469,12 @@ function showSubmodes() {
         particleVariantTouched = true;
         particleVariantWrites = particleVariantWrites.then(() => storage.setMeta("particle_variant", value)).catch(() => {});
       });
+    group(row, "助词作答", [["choice", "四选一"], ["typing", "手打回忆"]], particleInputMode,
+      (value) => {
+        particleInputMode = value;
+        particleInputModeTouched = true;
+        particleInputModeWrites = particleInputModeWrites.then(() => storage.setMeta("particle_input_mode", value)).catch(() => {});
+      }, false, "pills verb-input-group");
     const guide = button("助词速查");
     guide.id = "particle-guide-open";
     guide.setAttribute("aria-haspopup", "dialog");
@@ -473,7 +493,7 @@ function showSubmodes() {
   }
   if (mode === "conjugation") {
     const row = el("div", "verb-mode-row");
-    group(row, "练习方式", [["sentence", "句中活用"], ["classify", "动词分类"], ["rapid", "独立速刷"]], verbVariant,
+    group(row, "练习方式", [["sentence", "句中活用"], ["classify", "动词分类"], ["rapid", "独立速刷"], ["contraction", "口语缩约"]], verbVariant,
       (value) => { verbVariant = value; }, true);
     if (verbVariant !== "classify") {
       group(row, "作答方式", [["choice", "四选一"], ["typing", "直接输入"]], inputMode,
@@ -575,6 +595,13 @@ function advancePractice() {
 }
 
 function practicePool(activeMode, { levels, register }, savedOrder) {
+  if (activeMode === "passage") {
+    return orderedPool((pack.passages || []).filter((item) => levels.has(item.level)
+      && (register === "all" || item.register === register)), savedOrder);
+  }
+  if (activeMode === "conjugation" && verbVariant === "contraction") {
+    return orderedPool((pack.contractionItems || []).filter((item) => levels.has(item.level)), savedOrder);
+  }
   if (activeMode === "conjugation" && verbVariant === "rapid") {
     const source = pack.rapidPools.get(rapidForm);
     return orderedPool(source.filter((item) => levels.has(item.level)
@@ -684,9 +711,75 @@ function resetHint() {
   btn.hidden = !available;
 }
 
-function mountCurrentExercise(activeMode) {
+function activeCardForCurrent(activeMode) {
+  const entry = reviewEntry();
+  if (entry?.key) return cards.get(entry.key) || null;
+  if (!current || current.custom || current.classify || current.contraction) return null;
+  const category = modes[activeMode]?.category;
+  if (!category || category === "passage") return null;
+  let tag = null;
+  if (category === "conjugation" && current.verb_slot) {
+    const word = pack.lexemes.get(current.verb_slot.base_id);
+    if (word) tag = conjugationTag(current.verb_slot.target_form, word);
+  } else if (Array.isArray(current.grammar_tags) && current.grammar_tags.length) {
+    tag = practiceTag(current, category);
+  }
+  if (!tag) return null;
+  return cards.get(cardKey(current.level, category, tag)) || null;
+}
+
+function mountCurrentExercise(activeMode, { bypassScaffold = false } = {}) {
   const classify = Boolean(current.classify);
   const rapid = Boolean(current.rapid);
+  const contraction = Boolean(current.contraction);
+  const card = (!bypassScaffold && adaptiveScaffold && !current.custom && !classify && !contraction && activeMode !== "passage")
+    ? activeCardForCurrent(activeMode)
+    : null;
+  const scaffoldLevel = computeScaffoldLevel(card);
+
+  const effectiveNeutral = activeMode === "assembly"
+    ? (neutralHints || scaffoldLevel >= 1)
+    : neutralHints;
+  const autoHidColors = activeMode === "assembly" && !neutralHints && scaffoldLevel >= 1;
+  const effectiveParticleInput = activeMode === "particles"
+    ? (particleInputMode === "typing" || scaffoldLevel >= 2 ? "typing" : "choice")
+    : particleInputMode;
+  const autoParticleTyping = activeMode === "particles" && particleInputMode !== "typing" && scaffoldLevel >= 2;
+  const effectiveVerbInput = activeMode === "conjugation" && !classify
+    ? (inputMode === "typing" || scaffoldLevel >= 2 ? "typing" : "choice")
+    : inputMode;
+  const autoVerbTyping = activeMode === "conjugation" && !classify && inputMode !== "typing" && scaffoldLevel >= 2;
+
+  const banner = $("scaffold-banner");
+  if (banner) {
+    banner.replaceChildren();
+    const note = autoHidColors
+      ? "熟练度进阶 · 已自动隐藏语分颜色"
+      : autoParticleTyping
+        ? "熟练度进阶 · 本考点升阶为手打回忆"
+        : autoVerbTyping
+          ? "熟练度进阶 · 本考点升阶为直接输入变形"
+          : "";
+    banner.hidden = !note;
+    if (note) {
+      banner.append(el("span", "scaffold-note", note));
+      const restoreBtn = button("本题还原", "btn scaffold-action");
+      restoreBtn.dataset.action = "scaffold-restore";
+      restoreBtn.addEventListener("click", () => {
+        if (!result) mountCurrentExercise(activeMode, { bypassScaffold: true });
+      });
+      const offBtn = button("关闭自动升阶", "btn scaffold-action");
+      offBtn.dataset.action = "scaffold-disable";
+      offBtn.addEventListener("click", () => {
+        adaptiveScaffold = false;
+        adaptiveScaffoldTouched = true;
+        adaptiveScaffoldWrites = adaptiveScaffoldWrites.then(() => storage.setMeta("adaptive_scaffold", false)).catch(() => {});
+        if (!result) mountCurrentExercise(activeMode, { bypassScaffold: true });
+      });
+      banner.append(restoreBtn, offBtn);
+    }
+  }
+
   const content = el("div");
   exercise.replaceChildren(content);
   mounted = modes[activeMode].mount(content, current, {
@@ -698,15 +791,16 @@ function mountCurrentExercise(activeMode) {
     autoListen,
     blindListen,
     promptGrammar: renderPromptGrammar,
-    neutralHints,
+    neutralHints: effectiveNeutral,
     onToggleHints(next) {
       neutralHints = next;
       void storage.setMeta("assembly_neutral_hints", next).catch(() => {});
     },
     variant: activeMode === "particles" ? (session ? "single" : particleVariant)
-      : classify ? "classify" : rapid ? "rapid" : "sentence",
+      : classify ? "classify" : contraction ? "contraction" : rapid ? "rapid" : "sentence",
     particleFocus: session ? "all" : particleFocus,
-    inputMode,
+    particleInputMode: effectiveParticleInput,
+    inputMode: effectiveVerbInput,
     lexemes: pack.lexemes,
     cards,
     recentHistory,
@@ -714,7 +808,7 @@ function mountCurrentExercise(activeMode) {
   started = performance.now();
   resetHint();
   updateCheckButton();
-  if (activeMode === "conjugation" && inputMode === "typing"
+  if (activeMode === "conjugation" && effectiveVerbInput === "typing"
       && window.matchMedia?.("(pointer: fine)")?.matches && !document.querySelector("dialog[open]")) {
     exercise.querySelector("#verb-answer")?.focus({ preventScroll: true });
   }
@@ -741,13 +835,19 @@ function showQuestion() {
   $("check-answer").hidden = false;
   $("check-answer").textContent = activeMode === "dialogue" ? "确认最后一句" : "检查答案";
   $("empty-panel").hidden = available.length > 0;
-  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam));
+  $("session-again").hidden = Boolean(available.length || !(session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.dailyLesson));
   if (session?.mockExam) $("session-again").textContent = "再测一套";
+  else if (session?.dailyLesson) $("session-again").textContent = "再来一组微课";
   else $("session-again").textContent = "再来一轮";
   const completedSession = Boolean(session && !available.length);
   const wrongCount = completedSession ? (session.stats?.wrongEntries.length || 0) : 0;
   $("session-retry-wrong").hidden = !wrongCount;
   if (wrongCount) $("session-retry-wrong").textContent = `只重练本轮错题（${wrongCount}）`;
+  const hasShadowable = completedSession && session.queue.some(({ item }) => item?.target_jp && !item.rounds);
+  $("session-shadowing").hidden = !hasShadowable;
+  if (hasShadowable) {
+    $("session-shadowing").textContent = wrongCount ? "磨耳朵听本轮错题与句子" : "磨耳朵听本轮句子";
+  }
   $("session-return").hidden = !completedSession;
   if (completedSession) renderSessionSummary(session);
   else {
@@ -757,6 +857,7 @@ function showQuestion() {
   form.hidden = available.length === 0;
   $("mode-picker").hidden = Boolean(session);
   $("practice-filters").hidden = Boolean(session);
+  $("start-daily-lesson").hidden = Boolean(session);
   $("start-review").hidden = Boolean(session);
   $("leave-review").hidden = !session;
   resetLeaveReview();
@@ -784,23 +885,29 @@ function showQuestion() {
   if (session) {
     $("review-status").textContent = entry.retry
       ? "错题回炉 · 再练一次"
-      : session.label || `到期 ${session.dueCount} · 新学 ${session.newCount}`;
+      : entry.lessonPhase
+        ? `${session.label} · ${entry.lessonPhase}`
+        : session.label || `到期 ${session.dueCount} · 新学 ${session.newCount}`;
   }
   const registerLabel = $("register-label");
   const rapid = Boolean(current.rapid);
   const classify = Boolean(current.classify);
-  registerLabel.hidden = classify || rapid;
+  const contraction = Boolean(current.contraction);
+  $("scene").textContent = activeMode === "passage"
+    ? `${current.level} · ${current.genre || "短文完形"}`
+    : `${current.level} · ${current.scenario}`;
+  registerLabel.hidden = classify || rapid || contraction;
   registerLabel.dataset.register = current.register;
   registerLabel.textContent = current.register === "formal" ? "正式" : "日常";
   const registerSwapPair = session?.registerSwap && current.pair_id ? pack.byId.get(current.pair_id) : null;
-  const hideDialogue = !registerSwapPair && (classify || rapid || current.custom || !current.dialogue_prompt?.jp);
-  $("prompt").hidden = activeMode === "dialogue";
+  const hideDialogue = !registerSwapPair && (classify || rapid || contraction || current.custom || !current.dialogue_prompt?.jp);
+  $("prompt").hidden = activeMode === "dialogue" || activeMode === "passage";
   $("dialogue-row").hidden = hideDialogue;
   $("dialogue").hidden = hideDialogue;
   $("prompt-speak").hidden = hideDialogue;
   $("prompt-speak-slow").hidden = hideDialogue;
   $("dialogue-meaning").hidden = hideDialogue;
-  if (activeMode !== "dialogue") {
+  if (activeMode !== "dialogue" && activeMode !== "passage") {
     if (registerSwapPair) {
       $("dialogue").replaceChildren(...registerSwapPair.blocks.map((block) => japanese(block)));
       const fromLabel = registerSwapPair.register === "formal" ? "正式敬体" : "日常简体";
@@ -1005,9 +1112,15 @@ function renderFeedback(answer, { isRedo = false } = {}) {
   }
   const category = modes[currentMode()].category;
   const grammarItem = pack.byId.get(current.id) || current;
+  const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
+  if (!answer.correct) {
+    const diagnostic = buildWrongDiagnostic({
+      el, mainCards, item: current, answer, speakButton: makeSpeakButton,
+    });
+    if (diagnostic) feedback.append(diagnostic);
+  }
   if (actions.children.length) feedback.append(actions);
   if (pairPanel) feedback.append(pairPanel);
-  const mainCards = relatedGrammar(pack.grammarLinks, grammarItem, category);
   const main = el("div", "feedback-main-grammar");
   renderGrammarCards(main, "本题语法：", mainCards, "btn grammar-main-chip");
   const sentences = current.rounds
@@ -1107,10 +1220,12 @@ async function saveReview() {
     }
     pendingSave = undefined;
     $("save-status").textContent = "已保存";
+    const hesitant = isHesitantAnswer(review);
     const srsNoteText = formatMemoryNote(savedCard, {
       isCorrect: review.is_correct,
       assisted: Boolean(review.assisted),
       earlyPractice,
+      hesitant,
     });
     if (srsNoteText && !$("feedback").hidden) {
       const existingNote = $("feedback").querySelector("#feedback-srs-note");
@@ -1131,10 +1246,34 @@ async function saveReview() {
         }
         const shakyBtn = button("记不太牢 · 提前再复习");
         shakyBtn.dataset.action = "mark-shaky";
+        let fastBtn = null;
+        if (!earlyPractice && !hesitant && savedCard) {
+          fastBtn = button("秒懂 · 拉长间隔");
+          fastBtn.dataset.action = "mark-fast";
+          fastBtn.addEventListener("click", async () => {
+            const boosted = boostScheduleForFastRecall(cards.get(review.card_key) || savedCard, Date.now());
+            if (!boosted) return;
+            fastBtn.disabled = true;
+            shakyBtn.disabled = true;
+            try {
+              const updated = await storage.saveSrsCard(boosted);
+              const latest = updated || boosted;
+              cards.set(review.card_key, latest);
+              fastBtn.textContent = `已拉长至 ${latest.interval_days} 天`;
+              noteEl.textContent = formatMemoryNote(latest, { isCorrect: true, boosted: true });
+              refreshDueSummary();
+            } catch {
+              fastBtn.disabled = false;
+              shakyBtn.disabled = false;
+            }
+          });
+          actionsRow.append(fastBtn);
+        }
         shakyBtn.addEventListener("click", () => {
           earlyReviewKeys.add(review.card_key);
           saveEarlyReviewKeys();
           shakyBtn.disabled = true;
+          if (fastBtn) fastBtn.disabled = true;
           shakyBtn.textContent = "已加入优先复习";
           noteEl.textContent = "已标记为薄弱记忆 · 下次「今日复习」将优先回炉";
           refreshDueSummary();
@@ -1441,6 +1580,153 @@ async function startMockExam(levelChoice = "ALL", repeat = false) {
   }
 }
 
+async function startDailyLesson(repeat = false) {
+  if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
+  if (!repeat && inActiveReview()) return false;
+  const { levels, register } = selectedScope();
+  const activeLevels = levels.size ? levels : new Set(["N5", "N4", "N3"]);
+  startingReview = true;
+  updateNavigation();
+  $("review-status").textContent = "正在编排今日微课…";
+  try {
+    const [existing, custom] = await Promise.all([
+      storage.getSrsCards(),
+      storage.listCustomItems().then(playableCustomItems).catch(() => customItems),
+    ]);
+    if (historyRefresh) await waitForRecentHistory();
+    customItems = custom;
+    cards = new Map(existing.map((card) => [card.card_key, card]));
+    cardsLoaded = true;
+    const now = Date.now();
+    const catalog = practiceCatalog(activeLevels, register);
+    const fullCat = fullCatalog();
+    const queue = [];
+    const seenItems = new Set();
+    const seenKeys = new Set();
+
+    function pushEntry(entry, phaseLabel) {
+      if (!entry || seenItems.has(entry.item.id)) return false;
+      seenItems.add(entry.item.id);
+      seenKeys.add(entry.key);
+      queue.push({ ...entry, lessonPhase: phaseLabel });
+      return true;
+    }
+
+    // Phase 1: Warm-up rescue (up to 2 leeches or unfixed recent mistakes)
+    let rescueCount = 0;
+    for (const leech of findLeeches(existing, 2)) {
+      if (rescueCount >= 2) break;
+      const variants = catalog.get(leech.card_key) || fullCat.get(leech.card_key);
+      if (!variants?.length) continue;
+      if (pushEntry(selectVariant(variants, leech.last_item_id), "① 热身急救")) rescueCount += 1;
+    }
+    if (rescueCount < 2) {
+      for (const [key, variants] of catalog) {
+        if (rescueCount >= 2) break;
+        const retryCandidate = variants.find((v) => !v.legacy && itemFreshness(recentHistory, v.item.id, v.category, { now }).needsRetry);
+        if (retryCandidate && pushEntry(retryCandidate, "① 热身急救")) rescueCount += 1;
+      }
+    }
+
+    // Phase 2: Due SRS reinforcement (up to 5 anti-avalanche due items, interleaved by category)
+    const duePrepared = buildReviewQueue(catalog, existing, now, { earlyReviewKeys });
+    let duePicked = 0;
+    for (const entry of duePrepared.queue) {
+      if (duePicked >= 5) break;
+      if (seenKeys.has(entry.key)) continue;
+      if (pushEntry(entry, "② 记忆巩固")) duePicked += 1;
+    }
+
+    // Phase 3: Cross-mode weak-grammar reinforcement (up to 2 variants from different modes)
+    const weakGrammarCards = [];
+    const weakGrammarSeen = new Set();
+    for (const item of pack.practiceItems) {
+      if (!activeLevels.has(item.level)) continue;
+      const fresh = itemFreshness(recentHistory, item.id, null, { now });
+      if (!fresh.needsRetry) continue;
+      for (const gCard of relatedGrammar(pack.grammarLinks, item, "particle", { limit: 2 })) {
+        if (weakGrammarSeen.has(gCard.id)) continue;
+        weakGrammarSeen.add(gCard.id);
+        weakGrammarCards.push(gCard.id);
+      }
+    }
+    const linkMap = new Map(pack.grammarLinks.map((entry) => [entry.card.id, entry]));
+    let crossPicked = 0;
+    for (const cardId of weakGrammarCards) {
+      if (crossPicked >= 2) break;
+      const link = linkMap.get(cardId);
+      if (!link) continue;
+      const picks = randomGrammarQueue([link], cards, { count: 2, register, recentItemIds: seenItems, history: recentHistory });
+      for (const entry of picks) {
+        if (crossPicked >= 2) break;
+        if (pushEntry(entry, "③ 弱点跨题型巩固")) crossPicked += 1;
+      }
+    }
+
+    // Phase 4: Next unmastered stage from 15-stage curriculum (fill up to 11 items total)
+    const targetTotal = 11;
+    const stagePool = CURRICULUM_STAGES.filter((s) => activeLevels.has(s.level));
+    const orderedStages = stagePool.length ? stagePool : CURRICULUM_STAGES;
+    const unmasteredLinks = [];
+    for (const stage of orderedStages) {
+      for (const cardId of stage.cards) {
+        const link = linkMap.get(cardId);
+        if (!link) continue;
+        if (grammarStatus(link.mastery, cards) !== "已掌握") unmasteredLinks.push(link);
+      }
+      if (unmasteredLinks.length >= 4) break;
+    }
+    const pathLinks = unmasteredLinks.length ? unmasteredLinks.slice(0, 4) : pack.grammarLinks.filter(({ card }) => activeLevels.has(card.level)).slice(0, 4);
+    const needed = Math.max(3, targetTotal - queue.length);
+    const pathPicks = randomGrammarQueue(pathLinks, cards, {
+      count: needed + 2, register, recentItemIds: seenItems, history: recentHistory,
+    });
+    for (const entry of pathPicks) {
+      if (queue.length >= targetTotal) break;
+      pushEntry(entry, "④ 路线推新");
+    }
+
+    if (!queue.length) {
+      $("review-status").textContent = "当前筛选下暂无可编排的微课题目。";
+      return false;
+    }
+    if (!repeat && !session && result) advancePractice();
+    practiceTouched = true;
+    showReview({ queue, dailyLesson: true }, catalog, "今日微课");
+    return true;
+  } catch {
+    $("review-status").textContent = "暂时无法编排今日微课，请重试。";
+    return false;
+  } finally {
+    startingReview = false;
+    updateNavigation();
+  }
+}
+
+$("start-daily-lesson").addEventListener("click", async () => {
+  if (await startDailyLesson()) $("leave-review").focus({ preventScroll: true });
+});
+
+$("session-shadowing").addEventListener("click", () => {
+  if (!session || reviewEntry()) return;
+  const wrongIds = new Set((session.stats?.wrongEntries || []).map(({ entry }) => entry?.item?.id).filter(Boolean));
+  const seen = new Set();
+  const wrongTracks = [];
+  const otherTracks = [];
+  for (const { item } of session.queue) {
+    if (!item?.target_jp || item.rounds || seen.has(item.id)) continue;
+    seen.add(item.id);
+    const pair = item.pair_id ? pack.byId.get(item.pair_id) : null;
+    const enriched = { ...item, pairText: pair?.target_jp || "" };
+    if (wrongIds.has(item.id)) wrongTracks.push(enriched);
+    else otherTracks.push(enriched);
+  }
+  const combined = [...wrongTracks, ...otherTracks];
+  if (!combined.length) return;
+  const label = wrongTracks.length ? "本轮错题与句子胶囊" : "本轮句子胶囊";
+  shadowing.openPlaylist(combined, label);
+});
+
 $("random-grammar").addEventListener("click", async () => {
   const { levels, register } = selectedScope();
   if (!levels.size) {
@@ -1465,6 +1751,8 @@ $("session-again").addEventListener("click", async () => {
     if (await startRegisterSwap(levels, register, true)) $("leave-review").focus({ preventScroll: true });
   } else if (session?.mockExam) {
     if (await startMockExam(session.mockExam.levelChoice, true)) $("leave-review").focus({ preventScroll: true });
+  } else if (session?.dailyLesson) {
+    if (await startDailyLesson(true)) $("leave-review").focus({ preventScroll: true });
   }
 });
 
@@ -1588,8 +1876,13 @@ $("blind-listen-toggle").addEventListener("click", () => {
   blindListenWrites = blindListenWrites.then(() => storage.setMeta("blind_listen", blindListen)).catch(() => {});
   if (pack && current && !result) {
     const activeMode = currentMode();
-    if (activeMode === "dialogue") {
-      mountCurrentExercise("dialogue");
+    if (activeMode === "dialogue" || activeMode === "assembly") {
+      if (activeMode === "assembly") {
+        const hasPrompt = !$("dialogue-row").hidden;
+        promptRevealed = !blindListen || !hasPrompt;
+        applyPromptBlindState(hasPrompt);
+      }
+      mountCurrentExercise(activeMode);
     } else {
       const hasPrompt = !$("dialogue-row").hidden;
       promptRevealed = !blindListen || !hasPrompt;
@@ -1758,8 +2051,17 @@ function loadPreferences({ remount = false } = {}) {
       storage.getMeta("font_scale", { signal: comfortSignal }),
       storage.getMeta("early_review_keys", { signal: comfortSignal }),
       storage.getMeta("grammar_notes", { signal: comfortSignal }),
-    ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, earlySaved, notesSaved]) => {
+      storage.getMeta("particle_input_mode", { signal: comfortSignal }),
+      storage.getMeta("adaptive_scaffold", { signal: comfortSignal }),
+    ]).then(([goalSaved, bookmarksSaved, blindSaved, themeSaved, fontSaved, earlySaved, notesSaved, pInputSaved, scaffoldSaved]) => {
       if (request !== submodePreferenceRequest) return;
+      if (!particleInputModeTouched && pInputSaved.status === "fulfilled") {
+        particleInputMode = pInputSaved.value === "typing" ? "typing" : "choice";
+        if (remount && !session && !result && mode === "particles") showQuestion();
+      }
+      if (!adaptiveScaffoldTouched && scaffoldSaved.status === "fulfilled" && typeof scaffoldSaved.value === "boolean") {
+        adaptiveScaffold = scaffoldSaved.value;
+      }
       if (!grammarNotesTouched && notesSaved.status === "fulfilled" && notesSaved.value && typeof notesSaved.value === "object" && !Array.isArray(notesSaved.value)) {
         const cleaned = {};
         for (const [k, v] of Object.entries(notesSaved.value)) {
@@ -1812,14 +2114,15 @@ $("furigana-toggle").addEventListener("click", () => {
 function readingText() {
   if (!current) return "";
   if (result) return result.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
-  if (currentMode() === "dialogue") return mounted?.speechText() || "";
+  if (currentMode() === "dialogue" || currentMode() === "passage") return mounted?.speechText() || "";
+  if (current.contraction) return current.target_jp || current.full_jp || "";
   if (current.rapid || current.classify) {
     return pack.lexemes.get(current.verb_slot.base_id).dict_form;
   }
   if (session?.registerSwap && current.pair_id) {
     return pack.byId.get(current.pair_id)?.target_jp || "";
   }
-  return current.dialogue_prompt.jp;
+  return current.dialogue_prompt?.jp || "";
 }
 
 const speech = setupSpeech({
@@ -2083,10 +2386,11 @@ async function loadPack(preferencesReady) {
     const customSignal = timeoutSignal(1500);
     const levels = levelInputs.map(({ value }) => value);
     const historyReady = refreshRecentHistory(customSignal);
-    const [lexemes, dialogues, grammarCards, custom, position, preferredOrder, verbView, ...packs] = await Promise.all([
+    const [lexemes, dialogues, grammarCards, passages, custom, position, preferredOrder, verbView, ...packs] = await Promise.all([
       storage.getDataPack("verbs_adjectives.json", { signal }),
       storage.getDataPack("dialogues.json", { signal }),
       storage.getDataPack("grammar.json", { signal }).then((data) => Array.isArray(data) ? data : []).catch(() => []),
+      storage.getDataPack("passages.json", { signal }).then((data) => Array.isArray(data) ? data : []).catch(() => []),
       storage.listCustomItems("", { signal: customSignal }).then(playableCustomItems).catch(() => customItems),
       readPracticeResume(signal).catch((error) => {
         resumeReadFailed = true;
@@ -2116,13 +2420,19 @@ async function loadPack(preferencesReady) {
       ...byLevel(dialogues.filter(isV26Dialogue)),
       ...byLevel(dialogues.filter(isV30Dialogue)),
     ];
+    const normalizedPassages = byLevel(passages.map((p) => ({
+      ...p, scenario: p.title || p.genre || "短文完形", target_jp: p.full_jp, target_zh: p.full_zh,
+    })));
+    const contractionItems = byLevel(buildContractionItems());
     pack = {
       items: allBuiltInItems,
       practiceItems: interleavePacks(packs.map((items) => balanceByGrammar(items, { leading: 4 }))),
       grammar: grammarCards,
+      passages: normalizedPassages,
+      contractionItems,
       lexemes: new Map(lexemes.map((word) => [word.id, word])),
       dialogues: allDialogues,
-      byId: new Map([...allBuiltInItems, ...allDialogues].map((item) => [item.id, item])),
+      byId: new Map([...allBuiltInItems, ...allDialogues, ...normalizedPassages, ...contractionItems].map((item) => [item.id, item])),
     };
     pack.grammarLinks = linkGrammar(pack.grammar, pack.items, pack.lexemes);
     pack.rapidPools = new Map(Object.keys(RAPID_FORMS).map((slice) => [slice, byLevel(buildRapidItems(pack.lexemes, slice))]));
@@ -2377,6 +2687,18 @@ $("tts-open-shadowing").addEventListener("click", () => {
 function resolveMistake(review) {
   const item = pack.byId.get(review.item_id) || customItems.find(({ id }) => id === review.item_id);
   if (!item) return {};
+  if (item.blanks) {
+    const key = cardKey(item.level, "passage", `passage_${item.id}`);
+    const entry = { key, item, mode: "passage", category: "passage", tag: `passage_${item.id}` };
+    const catalog = new Map([[key, [entry]]]);
+    return { item, prompt: `${item.genre} · ${item.title}`, card: null, entry, catalog };
+  }
+  if (item.contraction) {
+    const key = cardKey(item.level, "conjugation", item.rule_tag);
+    const entry = { key, item, mode: "conjugation", category: "conjugation", tag: item.rule_tag };
+    const catalog = new Map([[key, [entry]]]);
+    return { item, prompt: `${item.source_phrase} → 口语缩约`, card: null, entry, catalog };
+  }
   const standalone = item.rapid || item.classify;
   const catalog = makeCatalog(item.rounds || standalone ? [] : [item], item.rounds ? [item] : [],
     new Set([item.level]), "all", { lexemes: pack.lexemes, rapidItems: item.rapid ? [item] : [],
@@ -2557,6 +2879,10 @@ function reloadRestoredProgress(count) {
   earlyReviewKeys = new Set();
   particleVariantTouched = false;
   particleFocusTouched = false;
+  particleInputModeTouched = false;
+  particleInputMode = "choice";
+  adaptiveScaffoldTouched = false;
+  adaptiveScaffold = true;
   inputModeTouched = false;
   dailyGoalTouched = false;
   bookmarksTouched = false;

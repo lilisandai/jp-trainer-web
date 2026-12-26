@@ -10,7 +10,9 @@ const VERB_BUCKET_LABELS = {
   godan: RAPID_CLASSES.godan, ichidan: RAPID_CLASSES.ichidan, irregular: RAPID_CLASSES.irregular,
   pseudo_ichidan: RAPID_CLASSES.pseudo_ichidan, adj: "形容词",
 };
-const MISTAKE_CATEGORIES = { block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话" };
+const MISTAKE_CATEGORIES = {
+  block: "语块拼装", particle: "助词卡扣", conjugation: "动词活用", dialogue: "情景对话", passage: "短文完形",
+};
 
 function weaknessLabel(row, entry) {
   if (row.category === "conjugation") {
@@ -293,7 +295,7 @@ export function setupStudy({
       const row = el("li");
       row.dataset.itemId = saved.id;
       row.dataset.category = saved.category;
-      const label = item?.classify ? "动词分类" : item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[saved.category] || saved.category;
+      const label = item?.classify ? "动词分类" : item?.contraction ? "口语缩约" : item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[saved.category] || saved.category;
       const scenario = item?.scenario || "已归档的题目";
       const meta = el("div", "study-mistake-meta");
       meta.append(el("small", "", [item?.level, label, scenario === label ? "" : scenario].filter(Boolean).join(" · ")));
@@ -616,7 +618,7 @@ export function setupStudy({
       row.dataset.category = review.category;
       const classification = review.tag.startsWith("verb_class__");
       const label = classification ? weaknessLabel(review, entry)
-        : item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[review.category] || review.category;
+        : item?.contraction ? "口语缩约" : item?.rapid ? "独立速刷" : MISTAKE_CATEGORIES[review.category] || review.category;
       const scenario = item?.scenario || "旧记录中的题目";
       row.dataset.resolved = String(latestCorrect);
       const meta = el("div", "study-mistake-meta");

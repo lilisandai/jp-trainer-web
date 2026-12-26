@@ -1,4 +1,37 @@
+import { romajiToHiragana } from "../romaji.js";
 import { cardKey, matchesParticleSlot, PARTICLE_CONTEXT, particleSlotFreshness, particleTag } from "../srs.js";
+
+function normalizeParticleInput(raw) {
+  const cleaned = String(raw || "")
+    .normalize("NFKC")
+    .replace(/[ァ-ヶ]/g, (kana) => String.fromCharCode(kana.charCodeAt(0) - 0x60))
+    .replace(/\s+/gu, "")
+    .replace(/[。．.！!？?、,]+$/gu, "");
+  if (!cleaned) return "";
+  return romajiToHiragana(cleaned).replace(/\s+/gu, "");
+}
+
+function particleAnswerMatches(typedRaw, expected) {
+  const converted = normalizeParticleInput(typedRaw);
+  const target = normalizeParticleInput(expected);
+  if (!converted) return { ok: false, converted, phoneticHint: "" };
+  if (converted === target) return { ok: true, converted, phoneticHint: "" };
+  // Friendly phonetic tolerance for common particle typing habits:
+  // は (wa/ha), には (niwa/niha), では (dewa/deha), へ (e/he), を (o/wo).
+  const rawLower = String(typedRaw || "").trim().toLowerCase();
+  const phoneticMap = {
+    "は": [["わ", "wa"], "口语读 wa，助词拼写固定为「は」（键盘输 ha）"],
+    "には": [["にわ", "niwa"], "「には」里的「は」拼写输 ha"],
+    "では": [["でわ", "dewa"], "「では」里的「は」拼写输 ha"],
+    "へ": [["え", "e"], "方向助词读 e，拼写固定为「へ」（键盘输 he）"],
+    "を": [["お", "o"], "宾语助词读 o，拼写固定为「を」（键盘输 wo）"],
+  };
+  const entry = phoneticMap[expected];
+  if (entry && (converted === entry[0][0] || rawLower === entry[0][1])) {
+    return { ok: true, converted: expected, phoneticHint: entry[1] };
+  }
+  return { ok: false, converted, phoneticHint: "" };
+}
 
 function preferredSlot(item, { cards, recentHistory, variant, particleFocus = "all" }) {
   const now = Date.now();
@@ -27,28 +60,108 @@ function preferredSlot(item, { cards, recentHistory, variant, particleFocus = "a
 }
 
 export function mountParticles(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, variant, onHintReset, particleFocus = "all" } = ui;
+  const { el, button, japanese, shuffle, changed, variant, onHintReset, particleFocus = "all", particleInputMode = "choice" } = ui;
   const preferred = item.particle_slots.length > 1 ? preferredSlot(item, ui) : 0;
   const slots = variant === "single" ? [item.particle_slots[preferred]] : item.particle_slots;
   const tagFor = (slot) => particleTag(item, slot, item.particle_slots.indexOf(slot));
   const options = slots.map((slot) => shuffle([slot.answer, ...slot.distractors]));
   const answers = slots.map(() => "");
+  const rawInputs = slots.map(() => "");
   let slotStates = [];
   let active = variant === "multi" && particleFocus !== "all" ? Math.max(0, slots.indexOf(item.particle_slots[preferred])) : 0;
+  let typingMode = particleInputMode === "typing";
+  let composing = false;
   let locked = false;
   const sentence = el("div", "sentence jp-text");
   sentence.lang = "ja";
   const choices = el("div", "option-sets");
   root.append(sentence);
   if (slots.length > 1) {
-    root.append(el("p", "instruction", "点空位可切换，依次选出每个助词。"));
+    root.append(el("p", "instruction", "点空位可切换，依次填出每个助词。"));
   }
   root.append(choices);
+
+  function renderTypingBox() {
+    const wrap = el("div", "particle-typing-box");
+    const head = el("div", "particle-typing-head");
+    const label = el("label", "answer-label", slots.length > 1 ? `第 ${active + 1} 空：输入假名或罗马字` : "输入助词假名或罗马字");
+    label.htmlFor = "particle-answer";
+    const fallback = button("想不起来 · 改为点选", "btn btn-subtle");
+    fallback.dataset.action = "particle-fallback-choice";
+    fallback.disabled = locked;
+    fallback.addEventListener("click", () => {
+      typingMode = false;
+      render();
+      choices.querySelector("button")?.focus({ preventScroll: true });
+    });
+    head.append(label, fallback);
+
+    const input = el("input", "answer-input");
+    input.id = "particle-answer";
+    input.lang = "ja";
+    input.autocapitalize = "off";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.placeholder = "例如 ha / ga / ni / de / wo / nitsuite";
+    input.value = rawInputs[active];
+    input.disabled = locked;
+
+    const preview = el("p", "kana-preview jp-text");
+    preview.lang = "ja";
+    const updatePreview = () => {
+      const value = input.value.trim();
+      const kana = value ? romajiToHiragana(value, { finalize: false }) : "";
+      preview.textContent = kana ? `假名预览：${kana}` : "输入罗马字自动转假名（は 可输 ha 或 wa，を 可输 wo）";
+    };
+    updatePreview();
+
+    const syncSlotLabel = () => {
+      const btn = sentence.querySelector(`[data-particle-slot="${active}"]`);
+      if (btn) {
+        const display = answers[active] || "＿";
+        btn.textContent = display;
+        btn.setAttribute("aria-label", `第 ${active + 1} 空，${answers[active] || "未填写"}`);
+      }
+    };
+
+    input.addEventListener("compositionstart", () => { composing = true; });
+    input.addEventListener("compositionend", () => {
+      composing = false;
+      rawInputs[active] = input.value;
+      answers[active] = normalizeParticleInput(input.value);
+      updatePreview();
+      syncSlotLabel();
+      changed();
+    });
+    input.addEventListener("input", () => {
+      rawInputs[active] = input.value;
+      answers[active] = normalizeParticleInput(input.value);
+      updatePreview();
+      syncSlotLabel();
+      changed();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !composing && !event.isComposing && !locked) {
+        const next = answers.findIndex((ans, idx) => idx > active && !ans);
+        if (next !== -1) {
+          event.preventDefault();
+          active = next;
+          onHintReset?.();
+          render();
+          choices.querySelector("#particle-answer")?.focus({ preventScroll: true });
+        }
+      }
+    });
+
+    wrap.append(head, input, preview);
+    choices.replaceChildren(wrap);
+  }
 
   function render() {
     const focused = document.activeElement;
     const focusSlot = sentence.contains(focused) ? focused.dataset.particleSlot : undefined;
     const focusOption = choices.contains(focused) ? focused.dataset.particle : undefined;
+    const focusInput = focused?.id === "particle-answer";
     sentence.replaceChildren();
     for (const [blockIndex, block] of item.blocks.entries()) {
       const slotIndex = slots.findIndex((slot) => slot.block_index === blockIndex);
@@ -77,8 +190,18 @@ export function mountParticles(root, item, ui) {
           onHintReset?.();
         }
         render();
+        if (typingMode && !locked) choices.querySelector("#particle-answer")?.focus({ preventScroll: true });
       });
       sentence.append(slot);
+    }
+
+    if (typingMode && !locked) {
+      renderTypingBox();
+      if (focusInput || (window.matchMedia?.("(pointer: fine)")?.matches && !document.querySelector("dialog[open]"))) {
+        choices.querySelector("#particle-answer")?.focus({ preventScroll: true });
+      }
+      changed();
+      return;
     }
 
     const optionRow = el("div", "choice-row");
@@ -113,6 +236,7 @@ export function mountParticles(root, item, ui) {
 
   function pick(value, focusNext = false) {
     answers[active] = value;
+    rawInputs[active] = value;
     const next = answers.findIndex((answer, index) => index > active && !answer);
     if (next !== -1) {
       active = next;
@@ -146,7 +270,7 @@ export function mountParticles(root, item, ui) {
       };
     },
     keyboard(event) {
-      if (locked || event.altKey || event.ctrlKey || event.metaKey || !/^[1-4]$/.test(event.key)) return;
+      if (typingMode || locked || event.altKey || event.ctrlKey || event.metaKey || !/^[1-4]$/.test(event.key)) return;
       const option = options[active][Number(event.key) - 1];
       if (!option) return;
       event.preventDefault();
@@ -154,15 +278,25 @@ export function mountParticles(root, item, ui) {
     },
     check() {
       locked = true;
-      slotStates = slots.map((slot, index) => (answers[index] === slot.answer ? "correct" : "wrong"));
+      const phoneticNotes = [];
+      const evals = slots.map((slot, index) => {
+        if (typingMode) {
+          const matched = particleAnswerMatches(rawInputs[index] || answers[index], slot.answer);
+          answers[index] = matched.converted || answers[index];
+          if (matched.phoneticHint) phoneticNotes.push(matched.phoneticHint);
+          return matched.ok;
+        }
+        return answers[index] === slot.answer;
+      });
+      slotStates = evals.map((ok) => (ok ? "correct" : "wrong"));
       const firstWrong = slotStates.indexOf("wrong");
       if (firstWrong !== -1) active = firstWrong;
       const mistakes = slots.flatMap((slot, index) => {
-        const actual = answers[index];
-        if (actual === slot.answer) return [];
+        if (evals[index]) return [];
+        const actual = answers[index] || rawInputs[index];
         return [{
-          title: `第 ${index + 1} 空选了「${actual}」，这里用「${slot.answer}」。`,
-          reason: slot.wrong_feedback[actual],
+          title: `第 ${index + 1} 空填了「${actual}」，这里用「${slot.answer}」。`,
+          reason: slot.wrong_feedback[actual] || `这里需要表达该语境对应的助词「${slot.answer}」。`,
           tag: tagFor(slot),
         }];
       });
@@ -177,7 +311,7 @@ export function mountParticles(root, item, ui) {
         chosen: answers.join(" / "),
         expected: slots.map((slot) => slot.answer).join(" / "),
         answer: item.blocks,
-        hint: mistakes[0]?.reason || mistakes[0]?.title,
+        hint: mistakes[0]?.reason || mistakes[0]?.title || phoneticNotes[0] || "",
         tag: mistakes[0]?.tag ?? tagFor(item.particle_slots[preferred]),
         detailTitle: "为什么选这个助词",
         details: mistakes.length ? details : null,

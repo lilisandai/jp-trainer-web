@@ -100,7 +100,140 @@ function classificationHint(word) {
   return `「${word.dict_form}」属于三类（不规则）动词。`;
 }
 
+function mountContraction(root, item, ui) {
+  const { el, button, shuffle, changed, inputMode, speakButton } = ui;
+  const buttons = [];
+  let choice = null;
+  let composing = false;
+  let locked = false;
+  let input;
+
+  const sourceBox = el("div", "contraction-source");
+  const sourceRow = el("div", "speech-row");
+  const sourceText = el("p", "jp-text contraction-full", item.full_jp);
+  sourceText.lang = "ja";
+  sourceRow.append(el("span", "contraction-badge", "教材原型"), sourceText);
+  if (speakButton) sourceRow.append(speakButton(() => item.full_jp, "朗读教材原型句", 1));
+  sourceBox.append(sourceRow);
+  root.append(sourceBox);
+
+  const sentence = el("div", "sentence jp-text");
+  sentence.lang = "ja";
+  sentence.append(item.blank_before, el("span", "verb-blank", "＿＿"), item.blank_after);
+  root.append(sentence);
+
+  const ctx = el("div", "verb-context");
+  const hint = el("span", "verb-hint");
+  hint.append("把 ", el("strong", "jp-text", item.source_phrase), " 缩成自然日常口语");
+  ctx.append(hint);
+  root.append(ctx);
+
+  function select(index) {
+    choice = buttons[index].value;
+    for (const { control, value } of buttons) {
+      control.setAttribute("aria-pressed", String(value === choice));
+    }
+    changed();
+  }
+
+  if (inputMode === "typing") {
+    const label = el("label", "answer-label", "输入口语缩约形（罗马字或假名）");
+    label.htmlFor = "verb-answer";
+    input = el("input", "answer-input");
+    input.id = label.htmlFor;
+    input.lang = "ja";
+    input.autocapitalize = "off";
+    input.autocomplete = "off";
+    input.setAttribute("autocorrect", "off");
+    input.spellcheck = false;
+    input.placeholder = "例 matteru / wasurechatta";
+    input.setAttribute("aria-describedby", "kana-preview");
+    const preview = el("p", "input-preview");
+    preview.id = "kana-preview";
+    function update() {
+      const value = input.value.trim();
+      preview.textContent = value && !composing ? `假名预览 ${romajiToHiragana(value, { finalize: false })}` : "";
+      changed();
+    }
+    input.addEventListener("input", update);
+    input.addEventListener("compositionstart", () => { composing = true; update(); });
+    input.addEventListener("compositionend", () => { composing = false; update(); });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (composing || event.isComposing || event.altKey || event.ctrlKey || event.metaKey
+          || document.querySelector("dialog[open]"))) event.preventDefault();
+    });
+    root.append(label, input, preview);
+  } else {
+    const choiceGrid = el("div", "verb-choices");
+    choiceGrid.setAttribute("role", "group");
+    choiceGrid.setAttribute("aria-label", "口语缩约选项");
+    const choices = shuffle([item.answer, ...item.distractors]);
+    for (const [index, text] of choices.entries()) {
+      const control = button(text, "btn choice jp-text");
+      control.lang = "ja";
+      control.dataset.verbChoice = text;
+      control.dataset.shortcut = String(index + 1);
+      control.setAttribute("aria-pressed", "false");
+      control.addEventListener("click", () => select(index));
+      buttons.push({ control, value: text });
+      choiceGrid.append(control);
+    }
+    root.append(choiceGrid);
+  }
+
+  return {
+    ready: () => input ? !composing && Boolean(input.value.trim()) : choice !== null,
+    hint(step) {
+      if (locked || step > 0) return null;
+      return { text: `缩约规律：${item.rule_formula}`, more: false };
+    },
+    keyboard(event) {
+      if (locked || input || event.altKey || event.ctrlKey || event.metaKey || !/^[1-4]$/.test(event.key)) return;
+      const index = Number(event.key) - 1;
+      if (!buttons[index]) return;
+      event.preventDefault();
+      select(index);
+    },
+    check() {
+      locked = true;
+      if (input) input.disabled = true;
+      for (const { control } of buttons) control.disabled = true;
+      const chosen = input ? normalizeKana(romajiToHiragana(input.value.trim())) : choice;
+      const correct = chosen === item.answer || chosen === normalizeKana(item.answer_reading);
+      if (input) {
+        input.dataset.state = correct ? "correct" : "wrong";
+      } else {
+        for (const { control, value } of buttons) {
+          delete control.dataset.shortcut;
+          if (value === item.answer) control.dataset.state = correct ? "correct" : "expected";
+          else if (value === choice) control.dataset.state = "wrong";
+        }
+      }
+      const details = el("div", "verb-details");
+      details.append(
+        el("p", "", `缩约规律：${item.rule_formula}`),
+        el("p", "", `原型句：${item.full_jp}`),
+        el("p", "", `口语自然句：${item.target_jp}`),
+        el("p", "", item.rule_tip),
+      );
+      return {
+        correct,
+        chosen,
+        expected: item.answer,
+        answer: [{ text: item.target_jp }],
+        hint: `${item.rule_formula}。${item.rule_tip}`,
+        tag: item.rule_tag,
+        detailTitle: "口语缩约拆解",
+        details,
+      };
+    },
+  };
+}
+
 export function mountConjugation(root, item, ui) {
+  if (ui.variant === "contraction" || item.contraction) {
+    return mountContraction(root, item, ui);
+  }
   const { el, button, japanese, shuffle, changed, variant, inputMode, lexemes } = ui;
   const slot = item.verb_slot;
   const word = lexemes.get(slot.base_id);

@@ -1,9 +1,23 @@
-const PREFERRED_VOICE_RE = /nanami|keita|natural|neural|google|kyoko|o-ren|haruka|ayumi|ichiro/i;
 const VOICE_ERRORS = new Set(["network", "synthesis-unavailable", "synthesis-failed", "voice-unavailable", "language-unavailable"]);
+
+function scoreJapaneseVoice(voice) {
+  const name = (voice?.name || "").toLowerCase();
+  let score = 10;
+  if (/nanami|keita/.test(name) && /natural|online|neural/.test(name)) score = 100;
+  else if (/google\s*日本語|google\s*japanese/.test(name)) score = 95;
+  else if (/(siri|kyoko|otoya)/.test(name) && /enhanced|premium|natural/.test(name)) score = 92;
+  else if (/natural|neural|online/.test(name)) score = 80;
+  else if (/kyoko|otoya|o-ren|nanami|keita/.test(name)) score = 70;
+  else if (/haruka|ayumi|ichiro|sayaka/.test(name)) score = 45;
+  if (voice?.localService && !navigator.onLine) score += 20;
+  return score;
+}
 
 function japaneseVoices() {
   const voices = window.speechSynthesis?.getVoices() || [];
-  return voices.filter((voice) => /^ja(?:-|_|$)/i.test(voice.lang));
+  return voices
+    .filter((voice) => /^ja(?:-|_|$)/i.test(voice.lang))
+    .sort((a, b) => scoreJapaneseVoice(b) - scoreJapaneseVoice(a) || (a.name || "").localeCompare(b.name || ""));
 }
 
 function pickJapaneseVoice({ localOnly = !navigator.onLine, preferredName = "" } = {}) {
@@ -14,8 +28,7 @@ function pickJapaneseVoice({ localOnly = !navigator.onLine, preferredName = "" }
     const chosen = pool.find((voice) => voice.name === preferredName);
     if (chosen) return chosen;
   }
-  return pool.find((voice) => PREFERRED_VOICE_RE.test(voice.name || ""))
-    || local[0] || pool[0] || null;
+  return pool[0] || local[0] || null;
 }
 
 function missingVoiceMessage() {
@@ -53,10 +66,11 @@ export function setupSpeech({
     const voices = supported ? japaneseVoices() : [];
     voiceRow.hidden = voices.length < 2;
     if (voiceRow.hidden) return;
-    const options = [new Option("默认推荐（自动选择）", "")];
-    for (const voice of voices) {
+    const options = [new Option("默认推荐（自动优选最自然声线）", "")];
+    for (const [idx, voice] of voices.entries()) {
       const tag = voice.localService ? "本机" : "在线";
-      options.push(new Option(`${voice.name || "日语语音"}（${tag}）`, voice.name || ""));
+      const badge = idx === 0 && scoreJapaneseVoice(voice) >= 70 ? " ★ 推荐" : "";
+      options.push(new Option(`${voice.name || "日语语音"}（${tag}${badge}）`, voice.name || ""));
     }
     voiceSelect.replaceChildren(...options);
     voiceSelect.value = voices.some((v) => v.name === preferredVoiceName) ? preferredVoiceName : "";

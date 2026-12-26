@@ -155,9 +155,15 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
     void playLoop(id);
   }
 
+  let customPlaylist = null;
+
   async function loadSource() {
     stopPlayback("正在加载曲目…");
-    tracks = await getPlaylist(sourceEl.value);
+    if (sourceEl.value === "__session__" && customPlaylist) {
+      tracks = customPlaylist.tracks;
+    } else {
+      tracks = await getPlaylist(sourceEl.value);
+    }
     cursor = 0;
     revealed = false;
     renderCurrent();
@@ -226,9 +232,27 @@ export function setupShadowing({ el, japanese, speech, getPlaylist }) {
 
   return {
     open(defaultSource) {
+      const tempOpt = sourceEl.querySelector('option[value="__session__"]');
+      if (tempOpt) tempOpt.remove();
+      customPlaylist = null;
       if (defaultSource && [...sourceEl.options].some((o) => o.value === defaultSource)) {
         sourceEl.value = defaultSource;
       }
+      dialog.showModal();
+      void loadSource();
+    },
+    openPlaylist(list, label = "本轮句子胶囊") {
+      const clean = (list || []).filter((item) => item?.target_jp);
+      if (!clean.length) return this.open("due");
+      customPlaylist = { tracks: clean, label };
+      let opt = sourceEl.querySelector('option[value="__session__"]');
+      if (!opt) {
+        opt = new Option(`${label}（${clean.length} 句）`, "__session__");
+        sourceEl.insertBefore(opt, sourceEl.firstChild);
+      } else {
+        opt.textContent = `${label}（${clean.length} 句）`;
+      }
+      sourceEl.value = "__session__";
       dialog.showModal();
       void loadSource();
     },

@@ -7,7 +7,7 @@ const DRAG_THRESHOLD = 6;
 const SCROLL_EDGE = 56;
 
 export function mountAssembly(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, neutralHints = false, onToggleHints } = ui;
+  const { el, button, japanese, shuffle, changed, neutralHints = false, onToggleHints, blindListen = false, speakButton, autoListen } = ui;
   const { blocks, valid_orders: orders } = item;
   const bankOrder = shuffle(blocks.map((_, index) => index));
   if (orders.some((order) => order.every((index, position) => index === bankOrder[position]))) {
@@ -45,6 +45,18 @@ export function mountAssembly(root, item, ui) {
     }
   }
   const instructions = el("p", "instruction", "点语块即可放入或拔回，也可以直接拖动换位或拖出。");
+  if (blindListen && item.target_jp && !item.custom) {
+    const blindBar = el("div", "assembly-blind-bar");
+    blindBar.append(el("span", "assembly-blind-label", "盲听拼块：听目标整句，按语序拼回语块"));
+    if (speakButton) {
+      blindBar.append(
+        speakButton(() => item.target_jp, "常速听目标整句", 1),
+        speakButton(() => item.target_jp, "慢速听目标整句", 0.72),
+      );
+    }
+    root.append(blindBar);
+    autoListen?.(item.target_jp);
+  }
   const tools = el("div", "assembly-tools");
   const undo = button("撤回上一步");
   undo.dataset.action = "undo";
