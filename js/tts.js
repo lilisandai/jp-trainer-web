@@ -180,6 +180,38 @@ export function setupSpeech({
     return true;
   }
 
+  function stop() {
+    sequenceId += 1;
+    clearSpeaking();
+    synth?.cancel();
+  }
+
+  function speakAsync(text, rate = 1) {
+    const voice = refresh();
+    if (!voice || !text) return Promise.resolve(false);
+    const run = ++sequenceId;
+    clearSpeaking();
+    synth.cancel();
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guard);
+        resolve(ok);
+      };
+      const guard = setTimeout(() => done(false), 12000);
+      const current = new SpeechSynthesisUtterance(text);
+      current.lang = "ja-JP";
+      current.voice = voice;
+      current.rate = rate;
+      current.addEventListener("end", () => done(run === sequenceId));
+      current.addEventListener("error", () => done(false));
+      utterance = current;
+      synth.speak(current);
+    });
+  }
+
   if (voiceSelect) {
     voiceSelect.addEventListener("change", () => {
       preferredVoiceName = voiceSelect.value;
@@ -207,6 +239,8 @@ export function setupSpeech({
   return {
     speak,
     speakSequence,
+    speakAsync,
+    stop,
     refresh,
     hasVoice: () => Boolean(supported && pickJapaneseVoice({ preferredName: preferredVoiceName })),
     isAutoSpeak: () => autoSpeak,

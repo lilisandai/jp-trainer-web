@@ -1,11 +1,11 @@
 import { grammarStatus } from "./grammar.js";
 
 export const CURRICULUM_STAGES = [
-  // ==================== N5 (5 stages, 49 cards) ====================
+  // ==================== N5 (5 stages, 51 cards) ====================
   {
     id: "n5_s1", level: "N5", order: 1, title: "句子骨架与基础格助词",
-    goal: "分清话题「は」、主语「が」、宾语「を」、喜好对象与存在表达。",
-    cards: ["n5_wa", "n5_ga", "n5_wo", "n5_suki_kirai", "n5_no", "n5_mo", "n5_to", "n5_ya_nado", "n5_exist_place"],
+    goal: "分清话题「は」、主语「が」、宾语「を」、喜好对象、代词「の」与存在表达。",
+    cards: ["n5_wa", "n5_ga", "n5_wo", "n5_suki_kirai", "n5_no", "n5_no_pronoun", "n5_mo", "n5_to", "n5_ya_nado", "n5_exist_place"],
   },
   {
     id: "n5_s2", level: "N5", order: 2, title: "时间・地点・方向与范围助词",
@@ -28,7 +28,7 @@ export const CURRICULUM_STAGES = [
     goal: "掌握日常最高频的请求、进行态、允许、禁止、不必、必须与提议。",
     cards: [
       "n5_tekudasai", "n5_teiru", "n5_temoii", "n5_prohibition",
-      "n5_not_necessary", "n5_obligation", "n5_tari", "n5_mashou_ka",
+      "n5_not_necessary", "n5_obligation", "n5_tari", "n5_mashou_ka", "n5_masenka",
     ],
   },
   {
@@ -40,12 +40,12 @@ export const CURRICULUM_STAGES = [
     ],
   },
 
-  // ==================== N4 (5 stages, 55 cards) ====================
+  // ==================== N4 (5 stages, 59 cards) ====================
   {
     id: "n4_s1", level: "N4", order: 1, title: "条件句与原因・转折・时间段",
-    goal: "攻克四大条件句「と／ば／たら／なら」、祝愿建议「といい／ばいい」及转折时间段。",
+    goal: "攻克四大条件句「と／ば／たら／なら」、祝愿建议「といい／ばいい」、原因て形及转折时间段。",
     cards: [
-      "n4_to_condition", "n4_ba", "n4_to_ii", "n4_tara", "n4_nara", "n4_node", "n4_noni",
+      "n4_to_condition", "n4_ba", "n4_to_ii", "n4_tara", "n4_nara", "n4_node", "n4_te_reason", "n4_noni",
       "n4_temo", "n4_shi", "n4_tekara", "n4_atode", "n4_nagara_parallel", "n4_aida_ni",
     ],
   },
@@ -69,35 +69,35 @@ export const CURRICULUM_STAGES = [
     id: "n4_s4", level: "N4", order: 4, title: "状态维持・程度・变化与习惯决定",
     goal: "自然表达动作存续、保持原状、难易程度、自身决定与能力习惯变化。",
     cards: [
-      "n4_tearu", "n4_mama", "n4_naide", "n4_zuni", "n4_sugiru", "n4_yasui_nikui",
-      "n4_tokoroda", "n4_decision_kotonisuru", "n4_rule_kotoninaru",
+      "n4_tearu", "n4_mama", "n4_naide", "n4_zuni", "n4_sugiru", "n4_yasui_nikui", "n4_kata",
+      "n4_tokoroda", "n4_ni_suru", "n4_decision_kotonisuru", "n4_rule_kotoninaru",
       "n4_younisuru", "n4_youni_naru", "n4_naku_naru", "n4_koto_ga_aru_sometimes",
     ],
   },
   {
     id: "n4_s5", level: "N4", order: 5, title: "样态・传闻・推量・解释与限定副助词",
-    goal: "区分「そうだ／ようだ／らしい」，用好口语解释「んです」与程度限定副助词。",
+    goal: "区分「そうだ／ようだ／らしい」，用好口语解释「んです」、全面否定与程度限定副助词。",
     cards: [
       "n4_appearance_souda", "n4_niyoruto", "n4_hearsay_souda", "n4_inference_youda",
       "n4_inference_rashii", "n4_n_desu", "n4_te_yokatta", "n4_madeni",
-      "n4_dake_shika", "n4_hodo", "n4_indefinite_ka_demo",
+      "n4_dake_shika", "n4_hodo", "n4_indefinite_ka_demo", "n4_total_negation",
     ],
   },
 
-  // ==================== N3 (5 stages, 60 cards) ====================
+  // ==================== N3 (5 stages, 66 cards) ====================
   {
     id: "n3_s1", level: "N3", order: 1, title: "核心复合助词（主题・对象・立场・手段）",
-    goal: "精辨 N3 最高频书面与职场「高级介词」，理清关于、针对、立场、媒介与替代。",
+    goal: "精辨 N3 最高频书面与职场「高级介词」，理清关于、针对、立场、依照与受众定位。",
     cards: [
       "n3_nitsuite", "n3_niyotte", "n3_nitaishite", "n3_nitotte", "n3_toshite",
-      "n3_wotooshite", "n3_wochuushinni", "n3_womotoni", "n3_kawarini",
+      "n3_wotooshite", "n3_wochuushinni", "n3_womotoni", "n3_toori_ni", "n3_muke_muki", "n3_kawarini",
     ],
   },
   {
     id: "n3_s2", level: "N3", order: 2, title: "跨度・限定・列举与程度副助词",
-    goal: "掌握时间空间跨度、比较基准、代表列举以及递进强调「さえ／だけでなく／うえに」。",
+    goal: "掌握时间空间跨度、中（ちゅう/じゅう）、限定「限り」与递进强调「さえ／だけでなく／うえに」。",
     cards: [
-      "n3_madeni", "n3_nikakete_niwatatte", "n3_nikagiri", "n3_nikurabete",
+      "n3_madeni", "n3_nikakete_niwatatte", "n3_chuu_juu", "n3_nikagiri", "n3_kagiri", "n3_nikurabete",
       "n3_nioujite", "n3_wohajime", "n3_sae", "n3_dake_de_naku", "n3_ueni",
     ],
   },
@@ -113,32 +113,137 @@ export const CURRICULUM_STAGES = [
     id: "n3_s4", level: "N3", order: 4, title: "时间节点・伴随变化与复合动词",
     goal: "拿捏「趁着・刚刚・每次・顺便・正当此时」时间节点与高频复合动词体态。",
     cards: [
-      "n3_uchini", "n3_bakari", "n3_tabini", "n3_tsuideni", "n3_totanni", "n3_tokoroni", "n3_nitsurete",
+      "n3_uchini", "n3_bakari", "n3_tabini", "n3_tsuideni", "n3_totanni", "n3_tokoroni", "n3_sue_ni", "n3_nitsurete",
       "n3_teoku", "n3_teshimau", "n3_temiru", "n3_hajimeru", "n3_tsuzukeru",
       "n3_compound_verbs", "n3_kake",
     ],
   },
   {
     id: "n3_s5", level: "N3", order: 5, title: "倾向状态・判断推量与道理劝告",
-    goal: "掌握各类状态后缀与「はず／わけ／べき／ことだ／しかない」等进阶逻辑判断表达。",
+    goal: "掌握各类状态后缀与「はず／わけ／ことになっている／べき／ことだ／しかない」等逻辑表达。",
     cards: [
-      "n3_ppanashi", "n3_darake", "n3_gachi", "n3_gimi", "n3_habit_kotonishiteiru",
+      "n3_ppanashi", "n3_darake", "n3_gachi", "n3_gimi", "n3_habit_kotonishiteiru", "n3_koto_ni_natteiru",
       "n3_te_tamaranai", "n3_hazu", "n3_kamoshirenai", "n3_nichigainai", "n3_wakeda",
       "n3_partial_negation", "n3_cannot_afford", "n3_beki", "n3_koto_da", "n3_shika_nai", "n3_koto_wa_nai",
     ],
   },
 ];
 
+export const CONFUSION_SETS = [
+  // N5 (6)
+  {
+    id: "c_n5_wa_ga", level: "N5", title: "は vs が（话题・主语・喜好对象）",
+    tip: "「は」定大话题与对比；「が」引出新主语，且「好き／上手／ほしい」对象固定用「が」。",
+    cards: ["n5_wa", "n5_ga", "n5_suki_kirai"],
+  },
+  {
+    id: "c_n5_ni_de", level: "N5", title: "に vs で（存在地点・动作场所・手段原因）",
+    tip: "静态「在某处」用「に」；动态「在某处做、用某工具、因某病、共几人」全用「で」。",
+    cards: ["n5_ni_location", "n5_de_place", "n5_de_means", "n5_de_reason_scope"],
+  },
+  {
+    id: "c_n5_ni_e_purpose", level: "N5", title: "に vs へ（方向・落脚点・移动目的）",
+    tip: "「へ」重朝向方向感；「に」重到达落脚点、精确时刻及「去做什么」的目的。",
+    cards: ["n5_ni_target", "n5_e", "n5_ni_iku", "n5_ni_time"],
+  },
+  {
+    id: "c_n5_range_approx", level: "N5", title: "から／まで vs ごろ／ぐらい（范围与大概）",
+    tip: "「から〜まで」管起止范围；「ごろ」只接大概时刻点，「ぐらい」只接大约时长/数量。",
+    cards: ["n5_kara", "n5_made", "n5_kara_made", "n5_goro_gurai"],
+  },
+  {
+    id: "c_n5_permission_duty", level: "N5", title: "许可・禁止・不必・必须四连",
+    tip: "てもいい（可以）、てはいけない（不行）、なくてもいい（不必）、なければならない（必须）。",
+    cards: ["n5_temoii", "n5_prohibition", "n5_not_necessary", "n5_obligation"],
+  },
+  {
+    id: "c_n5_trans_intrans", level: "N5", title: "自动词 vs 他动词 & 变化「なる」",
+    tip: "「が＋自动词」表自然状态变化；「を＋他动词」表人为动作；「ている」接自动词常表结果存续。",
+    cards: ["n5_trans_intrans", "n5_naru", "n5_teiru"],
+  },
+  // N4 (6)
+  {
+    id: "c_n4_conditionals", level: "N4", title: "四大条件句（と／ば／たら／なら）",
+    tip: "「と」必然规律；「ば」一般条件；「たら」做完后/万能假设；「なら」承接对方话题提建议。",
+    cards: ["n4_to_condition", "n4_ba", "n4_tara", "n4_nara"],
+  },
+  {
+    id: "c_n4_inference", level: "N4", title: "样态・传闻・推量（そうだ／ようだ／らしい）",
+    tip: "词干+そうだ=亲眼看像要…；普通形+そうだ=听说；ようだ=主观感官像；らしい=依据消息/典型特征。",
+    cards: ["n4_appearance_souda", "n4_hearsay_souda", "n4_inference_youda", "n4_inference_rashii", "n4_niyoruto"],
+  },
+  {
+    id: "c_n4_giving", level: "N4", title: "授受关系（あげる／くれる／もらう／てほしい）",
+    tip: "我给别人用「あげる」，别人给我用「くれる」，我请/承蒙别人帮我用「てもらう」。",
+    cards: ["n4_teageru", "n4_tekureru", "n4_temorau", "n4_te_hoshii"],
+  },
+  {
+    id: "c_n4_limit_deadline", level: "N4", title: "期限与限定（までに／だけ／しか／ほど／間に）",
+    tip: "「までに」卡截止底线；「だけ」中性限定、「しか〜ない」嫌少；「ほど」表程度不及。",
+    cards: ["n4_madeni", "n4_dake_shika", "n4_hodo", "n4_aida_ni"],
+  },
+  {
+    id: "c_n4_decision_change", level: "N4", title: "决定・规定与习惯变化五连",
+    tip: "「ことにする」自己决定，「ことになる」外部定下；「ようにする」努力做到，「ようになる/なくなる」能力习惯变化。",
+    cards: ["n4_decision_kotonisuru", "n4_rule_kotoninaru", "n4_younisuru", "n4_youni_naru", "n4_naku_naru"],
+  },
+  {
+    id: "c_n4_state_neg", level: "N4", title: "伴随否定与状态存续（ないで／ずに／てある／まま）",
+    tip: "「ずに」是「ないで」的书面简练版；「てある」强调人为提前做好留着，「まま」强调原封未动。",
+    cards: ["n4_naide", "n4_zuni", "n4_tearu", "n4_mama"],
+  },
+  // N3 (6)
+  {
+    id: "c_n3_compound_prep", level: "N3", title: "N3 五大核心复合介词（について／に対して／にとって／によって／として）",
+    tip: "について=关于主题；に対して=针对对象；にとって=站在某立场；によって=凭借/因人而异；として=作为身份。",
+    cards: ["n3_nitsuite", "n3_nitaishite", "n3_nitotte", "n3_niyotte", "n3_toshite"],
+  },
+  {
+    id: "c_n3_purpose_cause", level: "N3", title: "目的与褒贬因果（ために vs ように / おかげで vs せいで）",
+    tip: "可控意志动作目的用「ために」，不可控/可能/否定用「ように」；好结果归功「おかげで」，坏结果归咎「せいで」。",
+    cards: ["n3_tameni", "n3_youni", "n3_okagede", "n3_seide"],
+  },
+  {
+    id: "c_n3_aspect_verbs", level: "N3", title: "高频体态补助动词（ておく／てしまう／てみる／かける）",
+    tip: "ておく=提前备好；てしまう=彻底做完/糟糕搞砸；てみる=试一试；かける=做到一半还没完。",
+    cards: ["n3_teoku", "n3_teshimau", "n3_temiru", "n3_kake", "n3_compound_verbs"],
+  },
+  {
+    id: "c_n3_concession", level: "N3", title: "进阶五组转折让步（ものの／わりに／くせに／ながら／と言っても）",
+    tip: "ものの=虽说但书面；わりに=相比基准意外；くせに=明明却（责备）；と言っても=虽说其实有限。",
+    cards: ["n3_monono", "n3_warini", "n3_kuseni", "n3_nagara_contrast", "n3_to_ittemo"],
+  },
+  {
+    id: "c_n3_timing", level: "N3", title: "时间节点五连（うちに／ばかり／たびに／とたんに／ところに）",
+    tip: "うちに=趁着还没变；ばかり=刚做完；たびに=每次都；とたんに=刚一…瞬间；ところに=正当节骨眼撞上。",
+    cards: ["n3_uchini", "n3_bakari", "n3_tabini", "n3_totanni", "n3_tokoroni"],
+  },
+  {
+    id: "c_n3_logic_advice", level: "N3", title: "逻辑推量与劝告（はず／わけ／べき／ことだ／しかない）",
+    tip: "はず=按理应该；わけだ=难怪如此；べき=道义应当；ことだ=过来人忠告；しかない=别无选择只好。",
+    cards: ["n3_hazu", "n3_wakeda", "n3_beki", "n3_koto_da", "n3_shika_nai"],
+  },
+];
+
 const LEVELS = ["N5", "N4", "N3"];
+const VIEWS = [
+  ["stages", "15 阶路线"],
+  ["confusion", "易混辨析（18 组）"],
+  ["exam", "阶段综合小测"],
+];
 
 export function setupCurriculum({
   el, button, links, getProgress, canStart, openCard, startCardPractice, startStagePractice,
+  startConfusionDrill, startMockExam,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("path-dialog");
+  const viewTabs = $("path-views");
   const levelTabs = $("path-levels");
   const nextBox = $("path-next-card");
   const stagesEl = $("path-stages");
+  const extraEl = $("path-extra");
+  let activeView = "stages";
   let activeLevel = "N5";
   let progress = null;
   let request = 0;
@@ -155,6 +260,25 @@ export function setupCurriculum({
   function render() {
     const byId = linkById();
     const canGo = canStart();
+
+    if (viewTabs) {
+      viewTabs.replaceChildren(...VIEWS.map(([key, label]) => {
+        const tab = button(label);
+        tab.dataset.pathView = key;
+        tab.setAttribute("aria-pressed", String(key === activeView));
+        tab.addEventListener("click", () => {
+          activeView = key;
+          render();
+        });
+        return tab;
+      }));
+    }
+
+    const isExam = activeView === "exam";
+    levelTabs.hidden = isExam;
+    nextBox.hidden = activeView !== "stages";
+    stagesEl.hidden = activeView !== "stages";
+    if (extraEl) extraEl.hidden = activeView === "stages";
 
     // Level tabs with live mastery counts
     const tabs = LEVELS.map((lv) => {
@@ -174,6 +298,76 @@ export function setupCurriculum({
       return tab;
     });
     levelTabs.replaceChildren(...tabs);
+
+    if (activeView === "confusion" && extraEl) {
+      const sets = CONFUSION_SETS.filter((s) => s.level === activeLevel);
+      extraEl.replaceChildren(...sets.map((set) => {
+        const setLinks = set.cards.map((id) => byId.get(id)).filter(Boolean);
+        const box = el("section", "path-stage");
+        box.dataset.confusionId = set.id;
+        box.append(
+          el("h3", "", set.title),
+          el("p", "confusion-tip", set.tip),
+        );
+        const chips = el("div", "path-card-grid");
+        for (const entry of setLinks) {
+          const st = progress ? grammarStatus(entry.mastery, progress) : "未练";
+          const chip = button(entry.card.title, "btn path-card-chip");
+          chip.lang = "ja";
+          chip.dataset.grammarId = entry.card.id;
+          chip.dataset.status = st;
+          chip.addEventListener("click", () => {
+            dialog.close();
+            openCard(entry.card.id, $("path-open"));
+          });
+          chips.append(chip);
+        }
+        const actions = el("div", "path-stage-actions");
+        const drill = button("混合盲测（10 题）", "btn btn-primary");
+        drill.dataset.confusionDrill = set.id;
+        drill.disabled = !canGo || !setLinks.length;
+        drill.addEventListener("click", async () => {
+          if (await startConfusionDrill?.(set, setLinks)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        actions.append(drill);
+        box.append(chips, actions);
+        return box;
+      }));
+      return;
+    }
+
+    if (activeView === "exam" && extraEl) {
+      const options = [
+        { key: "N5", title: "N5 阶段综合小测", desc: "检验基础格助词、高频日常动词与入门对话掌控力（12 题）" },
+        { key: "N4", title: "N4 阶段综合小测", desc: "检验条件句、授受、推量、可能/被动/使役与 3 轮对话（12 题）" },
+        { key: "N3", title: "N3 阶段综合小测", desc: "检验复合介词、进阶转折让步、时间节点与职场沟通（12 题）" },
+        { key: "ALL", title: "N5–N3 全级混合小测", desc: "跨三级综合抽题：3 语块 + 3 助词 + 3 活用 + 3 情景对话（12 题）" },
+      ];
+      const grid = el("div", "exam-grid");
+      for (const opt of options) {
+        const card = el("section", "path-stage exam-card");
+        card.append(
+          el("h3", "", opt.title),
+          el("p", "path-stage-goal", opt.desc),
+        );
+        const start = button("开始 12 题综合测验", "btn btn-primary");
+        start.dataset.mockExam = opt.key;
+        start.disabled = !canGo;
+        start.addEventListener("click", async () => {
+          if (await startMockExam?.(opt.key)) {
+            dialog.close();
+            $("leave-review").focus({ preventScroll: true });
+          }
+        });
+        card.append(start);
+        grid.append(card);
+      }
+      extraEl.replaceChildren(grid);
+      return;
+    }
 
     // Recommend next card within active level (prioritize earliest 需加强, else earliest 未练/练习中)
     const activeStages = CURRICULUM_STAGES.filter((s) => s.level === activeLevel);
@@ -329,8 +523,9 @@ export function setupCurriculum({
     }
   }
 
-  function open(preferredLevel) {
+  function open(preferredLevel, preferredView = "stages") {
     if (LEVELS.includes(preferredLevel)) activeLevel = preferredLevel;
+    if (VIEWS.some(([k]) => k === preferredView)) activeView = preferredView;
     dialog.showModal();
     render();
     void refresh();

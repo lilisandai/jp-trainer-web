@@ -147,6 +147,7 @@
         <span id="local-status"></span>
         <span id="offline-ready" hidden>离线就绪</span>
         <span id="sw-check-status" role="status"></span>
+        <button class="btn footer-tool" id="shadowing-open" type="button" aria-haspopup="dialog" title="打开碎片时间磨耳朵跟读随身听">磨耳朵</button>
         <button class="btn footer-tool" id="theme-toggle" type="button" aria-pressed="false" title="切换和纸暖白 / 护眼夜读">夜读</button>
         <button class="btn footer-tool" id="font-toggle" type="button" aria-pressed="false" title="切换标准 / 大字舒适字号">大字</button>
         <button class="btn footer-shortcuts" id="shortcuts-open" type="button" aria-haspopup="dialog" title="查看键盘快捷键 (?)">快捷键</button>
@@ -191,6 +192,63 @@
       <input id="voice-auto" type="checkbox">
       <span>答对后自动朗读完整句</span>
     </label>
+    <div class="voice-actions">
+      <button class="btn" id="tts-open-shadowing" type="button">打开「磨耳朵跟读」随身听</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog-surface study-dialog" id="shadowing-dialog" aria-labelledby="shadowing-title">
+    <div class="dialog-header">
+      <h2 id="shadowing-title">磨耳朵跟读</h2>
+      <button class="btn dialog-close" type="button" data-close>关闭</button>
+    </div>
+    <p class="utility-status">免盯屏跟读练习：常速听原句 → 停顿开口复述 → 慢速核对，通勤或睡前都能用。</p>
+    <div class="shadow-controls">
+      <label>音源
+        <select id="shadow-source">
+          <option value="current">当前级别精选（20 句）</option>
+          <option value="due">待复习与薄弱考点</option>
+          <option value="bookmarks">我的收藏夹</option>
+          <option value="N5">N5 日常精选</option>
+          <option value="N4">N4 进阶精选</option>
+          <option value="N3">N3 职场书面精选</option>
+        </select>
+      </label>
+      <label>朗读节奏
+        <select id="shadow-speed">
+          <option value="normal_slow">常速 → 停顿 → 慢速复读</option>
+          <option value="normal">仅常速跟读</option>
+          <option value="slow">仅慢速精听</option>
+        </select>
+      </label>
+      <label>跟读停顿
+        <select id="shadow-pause">
+          <option value="1500">1.5 秒</option>
+          <option value="3000" selected>3 秒</option>
+          <option value="5000">5 秒</option>
+        </select>
+      </label>
+    </div>
+    <label class="voice-auto">
+      <input id="shadow-blind" type="checkbox">
+      <span>盲听跟读（跟读停顿结束后再显示原文和译文）</span>
+    </label>
+    <div class="shadow-stage">
+      <div class="shadow-stage-head">
+        <small id="shadow-meta">0 / 0</small>
+        <span id="shadow-phase" class="shadow-phase" role="status">已就绪</span>
+      </div>
+      <p id="shadow-sentence" class="jp-text shadow-sentence" lang="ja"></p>
+      <p id="shadow-meaning" class="shadow-meaning"></p>
+      <p id="shadow-pair" class="shadow-pair" lang="ja" hidden></p>
+      <button class="btn" id="shadow-reveal" type="button" hidden>先看原文</button>
+    </div>
+    <div class="shadow-transport">
+      <button class="btn" id="shadow-prev" type="button">上一句</button>
+      <button class="btn btn-primary" id="shadow-play" type="button" aria-pressed="false">开始跟读</button>
+      <button class="btn" id="shadow-next" type="button">下一句</button>
+      <button class="btn" id="shadow-loop" type="button" aria-pressed="false">单句循环：关</button>
+    </div>
   </dialog>
 
   <dialog class="dialog-surface" id="details-dialog" aria-labelledby="details-title">
@@ -312,10 +370,12 @@
       <h2 id="path-title">学习路径（N5 → N4 → N3）</h2>
       <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
     </div>
-    <p class="utility-status">按循序渐进的 15 阶路线学语法与助词/介词：先看语法卡理解用法，再一键通关本阶练习。</p>
+    <p class="utility-status">按 15 阶系统路线学习、进入 18 组高频易混辨析盲测，或随时发起 12 题阶段综合小测。</p>
+    <div class="pills path-views" id="path-views" role="group" aria-label="学习路径视图"></div>
     <div class="pills path-levels" id="path-levels" role="group" aria-label="选择学习级别"></div>
     <div class="path-next-card" id="path-next-card" hidden></div>
     <div class="path-stages" id="path-stages"></div>
+    <div class="path-stages" id="path-extra" hidden></div>
   </dialog>
 
   <dialog class="dialog-surface study-dialog" id="grammar-dialog" aria-labelledby="grammar-title">
@@ -323,6 +383,7 @@
       <h2 id="grammar-title">语法卡</h2>
       <div class="grammar-toolbar">
         <button class="btn" id="grammar-previous-card" type="button" hidden>← 上一张</button>
+        <button class="btn" id="grammar-note-toggle" type="button" hidden>笔记</button>
         <button class="btn" id="grammar-back" type="button" hidden>卡片列表</button>
         <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
       </div>
@@ -386,9 +447,11 @@
         <meter id="daily-goal-meter" max="15" value="0" aria-label="今日学习目标进度"></meter>
       </div>
       <p id="study-forecast" class="study-forecast"></p>
+      <div id="study-grammar-overview" class="study-grammar-overview" hidden></div>
       <div id="study-progress" class="study-progress"></div>
       <ol id="study-activity" class="study-activity" aria-label="最近 14 天练习记录"></ol>
       <p id="study-activity-detail" class="study-activity-detail" role="status"></p>
+      <p id="study-retention" class="study-retention"></p>
     </section>
     <section class="study-section" aria-labelledby="weak-title">
       <div class="study-line">
@@ -399,6 +462,14 @@
         <div><h4>最常错助词</h4><div id="study-particles"></div></div>
         <div><h4>最弱动词形态</h4><div id="study-verbs"></div></div>
       </div>
+    </section>
+    <section class="study-section" id="leeches-section" aria-labelledby="leeches-title">
+      <div class="study-line">
+        <h3 id="leeches-title">顽固错题（钉子户）急救</h3>
+        <button class="btn btn-primary" id="leech-rescue-all" type="button" hidden>一键急救钉子户</button>
+      </div>
+      <p id="leeches-summary" class="study-mistakes-summary"></p>
+      <ol id="leeches-list" class="study-weak-list"></ol>
     </section>
     <details class="study-section" id="mistakes-section">
       <summary>

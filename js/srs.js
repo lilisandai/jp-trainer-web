@@ -518,6 +518,26 @@ export function forecastReviews(cards = [], now = Date.now()) {
   return { dueToday, dueTomorrow, dueWeek, mastered, total: cards.length };
 }
 
+export function findLeeches(cards = [], minLapses = 2) {
+  return cards
+    .filter((card) => (Number(card.lapses) || 0) >= minLapses)
+    .sort((a, b) => (b.lapses - a.lapses) || (a.ease_factor - b.ease_factor) || ((Date.parse(a.due_at) || 0) - (Date.parse(b.due_at) || 0)));
+}
+
+export function summarizeRetention(reviews = [], days = 30, now = Date.now()) {
+  const cutoff = now - days * DAY_MS;
+  let attempts = 0;
+  let correct = 0;
+  for (const review of reviews) {
+    const at = Date.parse(review.reviewed_at || review.created_at || "");
+    if (!Number.isNaN(at) && at < cutoff) continue;
+    attempts += 1;
+    if (review.is_correct) correct += 1;
+  }
+  const accuracy = attempts ? Math.round((correct / attempts) * 100) : 0;
+  return { attempts, correct, accuracy, days };
+}
+
 export function formatMemoryNote(schedule, { isCorrect, assisted = false, earlyPractice = false } = {}) {
   if (!schedule) return "";
   if (!isCorrect) return "已记入错题 · 本考点将立即回到待复习队列";

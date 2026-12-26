@@ -1,6 +1,7 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
 import { isPseudoIchidan } from "./conjugator.js";
-import { forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
+import { grammarStatus } from "./grammar.js";
+import { findLeeches, forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, summarizeRetention, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -233,8 +234,8 @@ export function setupLibrary({ items, lexemes, lexemeMap, startPractice, startWo
 }
 
 export function setupStudy({
-  storage, el, button, catalog, startFocus, startSingleWeakness, startCustom, onCustom, onRestore,
-  resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar,
+  storage, el, button, catalog, startFocus, startSingleWeakness, startLeechRescue, startCustom, onCustom, onRestore,
+  resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
 }) {
@@ -253,12 +254,16 @@ export function setupStudy({
   const bookmarkList = $("bookmarks-list");
   const bookmarkBar = $("bookmarks-bar");
   const bookmarkPracticeAll = $("bookmarks-practice-all");
+  const leechRescueAll = $("leech-rescue-all");
+  const leechesSummary = $("leeches-summary");
+  const leechesList = $("leeches-list");
   const goalButtons = [...document.querySelectorAll("[data-daily-goal]")];
   let loading = false;
   let busy = false;
   let backup;
   let pendingCustom;
   let focusKeys = [];
+  let leechKeys = [];
   let pendingMistakes = [];
   let resolvedBookmarks = [];
 
@@ -369,7 +374,76 @@ export function setupStudy({
     }
     mistakeRetryAll.disabled = !canStart || !pendingMistakes.length;
     bookmarkPracticeAll.disabled = !canStart || !resolvedBookmarks.length;
+    if (leechRescueAll) leechRescueAll.disabled = !canStart || !leechKeys.length;
     focus.disabled = !canStart || focusKeys.length === 0;
+  }
+
+  function renderGrammarOverview(srsCards) {
+    const box = $("study-grammar-overview");
+    const links = grammarLinks?.() || [];
+    if (!box || !links.length) return;
+    const progress = new Map(srsCards.map((card) => [card.card_key, card]));
+    const counts = { 已掌握: 0, 练习中: 0, 需加强: 0, 未练: 0 };
+    for (const { mastery } of links) {
+      const s = grammarStatus(mastery, progress);
+      counts[s] = (counts[s] || 0) + 1;
+    }
+    const total = links.length;
+    const bar = el("div", "grammar-overview-bar");
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", `语法卡掌握分布：已掌握 ${counts["已掌握"]}、练习中 ${counts["练习中"]}、需加强 ${counts["需加强"]}、未练 ${counts["未练"]}`);
+    for (const [key, cls] of [["已掌握", "seg-ok"], ["练习中", "seg-mid"], ["需加强", "seg-warn"], ["未练", "seg-idle"]]) {
+      if (!counts[key]) continue;
+      const seg = el("span", cls);
+      seg.style.width = `${(counts[key] / total) * 100}%`;
+      bar.append(seg);
+    }
+    const caption = el("p", "grammar-overview-text",
+      `语法全景（${total} 卡）：已掌握 ${counts["已掌握"]} · 练习中 ${counts["练习中"]} · 需加强 ${counts["需加强"]} · 未练 ${counts["未练"]}`);
+    box.replaceChildren(caption, bar);
+    box.hidden = false;
+  }
+
+  function renderLeeches(srsCards) {
+    if (!leechesList || !leechesSummary || !leechRescueAll) return;
+    const cat = catalog();
+    const leeches = findLeeches(srsCards, 2).filter((card) => cat.has(card.card_key));
+    leechKeys = leeches.slice(0, 8).map((card) => card.card_key);
+    const canStart = !busy && canStartMistake();
+    leechRescueAll.hidden = !leechKeys.length;
+    leechRescueAll.disabled = !canStart || !leechKeys.length;
+    if (!leeches.length) {
+      leechesSummary.textContent = "暂无反复出错（≥2 次）的顽固「钉子户」考点，继续保持！";
+      leechesList.replaceChildren();
+      return;
+    }
+    leechesSummary.textContent = `发现 ${leeches.length} 个反复出错考点，建议集中拆解突破：`;
+    const rows = leeches.slice(0, 8).map((card) => {
+      const entry = cat.get(card.card_key)?.[0];
+      const catLabel = MISTAKE_CATEGORIES[card.category] || card.category;
+      const detailLabel = (card.category === "particle" || card.category === "conjugation")
+        ? weaknessLabel(card, entry)
+        : (entry?.item?.scenario || card.tag);
+      const li = el("li");
+      const info = el("div", "study-weak-info");
+      info.append(
+        el("span", "", `${card.level} · ${catLabel} · ${detailLabel}`),
+        el("small", "leech-badge", `重错 ${card.lapses} 次`),
+      );
+      li.append(info);
+      const btn = button("急救", "btn study-weak-practice");
+      btn.dataset.leechKey = card.card_key;
+      btn.disabled = !canStart;
+      btn.addEventListener("click", async () => {
+        setBusy(true);
+        const started = await (startLeechRescue || startFocus)([card.card_key], `钉子户急救 · ${detailLabel}`);
+        setBusy(false);
+        if (started) dialog.close();
+      });
+      li.append(btn);
+      return li;
+    });
+    leechesList.replaceChildren(...rows);
   }
 
   function renderStats(stats) {
@@ -610,7 +684,7 @@ export function setupStudy({
     mistakeSummary.textContent = "正在读取错题…";
     mistakeList.replaceChildren();
     const [stats, items, reviews, srsCards] = await Promise.allSettled([
-      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(200), storage.getSrsCards(),
+      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(400), storage.getSrsCards(),
     ]);
     if (items.status === "fulfilled") renderItems(items.value);
     if (stats.status === "fulfilled") renderStats(stats.value);
@@ -622,8 +696,19 @@ export function setupStudy({
           ? `复习预报：今日到期 ${f.dueToday} · 明日 ${f.dueTomorrow} · 未来 7 天共 ${f.dueWeek} 项 · 已牢固掌握 ${f.mastered} 项`
           : "开始练习后，这里会自动预测未来 7 天的艾宾浩斯复习负荷。";
       }
+      renderGrammarOverview(srsCards.value);
+      renderLeeches(srsCards.value);
     }
-    if (reviews.status === "fulfilled") renderMistakes(reviews.value);
+    if (reviews.status === "fulfilled") {
+      renderMistakes(reviews.value);
+      const ret = summarizeRetention(reviews.value, 30);
+      const retNode = $("study-retention");
+      if (retNode) {
+        retNode.textContent = ret.attempts
+          ? `近 30 天累计作答 ${ret.attempts} 题 · 正确 ${ret.correct} 题 · 整体正确率 ${ret.accuracy}%`
+          : "";
+      }
+    }
     else mistakeSummary.textContent = "暂时无法读取错题记录，重新打开可重试。";
     $("study-status").textContent = stats.status === "fulfilled" && items.status === "fulfilled"
       ? "" : "部分学习记录未能载入。关闭后重新打开可重试。";
@@ -645,6 +730,15 @@ export function setupStudy({
     setBusy(false);
     if (started) dialog.close();
     else $("study-status").textContent = "暂时无法开始专项练习，请重试。";
+  });
+
+  leechRescueAll?.addEventListener("click", async () => {
+    if (!leechKeys.length) return;
+    setBusy(true);
+    const started = await (startLeechRescue || startFocus)(leechKeys, "顽固错题急救");
+    setBusy(false);
+    if (started) dialog.close();
+    else $("study-status").textContent = "暂时无法开始急救练习，请重试。";
   });
 
   $("custom-segment").addEventListener("click", () => {

@@ -239,6 +239,7 @@ export function grammarQueue(catalog, progress, { history = null, now = Date.now
 
 export function setupGrammar({
   el, button, japanese, speakButton, links, getProgress, canStart, startPractice, startRandom,
+  getNote, setNote,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("grammar-dialog");
@@ -246,6 +247,7 @@ export function setupGrammar({
   const detail = $("grammar-detail");
   const back = $("grammar-back");
   const previous = $("grammar-previous-card");
+  const noteToggle = $("grammar-note-toggle");
   const randomFiltered = $("grammar-random-filtered");
   const list = $("grammar-list");
   const search = $("grammar-search");
@@ -327,7 +329,9 @@ export function setupGrammar({
       const open = button("");
       open.dataset.grammarId = card.id;
       const label = el("span");
-      label.append(el("strong", "", `${card.level} · ${card.title}`), el("small", "", card.summary));
+      const titleEl = el("strong", "", `${card.level} · ${card.title}`);
+      if (getNote?.(card.id)) titleEl.append(" ", el("span", "grammar-note-tag", "笔记"));
+      label.append(titleEl, el("small", "", card.summary));
       open.append(label, badge(mastery));
       open.addEventListener("click", () => showDetail(entry));
       row.append(open);
@@ -347,6 +351,20 @@ export function setupGrammar({
     const meta = el("p", "grammar-meta", `${card.level} · ${card.category_label}`);
     meta.append(" · ", badge(mastery), " ", scheduleBadge(mastery));
     if (linkedCount) meta.append(" ", el("span", "grammar-count", `· ${linkedCount} 句`));
+    const savedNote = getNote?.(card.id) || "";
+    let noteEditor;
+    if (noteToggle) {
+      noteToggle.hidden = !setNote;
+      noteToggle.textContent = savedNote ? "✎ 笔记" : "笔记";
+      noteToggle.setAttribute("aria-expanded", "false");
+      noteToggle.onclick = () => {
+        if (!noteEditor) return;
+        const opening = noteEditor.hidden;
+        noteEditor.hidden = !opening;
+        noteToggle.setAttribute("aria-expanded", String(opening));
+        if (opening) noteEditor.querySelector("input")?.focus({ preventScroll: true });
+      };
+    }
     const title = el("h3", "", card.title);
     title.tabIndex = -1;
     const table = el("table", "grammar-contrast");
@@ -397,6 +415,35 @@ export function setupGrammar({
       el("p", "grammar-connection", `接续 · ${card.connection}`),
       ...card.nuance.map((text) => el("p", "", text)), table, ...examples);
     if (sharedTranslation) detail.append(el("p", "", sharedTranslation));
+    if (savedNote) {
+      const noteBox = el("p", "grammar-user-note");
+      noteBox.append(el("strong", "", "我的笔记："), savedNote);
+      detail.append(noteBox);
+    }
+    if (setNote) {
+      noteEditor = el("form", "grammar-note-editor");
+      noteEditor.hidden = true;
+      const input = el("input");
+      input.type = "text";
+      input.maxLength = 120;
+      input.value = savedNote;
+      input.placeholder = "记一句避坑口诀，例如：までに=截止底线";
+      input.setAttribute("aria-label", "个人语法避坑笔记");
+      const saveBtn = button("保存", "btn btn-primary");
+      saveBtn.type = "submit";
+      const clearBtn = button("清空", "btn");
+      clearBtn.addEventListener("click", () => {
+        setNote(card.id, "");
+        showDetail(entry);
+      });
+      noteEditor.addEventListener("submit", (event) => {
+        event.preventDefault();
+        setNote(card.id, input.value.trim());
+        showDetail(entry);
+      });
+      noteEditor.append(input, saveBtn, clearBtn);
+      detail.append(noteEditor);
+    }
     const actions = el("div", "grammar-toolbar grammar-detail-actions");
     actions.append(practice);
     if (comparisons.size) {
@@ -415,6 +462,7 @@ export function setupGrammar({
     link = undefined;
     back.hidden = true;
     previous.hidden = true;
+    if (noteToggle) noteToggle.hidden = true;
     detail.hidden = true;
     detail.replaceChildren();
     browser.hidden = false;
