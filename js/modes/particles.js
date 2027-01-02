@@ -318,9 +318,17 @@ export function mountParticles(root, item, ui) {
         }];
       });
       const details = el("div");
-      for (const { title, reason } of mistakes) {
-        details.append(el("p", "particle-mistake-head", title));
-        if (reason) details.append(el("p", "", reason));
+      let banner = null;
+      if (mistakes.length) {
+        banner = el("div", "particle-derivation-callout");
+        for (const { title, reason } of mistakes) {
+          const itemBox = el("div", "particle-derivation-item");
+          itemBox.append(el("p", "particle-mistake-head", title));
+          if (reason) itemBox.append(el("p", "particle-derivation-reason", reason));
+          banner.append(itemBox);
+          details.append(el("p", "particle-mistake-head", title));
+          if (reason) details.append(el("p", "", reason));
+        }
       }
       render();
       return {
@@ -328,7 +336,8 @@ export function mountParticles(root, item, ui) {
         chosen: answers.join(" / "),
         expected: slots.map((slot) => slot.answer).join(" / "),
         answer: item.blocks,
-        hint: mistakes[0]?.reason || mistakes[0]?.title || phoneticNotes[0] || "",
+        banner,
+        hint: mistakes.length ? "" : (phoneticNotes[0] || ""),
         tag: mistakes[0]?.tag ?? tagFor(item.particle_slots[preferred]),
         detailTitle: "为什么选这个助词",
         details: mistakes.length ? details : null,

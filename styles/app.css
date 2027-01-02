@@ -2430,32 +2430,67 @@
 @media (min-width: 640px) {
   .growth-verb-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-.growth-verb-chip {
+.growth-verb-chip,
+.growth-particle-chip {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 6px 9px;
   min-height: 44px;
   border-radius: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   font-size: 0.8rem;
+  text-align: left;
 }
-.growth-verb-chip[data-state="done"] {
+.growth-verb-chip strong,
+.growth-particle-chip strong {
+  min-width: 0;
+  line-height: 1.25;
+}
+.growth-verb-chip small,
+.growth-particle-chip small {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.growth-verb-chip[data-state="done"],
+.growth-particle-chip[data-state="done"] {
   background: var(--ok-soft);
   border-color: var(--ok);
   color: var(--ok);
 }
-.growth-verb-chip[data-state="weak"] {
+.growth-verb-chip[data-state="weak"],
+.growth-particle-chip[data-state="weak"] {
   background: var(--warn-soft);
   border-color: var(--warn);
   color: var(--warn);
 }
-.growth-verb-chip[data-state="progress"] {
+.growth-verb-chip[data-state="progress"],
+.growth-particle-chip[data-state="progress"] {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+.particle-derivation-callout {
+  margin: 6px 0 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+  color: var(--ink);
+  display: grid;
+  gap: 6px;
+}
+.particle-derivation-item .particle-mistake-head {
+  margin: 0 0 2px;
+  font-size: 0.88rem;
+}
+.particle-derivation-reason {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

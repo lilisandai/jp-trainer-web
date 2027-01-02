@@ -2,7 +2,7 @@ import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom
 import { isPseudoIchidan } from "./conjugator.js";
 import { grammarStatus } from "./grammar.js";
 import { renderPitchBadge } from "./pitch.js";
-import { averageRetrievability, findLeeches, forecastReviews, FORM_LABELS, PARTICLE_CONTEXT, RAPID_CLASSES, summarizeRetention, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
+import { averageRetrievability, findLeeches, forecastReviews, FORM_LABELS, matchesParticleSlot, PARTICLE_CONTEXT, PARTICLE_FOCUSES, RAPID_CLASSES, summarizeRetention, transitivePartner, VERB_CLASS_LABELS } from "./srs.js";
 
 const LEVELS = ["N5", "N4", "N3", "N2"];
 const BACKUP_TABLES = ["srs_cards", "review_logs", "custom_items", "meta"];
@@ -243,7 +243,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount, getExamHistory,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
-  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, waitComfortReady,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, jumpToParticleFocus, waitComfortReady,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -889,6 +889,44 @@ export function setupStudy({
     }
     vmWrap.append(vmGrid);
     children.push(vmWrap);
+
+    const coreParticleGroups = Object.entries(PARTICLE_FOCUSES).filter(([k]) => k !== "all");
+    const pmWrap = el("div", "growth-particle-matrix-wrap");
+    pmWrap.append(el("span", "growth-section-label", "8 大助词・介词掌握矩阵（点任意组直刷）"));
+    const pmGrid = el("div", "growth-verb-matrix");
+    const catMap = catalog?.() || new Map();
+    const particleCards = cardsList.filter((c) => c.category === "particle");
+    const canJumpParticle = !busy && canStartMistake() && Boolean(jumpToParticleFocus);
+    for (const [pKey, { label: pLabel }] of coreParticleGroups) {
+      const matched = particleCards.filter((c) => {
+        const entries = catMap.get(c.card_key);
+        const slot = entries?.[0]?.slot;
+        if (slot) return matchesParticleSlot(slot, pKey);
+        return false;
+      });
+      const masteredN = matched.filter((c) => c.repetitions >= 3 && c.interval_days >= 7).length;
+      const weakN = matched.filter((c) => (c.lapses || 0) > 0 && !(c.repetitions >= 3 && c.interval_days >= 7)).length;
+      const state = !matched.length ? "new"
+        : masteredN > 0 && masteredN === matched.length ? "done"
+        : weakN > 0 ? "weak" : "progress";
+      const stateText = state === "done" ? "✓ 已稳"
+        : state === "weak" ? "需练"
+        : state === "progress" ? "在练" : "待练";
+      const chip = button("", "btn growth-particle-chip");
+      chip.dataset.particleGroup = pKey;
+      chip.dataset.state = state;
+      chip.disabled = !canJumpParticle;
+      chip.setAttribute("aria-label", `专攻助词：${pLabel}（当前：${stateText}）`);
+      chip.append(el("strong", "", pLabel), el("small", "", stateText));
+      chip.addEventListener("click", () => {
+        if (!jumpToParticleFocus) return;
+        dialog.close();
+        jumpToParticleFocus(pKey);
+      });
+      pmGrid.append(chip);
+    }
+    pmWrap.append(pmGrid);
+    children.push(pmWrap);
 
     const nextTarget = milestones.find((m) => !m.done);
     const advice = nextTarget

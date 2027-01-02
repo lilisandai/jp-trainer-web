@@ -2913,6 +2913,19 @@ setupStudy({
     rememberSpecialVerbView();
     void switchTrack();
   },
+  jumpToParticleFocus(focusKey) {
+    if (session || !Object.hasOwn(PARTICLE_FOCUSES, focusKey)) return;
+    mode = "particles";
+    particleFocus = focusKey;
+    particleFocusTouched = true;
+    particleFocusWrites = particleFocusWrites
+      .then(() => storage.setMeta("particle_focus", focusKey))
+      .catch(() => {});
+    for (const btn of $("mode-picker").querySelectorAll("[data-mode]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.mode === "particles"));
+    }
+    void switchTrack();
+  },
   removeBookmark(id, category) {
     saveBookmarks(bookmarks.filter((entry) => !(entry.id === id && entry.category === category)));
   },
