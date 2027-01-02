@@ -93,6 +93,19 @@
     </div>
 
     <div class="submodes" id="submodes" hidden></div>
+    <section class="session-resume-banner" id="session-resume-banner" aria-live="polite" hidden>
+      <div class="session-resume-info">
+        <span class="session-resume-dot" aria-hidden="true"></span>
+        <div class="session-resume-copy">
+          <strong id="session-resume-title">上次未完成的练习</strong>
+          <small id="session-resume-meta"></small>
+        </div>
+      </div>
+      <div class="session-resume-actions">
+        <button class="btn btn-primary" id="session-resume-continue" type="button">继续练习</button>
+        <button class="btn" id="session-resume-discard" type="button">放弃</button>
+      </div>
+    </section>
     <section class="card-surface empty-panel" id="empty-panel" aria-live="polite">
       <h1 id="load-message">正在载入练习…</h1>
       <div id="session-summary" class="session-summary" hidden></div>
@@ -107,12 +120,16 @@
     </section>
 
     <form id="practice" class="card-surface question" hidden>
+      <div class="live-progress-track" id="live-progress-track" aria-hidden="true">
+        <div class="live-progress-fill" id="live-progress-fill"></div>
+      </div>
       <div class="question-head">
         <div class="scene-meta">
           <span class="scene-name" id="scene"></span>
           <span class="register-label" id="register-label"></span>
         </div>
         <div class="question-head-right">
+          <span class="live-today-pill" id="live-today-pill" hidden title="今日目标进度"></span>
           <button class="btn bookmark-btn" id="bookmark-toggle" type="button" aria-pressed="false" aria-label="收藏本题" title="收藏本题 (B)">☆ 收藏</button>
           <span class="question-position" id="position" aria-label="题目进度"></span>
         </div>
@@ -137,7 +154,10 @@
       <div class="hint-box" id="hint-box" role="status" hidden></div>
       <div class="feedback" id="feedback" aria-live="polite" hidden></div>
       <div class="question-actions">
-        <p class="save-status" id="save-status" role="status"></p>
+        <div class="save-status-wrap">
+          <p class="save-status" id="save-status" role="status"></p>
+          <span class="autosave-hint" id="autosave-hint">自动保存 · 随时可退</span>
+        </div>
         <div class="action-buttons">
           <button class="btn" id="show-hint" type="button" hidden>思路提示</button>
           <button class="btn btn-primary" id="check-answer" type="submit" disabled>检查答案</button>

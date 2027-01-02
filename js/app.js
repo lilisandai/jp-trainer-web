@@ -3,7 +3,7 @@ import { mountParticles } from "./modes/particles.js";
 import { buildConjugationTable, mountConjugation } from "./modes/conjugation.js";
 import { mountDialogue } from "./modes/dialogue.js";
 import { mountPassage } from "./modes/passage.js";
-import { mountJlptStar } from "./modes/jlpt_star.js";
+import { buildStarPuzzle, mountJlptStar } from "./modes/jlpt_star.js";
 import { buildContractionItems } from "./contractions.js";
 import { reviewTime, storage, timeoutSignal } from "./storage.js";
 import { setupSpeech } from "./tts.js";
@@ -153,6 +153,210 @@ let examHistoryWrites = Promise.resolve();
 let shadowPrefs = null;
 let shadowPrefsTouched = false;
 let shadowPrefsWrites = Promise.resolve();
+const ACTIVE_SESSION_SNAPSHOT = "active_session_snapshot";
+let savedSessionSnapshot = null;
+let sessionSnapshotWrites = Promise.resolve();
+
+function haptic(pattern) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Ignore on browsers without Vibration API support.
+  }
+}
+
+function setSaveStatus(text, state = "idle") {
+  const statusEl = $("save-status");
+  const hintEl = $("autosave-hint");
+  if (statusEl) {
+    statusEl.textContent = text;
+    if (state === "saved") {
+      statusEl.dataset.state = "";
+      void statusEl.offsetWidth;
+    }
+    statusEl.dataset.state = state;
+  }
+  if (hintEl) hintEl.hidden = Boolean(text);
+}
+
+function paintLiveProgress() {
+  const fill = $("live-progress-fill");
+  const todayPill = $("live-today-pill");
+  const count = todayReviewCount(recentHistory);
+  const reachedGoal = count >= dailyGoal;
+  if (todayPill) {
+    const showToday = !session?.mockExam;
+    todayPill.hidden = !showToday;
+    if (showToday) {
+      todayPill.dataset.reached = String(reachedGoal);
+      todayPill.textContent = reachedGoal ? `今日 ${count}/${dailyGoal} ✓` : `今日 ${count}/${dailyGoal}`;
+    }
+  }
+  if (!fill) return;
+  if (session && session.queue?.length) {
+    const total = session.queue.length;
+    const done = Math.min(total, session.cursor + (result ? 1 : 0));
+    const pct = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+    fill.style.width = `${pct}%`;
+    fill.dataset.reached = String(done >= total);
+    fill.dataset.mode = "session";
+  } else {
+    const pct = Math.max(0, Math.min(100, Math.round((count / Math.max(1, dailyGoal)) * 100)));
+    fill.style.width = `${pct}%`;
+    fill.dataset.reached = String(reachedGoal);
+    fill.dataset.mode = "daily";
+  }
+}
+
+function serializeSessionSnapshot(activeSession, answeredCurrent = false) {
+  if (!activeSession || !Array.isArray(activeSession.queue) || !activeSession.queue.length) return null;
+  if (activeSession.keigoDrill || activeSession.counterDrill || activeSession.adverbDrill) return null;
+  const isLinear = Boolean(
+    activeSession.randomGrammar || activeSession.registerSwap || activeSession.mockExam
+    || activeSession.starDrill || activeSession.listeningDrill || activeSession.themePack,
+  );
+  const nextCursor = answeredCurrent ? activeSession.cursor + 1 : activeSession.cursor;
+  if (nextCursor <= 0 || nextCursor >= activeSession.queue.length) return null;
+  const entries = [];
+  for (const entry of activeSession.queue) {
+    const itemId = entry?.item?.id;
+    if (!itemId) return null;
+    const slotIndex = entry.slot && Array.isArray(entry.item?.particle_slots)
+      ? entry.item.particle_slots.findIndex((s) => s.block_index === entry.slot.block_index && s.answer === entry.slot.answer)
+      : -1;
+    entries.push({
+      key: entry.key,
+      itemId,
+      mode: entry.mode,
+      category: entry.category,
+      tag: entry.tag || "",
+      slotIndex,
+      retry: Boolean(entry.retry),
+      lessonPhase: entry.lessonPhase || "",
+    });
+  }
+  return {
+    label: activeSession.label || "今日复习",
+    cursor: nextCursor,
+    initialCount: activeSession.initialCount || entries.length,
+    dueCount: activeSession.dueCount || 0,
+    newCount: activeSession.newCount || 0,
+    isLinear,
+    flags: {
+      dailyLesson: Boolean(activeSession.dailyLesson),
+      registerSwap: Boolean(activeSession.registerSwap),
+      mockExam: activeSession.mockExam || null,
+      jlptFull: Boolean(activeSession.jlptFull),
+      starDrill: activeSession.starDrill || null,
+      listeningDrill: activeSession.listeningDrill || null,
+      themePack: activeSession.themePack || null,
+    },
+    stats: {
+      firstAttempts: activeSession.stats?.firstAttempts || 0,
+      firstCorrect: activeSession.stats?.firstCorrect || 0,
+      byCategory: activeSession.stats?.byCategory || null,
+    },
+    entries,
+    savedAt: new Date().toISOString(),
+  };
+}
+
+function persistSessionSnapshot(snapshot) {
+  savedSessionSnapshot = snapshot;
+  paintSessionResumeBanner();
+  sessionSnapshotWrites = sessionSnapshotWrites
+    .then(() => storage.setMeta(ACTIVE_SESSION_SNAPSHOT, snapshot))
+    .catch(() => {});
+}
+
+function paintSessionResumeBanner() {
+  const banner = $("session-resume-banner");
+  if (!banner) return;
+  const snap = savedSessionSnapshot;
+  const canShow = Boolean(
+    pack && !session && snap && Array.isArray(snap.entries)
+    && snap.cursor > 0 && snap.cursor < snap.entries.length,
+  );
+  banner.hidden = !canShow;
+  if (!canShow) return;
+  const remaining = snap.entries.length - snap.cursor;
+  $("session-resume-title").textContent = `继续上次练习 · ${snap.label}`;
+  $("session-resume-meta").textContent = `已完成 ${snap.cursor} / ${snap.entries.length} 题（还剩 ${remaining} 题）· 进度已实时保存`;
+}
+
+async function resumeSavedSession() {
+  const snap = savedSessionSnapshot;
+  if (!pack || !snap || !Array.isArray(snap.entries) || session || startingReview || pendingSave) return false;
+  const customById = new Map(customItems.map((item) => [item.id, item]));
+  const needListening = snap.entries.some((e) => e.mode === "listening");
+  if (needListening && !modes.listening.mount) {
+    const mod = await import("./modes/listening.js");
+    modes.listening.mount = mod.mountListening;
+  }
+  const queue = [];
+  for (const raw of snap.entries) {
+    const base = pack.byId.get(raw.itemId) || customById.get(raw.itemId);
+    if (!base) continue;
+    let item = base;
+    if (raw.mode === "jlpt_star") {
+      const starPuzzle = buildStarPuzzle(base);
+      if (!starPuzzle) continue;
+      item = { ...base, starPuzzle };
+    }
+    const slot = raw.slotIndex >= 0 ? base.particle_slots?.[raw.slotIndex] : undefined;
+    queue.push({
+      key: raw.key,
+      item,
+      mode: raw.mode,
+      category: raw.category,
+      tag: raw.tag,
+      slot,
+      retry: raw.retry,
+      lessonPhase: raw.lessonPhase,
+    });
+  }
+  if (!queue.length || snap.cursor >= queue.length) {
+    persistSessionSnapshot(null);
+    return false;
+  }
+  if (result) advancePractice();
+  practiceTouched = true;
+  stopExamTimer(false);
+  const f = snap.flags || {};
+  session = {
+    queue,
+    catalog: fullCatalog(),
+    label: snap.label,
+    cursor: snap.cursor,
+    initialCount: snap.initialCount || queue.length,
+    dueCount: snap.dueCount || 0,
+    newCount: snap.newCount || 0,
+    dailyLesson: f.dailyLesson ? { resumed: true } : undefined,
+    registerSwap: f.registerSwap ? { levels: new Set(selectedScope().levels), register: selectedScope().register } : undefined,
+    mockExam: f.mockExam || undefined,
+    jlptFull: Boolean(f.jlptFull),
+    starDrill: f.starDrill || undefined,
+    listeningDrill: f.listeningDrill || undefined,
+    themePack: f.themePack || undefined,
+    examStartedAt: f.mockExam ? Date.now() : null,
+    stats: {
+      firstAttempts: snap.stats?.firstAttempts || 0,
+      firstCorrect: snap.stats?.firstCorrect || 0,
+      wrongEntries: [],
+      byCategory: snap.stats?.byCategory || {
+        block: { ok: 0, total: 0 },
+        particle: { ok: 0, total: 0 },
+        conjugation: { ok: 0, total: 0 },
+        dialogue: { ok: 0, total: 0 },
+        passage: { ok: 0, total: 0 },
+      },
+    },
+  };
+  paintSessionResumeBanner();
+  showQuestion();
+  $("leave-review").focus({ preventScroll: true });
+  return true;
+}
 
 function paintTodayCount() {
   const count = todayReviewCount(recentHistory);
@@ -170,6 +374,7 @@ function paintTodayCount() {
       ? (reached ? `✓ 今日达标（${dailyGoal} 题）` : `目标 ${count}/${dailyGoal}`)
       : "";
   }
+  paintLiveProgress();
 }
 
 function isBookmarked(itemId, category) {
@@ -881,7 +1086,7 @@ function showQuestion() {
   $("jump-to-resume").hidden = !syncedResume || Boolean(session || pendingSave);
   $("feedback").hidden = true;
   $("feedback").replaceChildren();
-  $("save-status").textContent = "";
+  setSaveStatus("", "idle");
   $("next-question").hidden = true;
   $("retry-save").hidden = true;
   $("check-answer").hidden = false;
@@ -924,6 +1129,9 @@ function showQuestion() {
 
   if (!available.length) {
     current = null;
+    if (session && savedSessionSnapshot) persistSessionSnapshot(null);
+    paintLiveProgress();
+    paintSessionResumeBanner();
     $("load-message").textContent = session
       ? (session.mockExam ? `${session.label}完成。` : (session.randomGrammar || session.registerSwap) ? "本轮练习完成。" : "本轮复习完成。")
       : emptyPracticeMessage(scope.levels);
@@ -940,6 +1148,11 @@ function showQuestion() {
   $("scene").textContent = `${current.level} · ${current.scenario}`;
   $("position").textContent = session ? `${session.cursor + 1} / ${session.queue.length}` : `${index + 1} / ${available.length}`;
   paintBookmarkButton();
+  paintLiveProgress();
+  paintSessionResumeBanner();
+  form.classList.remove("question-enter");
+  void form.offsetWidth;
+  form.classList.add("question-enter");
   if (session) {
     $("review-status").textContent = entry.retry
       ? "错题回炉 · 再练一次"
@@ -1067,7 +1280,7 @@ function renderFeedback(answer, { isRedo = false } = {}) {
       $("retry-save").hidden = true;
       $("check-answer").hidden = false;
       $("check-answer").textContent = currentMode() === "dialogue" ? "确认最后一句" : "检查答案";
-      $("save-status").textContent = "趁热巩固（不改本次复习排程）";
+      setSaveStatus("趁热巩固（不改本次复习排程）", "idle");
       mountCurrentExercise(currentMode());
       updateNavigation();
     },
@@ -1122,7 +1335,7 @@ async function saveReview() {
   if (!pendingSave || saving) return;
   const { review, submissionId, practice } = pendingSave;
   saving = true;
-  $("save-status").textContent = "正在保存…";
+  setSaveStatus("正在保存…", "saving");
   $("retry-save").hidden = true;
   try {
     let card = cards.get(review.card_key);
@@ -1165,7 +1378,10 @@ async function saveReview() {
       }
     }
     pendingSave = undefined;
-    $("save-status").textContent = "已保存";
+    setSaveStatus("已保存", "saved");
+    if (session) {
+      persistSessionSnapshot(serializeSessionSnapshot(session, true));
+    }
     const hesitant = isHesitantAnswer(review);
     const srsNoteText = formatMemoryNote(savedCard, {
       isCorrect: review.is_correct,
@@ -1236,7 +1452,7 @@ async function saveReview() {
     void grammar.refresh();
     void curriculum?.refresh();
   } catch {
-    $("save-status").textContent = "这次作答尚未确认保存，请重试。";
+    setSaveStatus("这次作答尚未确认保存，请重试。", "error");
     $("next-question").hidden = true;
     $("retry-save").hidden = false;
     $("retry-save").focus({ preventScroll: true });
@@ -1269,6 +1485,8 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (result || startingReview || !mounted?.ready()) return;
   result = mounted.check();
+  haptic(result.correct ? [12, 28, 16] : [22, 36, 22]);
+  paintLiveProgress();
   if (!promptRevealed) {
     promptRevealed = true;
     applyPromptBlindState(!$("dialogue-row").hidden);
@@ -1280,7 +1498,7 @@ form.addEventListener("submit", (event) => {
     $("check-answer").hidden = true;
     $("next-question").hidden = false;
     $("next-question").disabled = false;
-    $("save-status").textContent = result.correct ? "已巩固 · 后续复习仍会再回炉" : "可再趁热重做，或直接点下一题";
+    setSaveStatus(result.correct ? "已巩固 · 后续复习仍会再回炉" : "可再趁热重做，或直接点下一题", result.correct ? "saved" : "idle");
     $("next-question").focus({ preventScroll: true });
     $("next-question").scrollIntoView({ block: "nearest" });
     updateNavigation();
@@ -1354,6 +1572,7 @@ $("next-question").addEventListener("click", async () => {
   if (session?.randomGrammar || session?.registerSwap || session?.mockExam || session?.starDrill || session?.listeningDrill || session?.keigoDrill || session?.counterDrill || session?.adverbDrill || session?.themePack) session.cursor += 1;
   else if (session) advanceReview(session, initialResultCorrect ?? result.correct);
   else advancePractice();
+  if (session) persistSessionSnapshot(serializeSessionSnapshot(session, false));
   showQuestion();
   const heading = currentMode() === "dialogue" ? exercise.querySelector(".dialogue-target") : $("target");
   if (heading && !form.hidden) {
@@ -1734,6 +1953,10 @@ $("session-retry-wrong").addEventListener("click", () => {
 
 function exitReviewSession() {
   stopExamTimer(false);
+  if (session) {
+    const snap = serializeSessionSnapshot(session, Boolean(result && !pendingSave));
+    if (snap) persistSessionSnapshot(snap);
+  }
   session = undefined;
   $("review-status").textContent = "";
   if (historyOnlyPractice()) {
@@ -1743,6 +1966,16 @@ function exitReviewSession() {
   refreshDueSummary();
   $("start-review").focus({ preventScroll: true });
 }
+
+$("session-resume-continue")?.addEventListener("click", () => {
+  haptic(10);
+  void resumeSavedSession();
+});
+
+$("session-resume-discard")?.addEventListener("click", () => {
+  haptic(8);
+  persistSessionSnapshot(null);
+});
 
 $("session-return").addEventListener("click", () => {
   if (pendingSave || !session || reviewEntry()) return;
@@ -2468,6 +2701,13 @@ async function loadPack(preferencesReady) {
     if (request !== packRequest) return;
     if (!practiceTouched && !historyOnlyPractice()) void jumpToSyncedResume();
     refreshDueSummary();
+    void storage.getMeta(ACTIVE_SESSION_SNAPSHOT, { signal: timeoutSignal(2500) }).then((snap) => {
+      if (request !== packRequest || session) return;
+      if (snap && Array.isArray(snap.entries) && snap.cursor > 0 && snap.cursor < snap.entries.length) {
+        savedSessionSnapshot = snap;
+        paintSessionResumeBanner();
+      }
+    }).catch(() => {});
     if (pendingComfortLoad) {
       const runComfort = pendingComfortLoad;
       pendingComfortLoad = null;
