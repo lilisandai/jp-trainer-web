@@ -519,6 +519,40 @@ export function mountAssembly(root, item, ui) {
         const okDetail = el("p", "assembly-distractor-callout", text);
         okDetail.dataset.state = "ok";
         detailWrap.append(okDetail);
+      } else if (!correct) {
+        const diagBox = el("div", "assembly-order-callout");
+        const reasons = [];
+        const predIdx = bestOrder.at(-1);
+        const placedPredPos = slots.indexOf(predIdx);
+        if (placedPredPos !== -1 && placedPredPos !== slots.length - 1) {
+          reasons.push(`谓语归位：核心谓语「${blocks[predIdx].text}」应放在句尾（你放在了第 ${placedPredPos + 1} 格）。`);
+        }
+        for (let i = 0; i < blocks.length; i += 1) {
+          const targetIdx = blocks[i].modifies;
+          if (typeof targetIdx !== "number" || targetIdx === predIdx) continue;
+          const modPos = slots.indexOf(i);
+          const tgtPos = slots.indexOf(targetIdx);
+          if (modPos !== -1 && tgtPos !== -1 && modPos > tgtPos) {
+            reasons.push(`修饰前置：「${blocks[i].text}」修饰「${blocks[targetIdx].text}」，日语修饰语须放在被修饰语前面。`);
+            break;
+          }
+        }
+        const firstDiff = bestOrder.findIndex((idx, pos) => slots[pos] !== idx);
+        if (firstDiff !== -1) {
+          const gotTile = allTiles[slots[firstDiff]];
+          const wantTile = blocks[bestOrder[firstDiff]];
+          if (gotTile && wantTile) {
+            reasons.push(`第 ${firstDiff + 1} 格：你放了「${gotTile.text}」（${ROLE_LABELS[gotTile.role] || "语块"}），参考语序此处应为「${wantTile.text}」（${ROLE_LABELS[wantTile.role] || "语块"}）。`);
+          }
+        }
+        const roleFlow = bestOrder.map((idx) => ROLE_LABELS[blocks[idx].role] || "语块").join(" → ");
+        const head = el("p", "assembly-order-head");
+        head.append(el("span", "verb-derivation-class", "语序诊断"), el("strong", "", `参考语分流：${roleFlow}`));
+        diagBox.append(head);
+        for (const msg of reasons.slice(0, 2)) {
+          diagBox.append(el("p", "assembly-order-reason", msg));
+        }
+        banner = diagBox;
       }
       const list = el("ul", "structure-list");
       for (const block of answer) {
@@ -539,7 +573,7 @@ export function mountAssembly(root, item, ui) {
         chosen,
         banner,
         tag: item.grammar_tags.find((tag) => tag.startsWith("syntax_")) || "syntax_block_order",
-        hint: pickedDistractor ? "" : trapHint,
+        hint: (pickedDistractor || (!correct && banner)) ? "" : trapHint,
         detailTitle: pickedDistractor ? "干扰块辨析与句法骨架" : "句法骨架",
         details: detailWrap,
       };

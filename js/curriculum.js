@@ -366,12 +366,43 @@ export const CONFUSION_SETS = [
     tip: "こそ=正面锁死唯一焦点（正是/这次一定）；さえ=极端举例（连…都）；くらい=夸张程度或轻描淡写底线（至少这点）。",
     cards: ["n3_koso", "n3_sae", "n3_kurai_extent"],
   },
+  // --- v82: +6 high-frequency N5/N4/N3 confusion drills (total 42) ---
+  {
+    id: "c_n5_cause_contrast", level: "N5", title: "原因・转折与观点推量（から vs が／けど / と思う / でしょう）",
+    tip: "から接主观原因常配建议；が／けど表转折或礼貌铺垫；と思う表个人看法；でしょう表温和推测或确认。",
+    cards: ["n5_kara_reason", "n5_ga_contrast", "n5_to_omou", "n5_deshou"],
+  },
+  {
+    id: "c_n5_nominal_ability", level: "N5", title: "名词化・能力・经历与打算（のは・のが / ことができる / たことがある / つもり）",
+    tip: "动词+の才能当主宾语；ことができる表能力/允许；たことがある表经历；つもりだ表明确计划打算。",
+    cards: ["n5_no_nominalize", "n5_ability", "n5_experience", "n5_tsumori"],
+  },
+  {
+    id: "c_n4_reason_concession", level: "N4", title: "原因・遗憾转折与列举（ので / のに / ても / し / て原因）",
+    tip: "ので偏客观礼貌原因；のに带意外遗憾；ても表即使让步；し列举多重理由；て形表自然情绪原因。",
+    cards: ["n4_node", "n4_noni", "n4_temo", "n4_shi", "n4_te_reason"],
+  },
+  {
+    id: "c_n4_quote_advice", level: "N4", title: "引用・嵌入式疑问与建议（と引用 / という / かどうか / ほうがいい / といい）",
+    tip: "と引用原话；という解释名称；かどうか嵌「是否」；ほうがいい对比劝告；といい祝愿或温和建议。",
+    cards: ["n4_quotation", "n4_to_iu", "n4_kadouka", "n4_hougaii", "n4_to_ii"],
+  },
+  {
+    id: "c_n3_scope_basis", level: "N3", title: "跨度・依据・替代与比例（にかけて・にわたって / を基に / とおりに / の代わりに / に応じて / に比べて）",
+    tip: "を基に=以此为素材再创作，とおりに=原样照做；の代わりに=替代或补偿；に応じて=随标准调整；に比べて=对比差距。",
+    cards: ["n3_nikakete_niwatatte", "n3_womotoni", "n3_toori_ni", "n3_kawarini", "n3_nioujite", "n3_nikurabete"],
+  },
+  {
+    id: "c_n3_addition_limit", level: "N3", title: "递进列举与限定（だけでなく / うえに / をはじめ / に限り / 限り / 末に）",
+    tip: "だけでなく=不仅A还B，うえに=同向叠加（好上加好/雪上加霜）；をはじめ=以…为首；に限り=仅限该对象；末に=历经周折终于。",
+    cards: ["n3_dake_de_naku", "n3_ueni", "n3_wohajime", "n3_nikagiri", "n3_kagiri", "n3_sue_ni"],
+  },
 ];
 
 const LEVELS = ["N5", "N4", "N3", "N2"];
 const VIEWS = [
   ["stages", "21 阶路线"],
-  ["confusion", "易混辨析（36 组）"],
+  ["confusion", "易混辨析（42 组）"],
   ["exam", "模考与专项"],
 ];
 

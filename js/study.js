@@ -1,4 +1,5 @@
 import { customItemFromForm, playableCustomItems, suggestBlocks } from "./custom-items.js";
+import { CURRICULUM_STAGES } from "./curriculum.js";
 import { isPseudoIchidan } from "./conjugator.js";
 import { grammarStatus } from "./grammar.js";
 import { renderPitchBadge } from "./pitch.js";
@@ -243,7 +244,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount, getExamHistory,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
-  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, jumpToParticleFocus, waitComfortReady,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, jumpToParticleFocus, openPathLevel, waitComfortReady,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -854,6 +855,48 @@ export function setupStudy({
     }
     msWrap.append(msGrid);
     children.push(msWrap);
+
+    const linksById = new Map(allLinks.map((entry) => [entry.card.id, entry]));
+    const lvlWrap = el("div", "growth-levels-wrap");
+    lvlWrap.append(el("span", "growth-section-label", "分级通关路线进度（N5 → N2 · 一键直攻当前阶）"));
+    const lvlGrid = el("div", "growth-level-bars");
+    for (const lv of LEVELS) {
+      const lvStages = CURRICULUM_STAGES.filter((s) => s.level === lv);
+      const lvCards = lvStages.flatMap((s) => s.cards).map((id) => linksById.get(id)).filter(Boolean);
+      const totalC = lvCards.length || 1;
+      const doneC = lvCards.filter((e) => grammarStatus(e.mastery, progressMap) === "已掌握").length;
+      const pctC = Math.round((doneC / totalC) * 100);
+      const activeStage = lvStages.find((s) => s.cards.some((id) => {
+        const entry = linksById.get(id);
+        return entry && grammarStatus(entry.mastery, progressMap) !== "已掌握";
+      }));
+      const stageHint = activeStage
+        ? `当前第 ${activeStage.order} 阶：${activeStage.title}`
+        : `✓ 全部 ${lvStages.length} 阶已通关`;
+      const row = el("div", "growth-level-row");
+      row.dataset.pathProgressLevel = lv;
+      const info = el("div", "growth-level-info");
+      const meta = el("div", "growth-level-meta");
+      meta.append(el("strong", "", `${lv}`), el("span", "", `${doneC} / ${lvCards.length} 卡（${pctC}%）`));
+      const meter = el("meter");
+      meter.max = totalC;
+      meter.value = doneC;
+      meter.setAttribute("aria-label", `${lv} 语法通关进度 ${pctC}%`);
+      info.append(meta, meter, el("small", "growth-level-stage", stageHint));
+      const goBtn = button("直攻", "btn growth-level-go");
+      goBtn.dataset.jumpPathLevel = lv;
+      goBtn.disabled = busy || !openPathLevel;
+      goBtn.setAttribute("aria-label", `进入 ${lv} 学习路径当前阶段`);
+      goBtn.addEventListener("click", () => {
+        if (!openPathLevel) return;
+        dialog.close();
+        openPathLevel(lv);
+      });
+      row.append(info, goBtn);
+      lvlGrid.append(row);
+    }
+    lvlWrap.append(lvlGrid);
+    children.push(lvlWrap);
 
     const coreVerbForms = [
       ["te", "て形"], ["ta", "た形"], ["nai", "ない形"], ["potential", "可能形"],

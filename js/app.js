@@ -2412,9 +2412,10 @@ async function loadPack(preferencesReady) {
     const isV59Dialogue = (item) => item.id.startsWith("dialogue_v59_");
     const isV61Dialogue = (item) => item.id.startsWith("dialogue_v61_");
     const isV73Dialogue = (item) => item.id.startsWith("dialogue_v73_");
+    const isV81Dialogue = (item) => item.id.startsWith("dialogue_v81_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item) && !isV61Dialogue(item) && !isV73Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item) && !isV61Dialogue(item) && !isV73Dialogue(item) && !isV81Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
       ...byLevel(dialogues.filter(isV22Dialogue)),
@@ -2424,6 +2425,7 @@ async function loadPack(preferencesReady) {
       ...byLevel(dialogues.filter(isV59Dialogue)),
       ...byLevel(dialogues.filter(isV61Dialogue)),
       ...byLevel(dialogues.filter(isV73Dialogue)),
+      ...byLevel(dialogues.filter(isV81Dialogue)),
     ];
     const normalizedPassages = byLevel(passages.map((p) => ({
       ...p, scenario: p.title || p.genre || "短文完形", target_jp: p.full_jp, target_zh: p.full_zh,
@@ -2925,6 +2927,9 @@ setupStudy({
       btn.setAttribute("aria-pressed", String(btn.dataset.mode === "particles"));
     }
     void switchTrack();
+  },
+  openPathLevel(lv) {
+    curriculum.open(lv, "stages");
   },
   removeBookmark(id, category) {
     saveBookmarks(bookmarks.filter((entry) => !(entry.id === id && entry.category === category)));
