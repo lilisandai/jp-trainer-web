@@ -201,18 +201,32 @@ export function mountDialogue(root, item, ui) {
         feedback: choice.feedback,
       }]);
       const details = el("div");
-      let hint;
+      let banner = null;
+      let hint = "";
+      const regLabel = item.register === "formal" ? "正式敬体" : "日常简体";
       if (mistakes.length) {
         const first = mistakes[0];
-        hint = `第 ${first.round} 轮：${first.feedback}`;
-        if (mistakes.length > 1) hint += `（共 ${mistakes.length} 轮答错，可点下方查看各轮错因）`;
+        hint = mistakes.length > 1
+          ? `第 ${first.round} 轮：共 ${mistakes.length} 轮答错，上方已列出逐轮辨析。`
+          : `第 ${first.round} 轮：上方已列出语体与语法辨析。`;
+        banner = el("div", "dialogue-derivation-callout");
         for (const { round, chosen, expected, feedback } of mistakes) {
+          const itemBox = el("div", "particle-derivation-item");
+          const head = el("p", "particle-mistake-head");
+          head.append(
+            el("span", "verb-derivation-class", `第 ${round} 轮 · ${regLabel}`),
+            " ",
+            `选了「${chosen}」→ 应接「${expected}」`,
+          );
+          itemBox.append(head, el("p", "particle-derivation-reason", feedback));
+          banner.append(itemBox);
           details.append(el("p", "", `第 ${round} 轮：你选了「${chosen}」→ 应接「${expected}」`),
             el("p", "", feedback));
         }
       }
       return {
         correct: mistakes.length === 0,
+        banner,
         hint,
         detailTitle: "各轮错因",
         details: mistakes.length ? details : null,

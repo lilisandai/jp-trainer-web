@@ -244,7 +244,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount, getExamHistory,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
-  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, jumpToParticleFocus, openPathLevel, waitComfortReady,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, jumpToParticleFocus, openPathLevel, startGrammarCard, waitComfortReady,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -1008,6 +1008,49 @@ export function setupStudy({
     }
     pmWrap.append(pmGrid);
     children.push(pmWrap);
+
+    const weakGrammarCards = allLinks
+      .map((entry) => {
+        if (grammarStatus(entry.mastery, progressMap) !== "需加强") return null;
+        let lapses = 0;
+        for (const key of entry.mastery) {
+          lapses += progressMap.get(key)?.lapses || 0;
+        }
+        return { entry, lapses };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.lapses - a.lapses || a.entry.card.level.localeCompare(b.entry.card.level))
+      .slice(0, 4);
+    if (weakGrammarCards.length) {
+      const wkWrap = el("div", "growth-weak-cards-wrap");
+      wkWrap.append(el("span", "growth-section-label", `待攻克薄弱语法卡（Top ${weakGrammarCards.length} · 一键靶向专攻）`));
+      const wkGrid = el("div", "growth-weak-cards");
+      const canDrillWeak = !busy && canStartMistake() && Boolean(startGrammarCard);
+      for (const { entry } of weakGrammarCards) {
+        const row = el("div", "growth-weak-card");
+        row.dataset.weakGrammarId = entry.card.id;
+        const info = el("div", "growth-weak-info");
+        const titleLine = el("div", "growth-weak-head");
+        const jpTitle = el("strong", "jp-text", entry.card.title);
+        jpTitle.lang = "ja";
+        titleLine.append(el("span", "verb-derivation-class", entry.card.level), jpTitle);
+        info.append(titleLine, el("small", "growth-weak-summary", entry.card.summary || ""));
+        const drillBtn = button("专攻", "btn growth-level-go");
+        drillBtn.dataset.drillWeakGrammar = entry.card.id;
+        drillBtn.disabled = !canDrillWeak || !entry.catalog?.size;
+        drillBtn.setAttribute("aria-label", `靶向专攻语法卡：${entry.card.title}`);
+        drillBtn.addEventListener("click", async () => {
+          if (!startGrammarCard) return;
+          if (await startGrammarCard(entry)) {
+            dialog.close();
+          }
+        });
+        row.append(info, drillBtn);
+        wkGrid.append(row);
+      }
+      wkWrap.append(wkGrid);
+      children.push(wkWrap);
+    }
 
     const nextTarget = milestones.find((m) => !m.done);
     const advice = nextTarget
