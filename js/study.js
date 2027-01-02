@@ -243,7 +243,7 @@ export function setupStudy({
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
   getDailyGoal, setDailyGoal, getTodayCount, getExamHistory,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
-  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, waitComfortReady,
+  getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, jumpToVerbForm, waitComfortReady,
 }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("study-dialog");
@@ -854,6 +854,41 @@ export function setupStudy({
     }
     msWrap.append(msGrid);
     children.push(msWrap);
+
+    const coreVerbForms = [
+      ["te", "て形"], ["ta", "た形"], ["nai", "ない形"], ["potential", "可能形"],
+      ["passive", "受身形"], ["causative", "使役形"], ["conditional_ba", "ば形"], ["volitional", "意向形"],
+    ];
+    const vmWrap = el("div", "growth-verb-matrix-wrap");
+    vmWrap.append(el("span", "growth-section-label", "8 大动词核心形态掌握矩阵（点任意形态直刷）"));
+    const vmGrid = el("div", "growth-verb-matrix");
+    const canJumpForm = !busy && canStartMistake() && Boolean(jumpToVerbForm);
+    for (const [fKey, fLabel] of coreVerbForms) {
+      const matched = cardsList.filter((c) => c.category === "conjugation"
+        && (c.tag === `verb_${fKey}` || c.tag.startsWith(`verb_${fKey}__`)));
+      const masteredN = matched.filter((c) => c.repetitions >= 3 && c.interval_days >= 7).length;
+      const weakN = matched.filter((c) => (c.lapses || 0) > 0 && !(c.repetitions >= 3 && c.interval_days >= 7)).length;
+      const state = !matched.length ? "new"
+        : masteredN > 0 && masteredN === matched.length ? "done"
+        : weakN > 0 ? "weak" : "progress";
+      const stateText = state === "done" ? "✓ 已稳"
+        : state === "weak" ? "需练"
+        : state === "progress" ? "在练" : "待练";
+      const chip = button("", "btn growth-verb-chip");
+      chip.dataset.verbForm = fKey;
+      chip.dataset.state = state;
+      chip.disabled = !canJumpForm;
+      chip.setAttribute("aria-label", `速刷${fLabel}（当前：${stateText}）`);
+      chip.append(el("strong", "", fLabel), el("small", "", stateText));
+      chip.addEventListener("click", () => {
+        if (!jumpToVerbForm) return;
+        dialog.close();
+        jumpToVerbForm(fKey);
+      });
+      vmGrid.append(chip);
+    }
+    vmWrap.append(vmGrid);
+    children.push(vmWrap);
 
     const nextTarget = milestones.find((m) => !m.done);
     const advice = nextTarget

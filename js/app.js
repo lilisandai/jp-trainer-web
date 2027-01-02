@@ -2411,9 +2411,10 @@ async function loadPack(preferencesReady) {
     const isV48Dialogue = (item) => item.id.startsWith("dialogue_v48_");
     const isV59Dialogue = (item) => item.id.startsWith("dialogue_v59_");
     const isV61Dialogue = (item) => item.id.startsWith("dialogue_v61_");
+    const isV73Dialogue = (item) => item.id.startsWith("dialogue_v73_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item) && !isV61Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item) && !isV61Dialogue(item) && !isV73Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
       ...byLevel(dialogues.filter(isV22Dialogue)),
@@ -2422,6 +2423,7 @@ async function loadPack(preferencesReady) {
       ...byLevel(dialogues.filter(isV48Dialogue)),
       ...byLevel(dialogues.filter(isV59Dialogue)),
       ...byLevel(dialogues.filter(isV61Dialogue)),
+      ...byLevel(dialogues.filter(isV73Dialogue)),
     ];
     const normalizedPassages = byLevel(passages.map((p) => ({
       ...p, scenario: p.title || p.genre || "短文完形", target_jp: p.full_jp, target_zh: p.full_zh,
@@ -2897,6 +2899,19 @@ setupStudy({
     if (session || !modes[targetMode]) return;
     const btn = document.querySelector(`[data-mode="${targetMode}"]`);
     if (btn) btn.click();
+  },
+  jumpToVerbForm(formKey) {
+    if (session || !Object.hasOwn(RAPID_FORMS, formKey)) return;
+    mode = "conjugation";
+    verbVariant = "rapid";
+    rapidForm = formKey;
+    touchedRapidPreferences.add("form");
+    writeVerbPreference("verb_rapid_form", formKey);
+    for (const btn of $("mode-picker").querySelectorAll("[data-mode]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.mode === "conjugation"));
+    }
+    rememberSpecialVerbView();
+    void switchTrack();
   },
   removeBookmark(id, category) {
     saveBookmarks(bookmarks.filter((entry) => !(entry.id === id && entry.category === category)));

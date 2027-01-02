@@ -432,11 +432,50 @@ export function mountConjugation(root, item, ui) {
       for (const step of target.steps) list.append(el("li", "", step));
       details.append(list, buildConjugationTable(word, el, japanese));
       const baseHint = target.steps.join("。") + "。";
+      let banner = null;
+      const isAdj = word.pos === "i_adj" || word.pos === "na_adj";
+      const pseudo = !isAdj && isPseudoIchidan(word);
+      const classLabel = isAdj
+        ? (word.pos === "i_adj" ? "い形容词" : "な形容词")
+        : VERB_CLASS_LABELS[verbClass(word)];
+      if (!correct) {
+        banner = el("div", "verb-derivation-callout");
+        const head = el("div", "verb-derivation-head");
+        head.append(el("span", "verb-derivation-class", classLabel));
+        if (pseudo) head.append(el("span", "verb-derivation-pseudo", "伪二类陷阱"));
+        const base = word.dict_form || "";
+        let prefixLen = 0;
+        while (prefixLen < base.length && prefixLen < target.text.length && base[prefixLen] === target.text[prefixLen]) {
+          prefixLen += 1;
+        }
+        const formula = el("span", "verb-derivation-formula jp-text");
+        formula.lang = "ja";
+        formula.append(`${base} → `);
+        if (prefixLen > 0 && prefixLen < target.text.length) {
+          formula.append(
+            el("span", "verb-stem", target.text.slice(0, prefixLen)),
+            el("strong", "verb-ending", target.text.slice(prefixLen)),
+          );
+        } else {
+          formula.append(el("strong", "verb-ending", target.text));
+        }
+        head.append(formula);
+        banner.append(head, el("p", "verb-derivation-rule", conjugationRuleHint(word, slot.target_form)));
+      } else if (pseudo) {
+        banner = el("div", "verb-derivation-callout");
+        banner.dataset.state = "ok";
+        banner.append(el(
+          "p",
+          "verb-derivation-rule",
+          `已避开伪二类陷阱：「${word.dict_form}」虽以「${word.reading.slice(-2)}」结尾，但属一类五段动词，按五段音变变形。`,
+        ));
+      }
       return {
         correct,
         chosen,
         expected: target.text,
         answer: variant === "sentence" ? item.blocks : [{ text: target.text, ruby: target.reading }],
+        banner,
         hint: input && !correct && chosen ? `你输入的是「${chosen}」。${baseHint}` : baseHint,
         tag: conjugationTag(slot.target_form, word),
         detailTitle: "怎么变成这个词形",

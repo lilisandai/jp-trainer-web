@@ -2375,6 +2375,88 @@
   font-size: 0.84rem;
   font-weight: 600;
 }
+.verb-derivation-callout {
+  margin: 6px 0 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+  color: var(--ink);
+  display: grid;
+  gap: 4px;
+}
+.verb-derivation-callout[data-state="ok"] {
+  background: var(--ok-soft);
+  border-left-color: var(--ok);
+}
+.verb-derivation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.verb-derivation-class {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.verb-derivation-pseudo {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--warn);
+  color: var(--surface);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.verb-derivation-formula {
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+.verb-derivation-rule {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--ink);
+}
+.growth-verb-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 640px) {
+  .growth-verb-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.growth-verb-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 9px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.growth-verb-chip[data-state="done"] {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.growth-verb-chip[data-state="weak"] {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.growth-verb-chip[data-state="progress"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
