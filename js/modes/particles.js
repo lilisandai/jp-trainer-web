@@ -81,10 +81,23 @@ export function mountParticles(root, item, ui) {
   }
   root.append(choices);
 
+  function nextEmptySlot(afterIndex) {
+    const forward = answers.findIndex((ans, idx) => idx > afterIndex && !ans);
+    if (forward !== -1) return forward;
+    return answers.findIndex((ans, idx) => idx !== afterIndex && !ans);
+  }
+
   function renderTypingBox() {
     const wrap = el("div", "particle-typing-box");
     const head = el("div", "particle-typing-head");
-    const label = el("label", "answer-label", slots.length > 1 ? `第 ${active + 1} 空：输入假名或罗马字` : "输入助词假名或罗马字");
+    const filledCount = answers.filter(Boolean).length;
+    const label = el(
+      "label",
+      "answer-label",
+      slots.length > 1
+        ? `第 ${active + 1} / ${slots.length} 空（已填 ${filledCount}/${slots.length}）：输入假名或罗马字`
+        : "输入助词假名或罗马字",
+    );
     label.htmlFor = "particle-answer";
     const fallback = button("想不起来 · 改为点选", "btn btn-subtle");
     fallback.dataset.action = "particle-fallback-choice";
@@ -142,7 +155,7 @@ export function mountParticles(root, item, ui) {
     });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !composing && !event.isComposing && !locked) {
-        const next = answers.findIndex((ans, idx) => idx > active && !ans);
+        const next = nextEmptySlot(active);
         if (next !== -1) {
           event.preventDefault();
           active = next;
@@ -223,7 +236,11 @@ export function mountParticles(root, item, ui) {
       option.addEventListener("click", () => pick(value, true));
       optionRow.append(option);
     }
-    choices.replaceChildren(el("p", "option-label", slots.length > 1 ? `第 ${active + 1} 空` : "选择助词"), optionRow);
+    const filledCount = answers.filter(Boolean).length;
+    const labelText = slots.length > 1
+      ? `第 ${active + 1} / ${slots.length} 空 · 已填 ${filledCount}/${slots.length}`
+      : "选择助词";
+    choices.replaceChildren(el("p", "option-label", labelText), optionRow);
     if (!locked && focusSlot !== undefined) {
       sentence.querySelector(`[data-particle-slot="${focusSlot}"]`)?.focus({ preventScroll: true });
     }
@@ -237,7 +254,7 @@ export function mountParticles(root, item, ui) {
   function pick(value, focusNext = false) {
     answers[active] = value;
     rawInputs[active] = value;
-    const next = answers.findIndex((answer, index) => index > active && !answer);
+    const next = nextEmptySlot(active);
     if (next !== -1) {
       active = next;
       onHintReset?.();
@@ -295,14 +312,14 @@ export function mountParticles(root, item, ui) {
         if (evals[index]) return [];
         const actual = answers[index] || rawInputs[index];
         return [{
-          title: `第 ${index + 1} 空填了「${actual}」，这里用「${slot.answer}」。`,
+          title: `第 ${index + 1} 空：选了「${actual}」→ 正确应为「${slot.answer}」`,
           reason: slot.wrong_feedback[actual] || `这里需要表达该语境对应的助词「${slot.answer}」。`,
           tag: tagFor(slot),
         }];
       });
       const details = el("div");
       for (const { title, reason } of mistakes) {
-        details.append(el("p", "", title));
+        details.append(el("p", "particle-mistake-head", title));
         if (reason) details.append(el("p", "", reason));
       }
       render();

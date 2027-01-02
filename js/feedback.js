@@ -204,6 +204,7 @@ export function renderFeedbackPanel(feedback, answer, {
 
   feedback.replaceChildren(title, sentenceRow);
   if (extraBadges) feedback.append(extraBadges);
+  if (answer.banner) feedback.append(answer.banner);
   if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
 
   const actions = el("div", "feedback-actions");

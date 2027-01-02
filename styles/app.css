@@ -347,9 +347,16 @@
 .prompt h1 { margin-top: 10px; font-size: clamp(1.06rem, 2.4vw, 1.24rem); line-height: 1.55; }
 .prompt h1:first-child { margin-top: 0; }
 .instruction { margin: 0 0 12px; color: var(--ink-secondary); font-size: 0.9rem; }
-.practice-heading { gap: 10px; justify-content: space-between; margin-bottom: 8px; }
+.practice-heading { gap: 8px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
 .practice-heading h2 { margin: 0; font-size: 0.95rem; }
+.practice-heading-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .practice-heading .btn { padding-inline: 10px; font-size: 0.82rem; }
+.practice-heading [data-action="toggle-distractor"][aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
 
 .block-bank {
   display: flex;
@@ -2195,6 +2202,32 @@
   height: 6px;
   display: block;
   margin-block: 4px 8px;
+}
+.assembly-distractor-note {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.assembly-distractor-callout {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.assembly-distractor-callout[data-state="ok"] {
+  background: var(--ok-soft);
+}
+.particle-mistake-head {
+  font-weight: 700;
+  color: var(--ink);
+  margin: 6px 0 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

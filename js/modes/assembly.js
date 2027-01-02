@@ -6,10 +6,56 @@ const ROLE_LEGEND_ORDER = ["topic", "subject", "time", "place", "object", "modif
 const DRAG_THRESHOLD = 6;
 const SCROLL_EDGE = 56;
 
+function buildDistractorBlock(item, blocks, shuffle) {
+  if (item.custom || !Array.isArray(item.particle_slots) || !item.particle_slots.length) return null;
+  const existingTexts = new Set(blocks.map((block) => block.text));
+  const candidates = shuffle([...item.particle_slots]);
+  for (const slot of candidates) {
+    const orig = blocks[slot.block_index];
+    if (!orig || !slot.answer || !orig.text.endsWith(slot.answer)) continue;
+    const stemText = orig.text.slice(0, -slot.answer.length);
+    if (!stemText) continue;
+    const wrongChoices = shuffle([...(slot.distractors || [])]);
+    for (const wrongP of wrongChoices) {
+      if (!wrongP || wrongP === slot.answer) continue;
+      const fakeText = stemText + wrongP;
+      if (existingTexts.has(fakeText)) continue;
+      const stemRuby = typeof orig.ruby === "string" && orig.ruby.endsWith(slot.answer)
+        ? orig.ruby.slice(0, -slot.answer.length)
+        : undefined;
+      const stemParts = Array.isArray(orig.parts) && orig.parts.at(-1)?.text === slot.answer
+        ? [...orig.parts.slice(0, -1), { text: wrongP }]
+        : undefined;
+      return {
+        text: fakeText,
+        ruby: stemRuby !== undefined ? stemRuby + wrongP : undefined,
+        hard: orig.hard,
+        role: orig.role,
+        modifies: orig.modifies,
+        parts: stemParts,
+        _distractor: true,
+        _expectedBlock: slot.block_index,
+        _expectedText: orig.text,
+        _expectedParticle: slot.answer,
+        _wrongParticle: wrongP,
+        _wrongFeedback: slot.wrong_feedback?.[wrongP] || "",
+      };
+    }
+  }
+  return null;
+}
+
 export function mountAssembly(root, item, ui) {
-  const { el, button, japanese, shuffle, changed, neutralHints = false, onToggleHints, blindListen = false, speakButton, autoListen } = ui;
+  const {
+    el, button, japanese, shuffle, changed,
+    neutralHints = false, onToggleHints,
+    blindListen = false, distractorMode = false, onToggleDistractor,
+    speakButton, autoListen,
+  } = ui;
   const { blocks, valid_orders: orders } = item;
-  const bankOrder = shuffle(blocks.map((_, index) => index));
+  const distractorBlock = distractorMode ? buildDistractorBlock(item, blocks, shuffle) : null;
+  const allTiles = distractorBlock ? [...blocks, distractorBlock] : [...blocks];
+  const bankOrder = shuffle(allTiles.map((_, index) => index));
   if (orders.some((order) => order.every((index, position) => index === bankOrder[position]))) {
     bankOrder.push(bankOrder.shift());
   }
@@ -29,10 +75,25 @@ export function mountAssembly(root, item, ui) {
   bank.setAttribute("role", "group");
   bank.setAttribute("aria-label", "可选语块");
   const title = el("div", "practice-heading");
+  const titleActions = el("div", "practice-heading-actions");
   const hints = button("隐藏颜色提示", "btn");
   hints.setAttribute("aria-pressed", String(neutral));
+  titleActions.append(hints);
+  const distractorBtn = onToggleDistractor && !item.custom && Array.isArray(item.particle_slots) && item.particle_slots.length
+    ? button(distractorMode ? "干扰块 开" : "干扰块 关", "btn")
+    : null;
+  if (distractorBtn) {
+    distractorBtn.dataset.action = "toggle-distractor";
+    distractorBtn.setAttribute("aria-pressed", String(Boolean(distractorMode)));
+    distractorBtn.title = "在词库中混入 1 枚易混助词干扰块，同步强化助词与语序";
+    distractorBtn.addEventListener("click", () => {
+      if (locked) return;
+      onToggleDistractor(!distractorMode);
+    });
+    titleActions.append(distractorBtn);
+  }
   const bankTitle = el("h2", "", "可选语块");
-  title.append(bankTitle, hints);
+  title.append(bankTitle, titleActions);
   const presentRoles = new Set(blocks.map(({ role }) => role));
   const roleLegend = el("div", "role-legend");
   roleLegend.setAttribute("aria-hidden", "true");
@@ -44,7 +105,15 @@ export function mountAssembly(root, item, ui) {
       roleLegend.append(chip);
     }
   }
-  const instructions = el("p", "instruction", "点语块即可放入或拔回，也可以直接拖动换位或拖出。");
+  const instructions = el(
+    "p",
+    "instruction",
+    distractorBlock
+      ? "进阶造句：词库多混入 1 枚易混助词干扰块，选对助词并排好语序（剩余 1 块留空即可）。"
+      : "点语块即可放入或拔回，也可以直接拖动换位或拖出。",
+  );
+  const distractorNote = el("p", "assembly-distractor-note");
+  distractorNote.hidden = true;
   if (blindListen && item.target_jp && !item.custom) {
     const blindBar = el("div", "assembly-blind-bar");
     blindBar.append(el("span", "assembly-blind-label", "盲听拼块：听目标整句，按语序拼回语块"));
@@ -62,7 +131,7 @@ export function mountAssembly(root, item, ui) {
   undo.dataset.action = "undo";
   const clear = button("全部清空重排");
   tools.append(undo, clear);
-  root.append(instructions, line, title, roleLegend, bank, tools);
+  root.append(instructions, line, title, roleLegend, distractorNote, bank, tools);
 
   function render() {
     const active = document.activeElement;
@@ -75,6 +144,11 @@ export function mountAssembly(root, item, ui) {
     if (remaining.length === 0 && !locked) {
       bank.append(el("span", "bank-placeholder", "点上方已放语块，或拖回这里即可拔出"));
     }
+    const allFilled = !slots.includes(null);
+    distractorNote.hidden = !(distractorBlock && !locked && allFilled);
+    if (!distractorNote.hidden) {
+      distractorNote.textContent = "已排满全部空位，下方保留 1 枚未用语块即可直接检查。";
+    }
     if (slotFocus !== undefined) line.querySelector(`[data-slot="${slotFocus}"]`)?.focus({ preventScroll: true });
     if (tileFocus !== undefined) bank.querySelector(`[data-tile="${tileFocus}"]`)?.focus({ preventScroll: true });
     const hasPlaced = slots.some((index) => index !== null);
@@ -84,6 +158,7 @@ export function mountAssembly(root, item, ui) {
     roleLegend.hidden = neutral || !roleLegend.children.length;
     hints.textContent = neutral ? "显示颜色提示" : "隐藏颜色提示";
     hints.setAttribute("aria-pressed", String(neutral));
+    if (distractorBtn) distractorBtn.disabled = locked;
     changed();
   }
 
@@ -99,16 +174,16 @@ export function mountAssembly(root, item, ui) {
     }
     control.dataset.tile = index;
     control.setAttribute("aria-pressed", String(selected === index));
-    if (!neutral) control.dataset.role = blocks[index].role;
+    if (!neutral) control.dataset.role = allTiles[index].role;
     if (position !== undefined) {
       control.classList.add("slot-filled");
       if (checkedStates?.[position]) control.dataset.state = checkedStates[position];
       control.title = "点击拔回词库，或拖动换位";
-      control.setAttribute("aria-label", `第 ${position + 1} 格，${blocks[index].text}，点击拔回`);
+      control.setAttribute("aria-label", `第 ${position + 1} 格，${allTiles[index].text}，点击拔回`);
     } else if (!locked && bankPos !== undefined && bankPos < 9) {
       control.dataset.shortcut = String(bankPos + 1);
     }
-    control.append(japanese(blocks[index], "block-word"));
+    control.append(japanese(allTiles[index], "block-word"));
     return control;
   }
 
@@ -400,8 +475,9 @@ export function mountAssembly(root, item, ui) {
         }
         const firstRole = ROLE_LABELS[blocks[preferred[0]].role] || "语块";
         const lastRole = ROLE_LABELS[blocks[preferred.at(-1)].role] || "谓语";
+        const trapNote = distractorBlock ? "留意词库里有两块词干相同、助词不同，其中 1 块是干扰陷阱；" : "";
         return {
-          text: `日语常把核心动作放句尾：可先试着以「${firstRole}」类语块开头，把「${lastRole}」放最后。`,
+          text: `${trapNote}日语常把核心动作放句尾：可先试着以「${firstRole}」类语块开头，把「${lastRole}」放最后。`,
           more: slots.includes(null),
         };
       }
@@ -425,9 +501,24 @@ export function mountAssembly(root, item, ui) {
       checkedStates = slots.map((tile, position) => (tile === bestOrder[position] ? "correct" : "wrong"));
       render();
       const answer = (accepted || orders[0]).map((index) => blocks[index]);
-      const chosen = slots.map((index) => blocks[index].text).join("");
+      const chosen = slots.map((index) => allTiles[index].text).join("");
       if (item.custom) {
         return { correct: chosen === item.target_jp, answer, chosen, hint: "对照你录入的原句，再试一次。" };
+      }
+      const pickedDistractor = slots.map((idx) => allTiles[idx]).find((tile) => tile?._distractor);
+      const detailWrap = el("div");
+      let banner = null;
+      if (pickedDistractor) {
+        const text = `干扰块陷阱：「${pickedDistractor.text}」误用助词「${pickedDistractor._wrongParticle}」，本题应选「${pickedDistractor._expectedText}」。${pickedDistractor._wrongFeedback ? ` ${pickedDistractor._wrongFeedback}` : ""}`;
+        banner = el("p", "assembly-distractor-callout", text);
+        detailWrap.append(el("p", "assembly-distractor-callout", text));
+      } else if (distractorBlock && correct) {
+        const text = `成功避开干扰块「${distractorBlock.text}」（正答为「${distractorBlock._expectedText}」）。`;
+        banner = el("p", "assembly-distractor-callout", text);
+        banner.dataset.state = "ok";
+        const okDetail = el("p", "assembly-distractor-callout", text);
+        okDetail.dataset.state = "ok";
+        detailWrap.append(okDetail);
       }
       const list = el("ul", "structure-list");
       for (const block of answer) {
@@ -438,14 +529,19 @@ export function mountAssembly(root, item, ui) {
         }
         list.append(row);
       }
+      detailWrap.append(list);
+      const trapHint = pickedDistractor
+        ? `误选了干扰块「${pickedDistractor.text}」：${pickedDistractor._wrongFeedback || `此处应用「${pickedDistractor._expectedText}」。`}`
+        : "先把核心动作放在句尾，再看其他语块在交代什么。";
       return {
         correct,
         answer,
         chosen,
+        banner,
         tag: item.grammar_tags.find((tag) => tag.startsWith("syntax_")) || "syntax_block_order",
-        hint: "先把核心动作放在句尾，再看其他语块在交代什么。",
-        detailTitle: "句法骨架",
-        details: list,
+        hint: pickedDistractor ? "" : trapHint,
+        detailTitle: pickedDistractor ? "干扰块辨析与句法骨架" : "句法骨架",
+        details: detailWrap,
       };
     },
   };

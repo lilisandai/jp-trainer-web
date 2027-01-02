@@ -68,6 +68,9 @@ let particleFocusWrites = Promise.resolve();
 let particleInputMode = "choice";
 let particleInputModeTouched = false;
 let particleInputModeWrites = Promise.resolve();
+let assemblyDistractor = false;
+let assemblyDistractorTouched = false;
+let assemblyDistractorWrites = Promise.resolve();
 let adaptiveScaffold = true;
 let adaptiveScaffoldTouched = false;
 let adaptiveScaffoldWrites = Promise.resolve();
@@ -828,6 +831,15 @@ function mountCurrentExercise(activeMode, { bypassScaffold = false } = {}) {
     autoSpeak,
     autoListen,
     blindListen,
+    distractorMode: activeMode === "assembly" && !session && assemblyDistractor,
+    onToggleDistractor: activeMode === "assembly" && !session ? (next) => {
+      assemblyDistractor = Boolean(next);
+      assemblyDistractorTouched = true;
+      assemblyDistractorWrites = assemblyDistractorWrites
+        .then(() => storage.setMeta("assembly_distractor", assemblyDistractor))
+        .catch(() => {});
+      if (!result) mountCurrentExercise(activeMode);
+    } : null,
     promptGrammar: renderPromptGrammar,
     neutralHints: effectiveNeutral,
     onToggleHints(next) {
@@ -1989,8 +2001,13 @@ function loadComfortPreferences(request, remount) {
       storage.getMeta("assembly_neutral_hints", { signal: wave2Signal }),
       storage.getMeta("tts_auto_speak", { signal: wave2Signal }),
       storage.getMeta("tts_voice_name", { signal: wave2Signal }),
-    ]).then(([earlySaved, notesSaved, vocabSaved, examSaved, shadowSaved, neutralSaved, autoSpeakSaved, voiceSaved]) => {
+      storage.getMeta("assembly_distractor", { signal: wave2Signal }),
+    ]).then(([earlySaved, notesSaved, vocabSaved, examSaved, shadowSaved, neutralSaved, autoSpeakSaved, voiceSaved, distractorSaved]) => {
       if (request !== submodePreferenceRequest) return;
+      if (!assemblyDistractorTouched && distractorSaved.status === "fulfilled" && typeof distractorSaved.value === "boolean" && distractorSaved.value !== assemblyDistractor) {
+        assemblyDistractor = distractorSaved.value;
+        if (pack && !session && !result && currentMode() === "assembly") showQuestion();
+      }
       if (neutralSaved.status === "fulfilled" && typeof neutralSaved.value === "boolean" && neutralSaved.value !== neutralHints) {
         neutralHints = neutralSaved.value;
         if (pack && currentMode() === "assembly" && !result) showQuestion();
