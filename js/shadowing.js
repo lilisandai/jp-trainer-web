@@ -6,8 +6,10 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
   const sourceEl = $("shadow-source");
   const speedEl = $("shadow-speed");
   const pauseEl = $("shadow-pause");
+  const sleepEl = $("shadow-sleep");
   const blindEl = $("shadow-blind");
   const metaEl = $("shadow-meta");
+  const progressEl = $("shadow-progress");
   const phaseEl = $("shadow-phase");
   const sentenceEl = $("shadow-sentence");
   const meaningEl = $("shadow-meaning");
@@ -47,6 +49,25 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
   let forceBlind = false;
   let runId = 0;
   let timer = null;
+  let sleepStopTimer = null;
+
+  function clearSleepStopTimer() {
+    if (sleepStopTimer) {
+      clearTimeout(sleepStopTimer);
+      sleepStopTimer = null;
+    }
+  }
+
+  function armSleepStopTimer() {
+    clearSleepStopTimer();
+    const mins = Number(sleepEl?.value || 0);
+    if (mins > 0) {
+      sleepStopTimer = setTimeout(() => {
+        sleepStopTimer = null;
+        if (playing) stopPlayback(`已按 ${mins} 分钟定时休眠，晚安`);
+      }, mins * 60 * 1000);
+    }
+  }
 
   function clearTimer() {
     if (timer) {
@@ -99,6 +120,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
     runId += 1;
     playing = false;
     clearTimer();
+    clearSleepStopTimer();
     speech.stop?.();
     playBtn.textContent = "开始跟读";
     playBtn.setAttribute("aria-pressed", "false");
@@ -136,6 +158,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
     updateRecordButtons();
     if (!hasTracks) {
       metaEl.textContent = "0 / 0";
+      if (progressEl) { progressEl.max = 1; progressEl.value = 0; }
       sentenceEl.replaceChildren();
       meaningEl.textContent = "当前筛选下还没有句子，可切换其他音源（如 N5 / N4 / N3 / N2 精选）。";
       pairEl.hidden = true;
@@ -148,6 +171,10 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
     const reg = track.register === "formal" ? "正式" : track.register === "casual" ? "日常" : "";
     const metaParts = [`${cursor + 1} / ${tracks.length}`, track.level, track.scenario, reg].filter(Boolean);
     metaEl.textContent = metaParts.join(" · ");
+    if (progressEl) {
+      progressEl.max = tracks.length;
+      progressEl.value = cursor + 1;
+    }
 
     const hideText = Boolean((blindEl.checked || forceBlind) && !revealed);
     revealBtn.hidden = !hideText;
@@ -311,6 +338,7 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
     if (!tracks.length) return;
     const id = ++runId;
     playing = true;
+    armSleepStopTimer();
     playBtn.textContent = "暂停";
     playBtn.setAttribute("aria-pressed", "true");
     void playLoop(id);
@@ -436,6 +464,12 @@ export function setupShadowing({ el, japanese, speech, getPlaylist, getPrefs, sa
       }
       const verdict = res.score >= 85 ? "非常地道！" : res.score >= 60 ? "意思已到位，再顺一遍节奏！" : "识别偏差较大，建议慢速听一遍再跟读。";
       recordStatus.textContent = `识别到：「${res.transcript}」 · 匹配度 ${res.score}% · ${verdict}`;
+    });
+  }
+
+  if (sleepEl) {
+    sleepEl.addEventListener("change", () => {
+      if (playing) armSleepStopTimer();
     });
   }
 

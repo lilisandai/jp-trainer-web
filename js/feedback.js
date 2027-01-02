@@ -136,6 +136,13 @@ export function renderSessionSummaryPanel(box, activeSession, { el, button, open
       chip.dataset.ok = String(c.ok === c.total);
       breakdown.append(chip);
     }
+    if (activeSession.examElapsedSec != null && stats.firstAttempts > 0) {
+      const mins = Math.floor(activeSession.examElapsedSec / 60);
+      const secs = activeSession.examElapsedSec % 60;
+      const avg = Math.max(1, Math.round(activeSession.examElapsedSec / stats.firstAttempts));
+      const timeChip = el("span", "exam-time-chip", `用时 ${mins > 0 ? `${mins} 分 ` : ""}${secs} 秒 · 均速 ${avg} 秒/题`);
+      breakdown.append(timeChip);
+    }
     box.append(breakdown);
   }
   if (stats.wrongEntries.length) {

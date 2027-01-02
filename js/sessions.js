@@ -340,6 +340,12 @@ export const THEME_PACKS = [
     desc: "课堂作业、考试备考、社团活动、周末邀约、兴趣爱好与聚会聊天",
     pattern: /学|课|考试|作业|老师|图书馆|留学|日语|词|汉字|电影|书|音乐|运动|周末|连休|朋友|聚会|邀|生日|旅行经历|兴趣|散步/,
   },
+  {
+    id: "n2_business_news", title: "N2 商务汇报与新闻精读",
+    desc: "纯 N2 实战：公文介词、会议提案、科技报道、车站公告与三轮职场对话",
+    levelFilter: "N2",
+    pattern: /./,
+  },
 ];
 
 export function buildKeigoDrillPlan({ quizzes = [], shuffle, count = 12, recentItemIds = new Set() }) {
@@ -413,7 +419,7 @@ export function buildThemePackPlan({ pack, themeId, recentItemIds = new Set(), r
   if (!theme) return null;
   const mix = shuffle || ((arr) => [...arr]);
   const now = new Date();
-  const matchesText = (obj) => theme.pattern.test(
+  const matchesText = (obj) => (!theme.levelFilter || obj.level === theme.levelFilter) && theme.pattern.test(
     `${obj.scenario || ""} ${obj.title || ""} ${obj.genre || ""} ${obj.target_zh || ""} ${obj.full_zh || ""}`,
   );
   const sents = mix(pack.practiceItems.filter((item) => !item.custom && matchesText(item)));

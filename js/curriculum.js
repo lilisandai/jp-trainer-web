@@ -154,6 +154,30 @@ export const CURRICULUM_STAGES = [
       "n2_mono_da", "n2_wake_ga_nai", "n2_ippou_da", "n2_bakari_da",
     ],
   },
+  {
+    id: "n2_s4", level: "N2", order: 4, title: "书面介词・立场与限定进阶",
+    goal: "吃透「において／につけて／をきっかけに／に限って／にしては／にしても／としては／に代わって」精准语境。",
+    cards: [
+      "n2_ni_oite", "n2_ni_tsukete", "n2_wo_kikkake_ni", "n2_ni_kagitte",
+      "n2_ni_shite_wa", "n2_ni_shite_mo", "n2_to_shite_wa", "n2_ni_kawatte",
+    ],
+  },
+  {
+    id: "n2_s5", level: "N2", order: 5, title: "进阶时机・前置条件与反向逻辑",
+    goal: "掌握「際に／ことなく／抜きで／てはいられない／てこそ／てからでないと／としたら／にすぎない」。",
+    cards: [
+      "n2_sai_ni", "n2_koto_naku", "n2_nuki_de", "n2_te_wa_irarenai",
+      "n2_te_koso", "n2_te_kara_de_nai_to", "n2_to_shitara", "n2_ni_sugi_nai",
+    ],
+  },
+  {
+    id: "n2_s6", level: "N2", order: 6, title: "预警・极难・程度与情绪句尾",
+    goal: "打通「おそれがある／がたい／きれない／っぽい／てしかたがない／だけあって／ことだから／ものか」。",
+    cards: [
+      "n2_osore_ga_aru", "n2_gatai", "n2_kirenai", "n2_ppoi",
+      "n2_te_shoganai", "n2_dake_atte", "n2_koto_da_kara", "n2_mono_ka",
+    ],
+  },
 ];
 
 export const CONFUSION_SETS = [
@@ -301,12 +325,32 @@ export const CONFUSION_SETS = [
     tip: "かねない=担忧坏后果，かねる=委婉拒绝；一方だ=好坏单向持续，ばかりだ=愈发恶化；ざるを得ない=迫不得已；わけがない=绝不可能。",
     cards: ["n2_kanenai", "n2_kaneru", "n2_zaru_wo_enai", "n2_wake_ga_nai", "n2_mono_da", "n2_ni_souinai", "n2_ippou_da", "n2_bakari_da"],
   },
+  {
+    id: "c_n2_oite_kikkake", level: "N2", title: "书面场所・契机与替代（において／をきっかけに／に代わって／際に）",
+    tip: "において=在某领域场合；をきっかけに=以某事为转折契机；に代わって=代表或取代；際に=正式之际。",
+    cards: ["n2_ni_oite", "n2_wo_kikkake_ni", "n2_ni_kawatte", "n2_sai_ni"],
+  },
+  {
+    id: "c_n2_stance_kagitte", level: "N2", title: "立场・反差与偏偏（としては vs にしては vs だけあって vs に限って）",
+    tip: "としては=站在某立场；にしては=超出预期反差；だけあって=名副其实夸赞；に限って=偏偏出事或唯独信任。",
+    cards: ["n2_to_shite_wa", "n2_ni_shite_wa", "n2_dake_atte", "n2_ni_kagitte", "n2_koto_da_kara"],
+  },
+  {
+    id: "c_n2_time_logic", level: "N2", title: "条件门槛与省略（てこそ vs てからでないと / ことなく vs 抜きで / としたら vs にしても）",
+    tip: "てこそ=配肯定感悟；てからでないと=配否定前置门槛；ことなく接动词，抜きで接名词；としたら假设，にしても让步。",
+    cards: ["n2_te_koso", "n2_te_kara_de_nai_to", "n2_koto_naku", "n2_nuki_de", "n2_to_shitara", "n2_ni_shite_mo"],
+  },
+  {
+    id: "c_n2_degree_emotion", level: "N2", title: "风险・极难・程度与情绪句尾（おそれがある／がたい／きれない／っぽい／てしかたがない／ものか／にすぎない）",
+    tip: "がたい=心理难做到，きれない=量太大做不完，っぽい=像/易…；てはいられない=坐不住，ものか=绝不，にすぎない=只不过。",
+    cards: ["n2_osore_ga_aru", "n2_gatai", "n2_kirenai", "n2_ppoi", "n2_te_shoganai", "n2_te_wa_irarenai", "n2_mono_ka", "n2_ni_sugi_nai", "n2_ni_tsukete"],
+  },
 ];
 
 const LEVELS = ["N5", "N4", "N3", "N2"];
 const VIEWS = [
-  ["stages", "18 阶路线"],
-  ["confusion", "易混辨析（28 组）"],
+  ["stages", "21 阶路线"],
+  ["confusion", "易混辨析（32 组）"],
   ["exam", "模考与专项"],
 ];
 
@@ -359,7 +403,10 @@ export function setupCurriculum({
     levelTabs.hidden = isExam;
     nextBox.hidden = activeView !== "stages";
     stagesEl.hidden = activeView !== "stages";
-    if (extraEl) extraEl.hidden = activeView === "stages";
+    if (extraEl) {
+      extraEl.hidden = activeView === "stages";
+      if (activeView === "stages") extraEl.replaceChildren();
+    }
 
     // Level tabs with live mastery counts
     const tabs = LEVELS.map((lv) => {
@@ -486,20 +533,26 @@ export function setupCurriculum({
         });
         starRow.append(starBtn);
       }
+      const timedLabel = el("label", "voice-auto jlpt-timed-option");
+      const timedCheck = el("input");
+      timedCheck.type = "checkbox";
+      timedCheck.id = "jlpt-timed-toggle";
+      timedLabel.append(timedCheck, el("span", "", "开启考场倒计时（14 题限时 12 分钟，交卷统计用时）"));
+
       const fullRow = el("div", "path-stage-actions");
       for (const lv of ["N5", "N4", "N3", "N2"]) {
         const fullBtn = button(`${lv} 五维全真模考（14 题）`, "btn btn-primary");
         fullBtn.dataset.jlptExam = lv;
         fullBtn.disabled = !canGo;
         fullBtn.addEventListener("click", async () => {
-          if (await startJlptExam?.(lv)) {
+          if (await startJlptExam?.(lv, false, { timed: timedCheck.checked })) {
             dialog.close();
             $("leave-review").focus({ preventScroll: true });
           }
         });
         fullRow.append(fullBtn);
       }
-      jlptBox.append(starRow, fullRow);
+      jlptBox.append(starRow, timedLabel, fullRow);
 
       // Listening Comprehension (blind audio -> meaning) drill
       const listenBox = el("section", "path-stage listening-box");

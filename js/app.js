@@ -654,9 +654,6 @@ function emptyPracticeMessage(levels) {
   if (mode === "particles" && particleFocus !== "all") {
     return `当前筛选下暂无「${PARTICLE_FOCUSES[particleFocus].label}」助词题，换个级别或语体试试。`;
   }
-  if (mode === "conjugation" && levels.size === 1 && levels.has("N2") && (verbVariant === "rapid" || verbVariant === "classify")) {
-    return "N2 动词变形以「句中活用」和「口语缩约」为主；如需词尾速刷或分类，可同时勾上 N3/N4 联刷。";
-  }
   if (mode !== "conjugation" || verbVariant !== "rapid") return "这个筛选下暂无练习。";
   const { label, level } = RAPID_FORMS[rapidForm];
   if (level && !levels.has(level)) return `当前级别下没有「${label}」变形，勾上 ${level} 即可开练。`;
@@ -684,7 +681,55 @@ function recordExamResult(activeSession) {
   examHistoryWrites = examHistoryWrites.then(() => storage.setMeta("exam_history", examHistory)).catch(() => {});
 }
 
+let examCountdownId = null;
+
+function stopExamTimer(recordElapsed = false) {
+  if (examCountdownId) {
+    clearInterval(examCountdownId);
+    examCountdownId = null;
+  }
+  if (recordElapsed && session?.examStartedAt && session.examElapsedSec == null) {
+    session.examElapsedSec = Math.max(1, Math.round((Date.now() - session.examStartedAt) / 1000));
+  }
+  const badge = $("exam-timer");
+  if (badge) {
+    badge.hidden = true;
+    badge.textContent = "";
+    delete badge.dataset.urgent;
+  }
+}
+
+function startExamTimer(limitSec = 720) {
+  stopExamTimer(false);
+  if (!session) return;
+  session.examStartedAt = Date.now();
+  session.examLimitSec = limitSec;
+  const badge = $("exam-timer");
+  const paint = () => {
+    if (!session || !reviewEntry()) {
+      stopExamTimer(true);
+      return;
+    }
+    const elapsed = Math.floor((Date.now() - session.examStartedAt) / 1000);
+    const left = Math.max(0, limitSec - elapsed);
+    const mm = String(Math.floor(left / 60)).padStart(2, "0");
+    const ss = String(left % 60).padStart(2, "0");
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = left > 0 ? `剩余 ${mm}:${ss}` : "时间已到（可继续答完）";
+      badge.dataset.urgent = String(left <= 120);
+    }
+    if (left === 0 && examCountdownId) {
+      clearInterval(examCountdownId);
+      examCountdownId = null;
+    }
+  };
+  paint();
+  examCountdownId = setInterval(paint, 1000);
+}
+
 function renderSessionSummary(activeSession) {
+  stopExamTimer(true);
   recordExamResult(activeSession);
   renderSessionSummaryPanel($("session-summary"), activeSession, {
     el, button, openGrammar: grammar.open,
@@ -1309,8 +1354,10 @@ $("next-question").addEventListener("click", async () => {
 });
 
 function showReview(prepared, catalog, label = "") {
+  stopExamTimer(false);
   session = {
     ...prepared, catalog, label, cursor: 0, initialCount: prepared.queue.length,
+    examStartedAt: prepared.mockExam ? Date.now() : null,
     stats: {
       firstAttempts: 0,
       firstCorrect: 0,
@@ -1325,6 +1372,7 @@ function showReview(prepared, catalog, label = "") {
     },
   };
   showQuestion();
+  if (prepared.examTimedSec) startExamTimer(prepared.examTimedSec);
 }
 
 function focusedReview(catalog, keys, label, preparedQueue) {
@@ -1541,7 +1589,7 @@ async function startThemePack(themeId, repeat = false) {
   }
 }
 
-async function startJlptExam(levelChoice = "N5", repeat = false) {
+async function startJlptExam(levelChoice = "N5", repeat = false, { timed = false } = {}) {
   if (!pack || pendingSave || startingReview || loadingTrack || failedTrack) return false;
   if (!repeat && inActiveReview()) return false;
   const levels = levelChoice === "ALL" ? new Set(["N5", "N4", "N3", "N2"]) : new Set([levelChoice]);
@@ -1554,7 +1602,12 @@ async function startJlptExam(levelChoice = "N5", repeat = false) {
     if (!plan) return false;
     if (!repeat && !session && result) advancePractice();
     practiceTouched = true;
-    showReview({ queue: plan.queue, mockExam: { levelChoice, jlptFull: true }, jlptFull: true }, plan.catalog, `${levelChoice} 五维全真模考`);
+    const isTimed = Boolean(timed || (repeat && session?.mockExam?.timed));
+    const title = `${levelChoice} 五维全真模考${isTimed ? "（计时）" : ""}`;
+    showReview(
+      { queue: plan.queue, mockExam: { levelChoice, jlptFull: true, timed: isTimed }, jlptFull: true, examTimedSec: isTimed ? 720 : 0 },
+      plan.catalog, title,
+    );
     return true;
   } finally {
     startingReview = false;
@@ -1666,6 +1719,7 @@ $("session-retry-wrong").addEventListener("click", () => {
 });
 
 function exitReviewSession() {
+  stopExamTimer(false);
   session = undefined;
   $("review-status").textContent = "";
   if (historyOnlyPractice()) {
@@ -2337,9 +2391,10 @@ async function loadPack(preferencesReady) {
     const isV30Dialogue = (item) => item.id.startsWith("dialogue_v30_");
     const isV48Dialogue = (item) => item.id.startsWith("dialogue_v48_");
     const isV59Dialogue = (item) => item.id.startsWith("dialogue_v59_");
+    const isV61Dialogue = (item) => item.id.startsWith("dialogue_v61_");
     // Interleave each release in sequence to retain the order of older mixed-level tracks.
     const allDialogues = [
-      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item))),
+      ...byLevel(dialogues.filter((item) => !isSceneDialogue(item) && !isV5Dialogue(item) && !isV22Dialogue(item) && !isV26Dialogue(item) && !isV30Dialogue(item) && !isV48Dialogue(item) && !isV59Dialogue(item) && !isV61Dialogue(item))),
       ...byLevel(dialogues.filter(isSceneDialogue)),
       ...byLevel(dialogues.filter(isV5Dialogue)),
       ...byLevel(dialogues.filter(isV22Dialogue)),
@@ -2347,6 +2402,7 @@ async function loadPack(preferencesReady) {
       ...byLevel(dialogues.filter(isV30Dialogue)),
       ...byLevel(dialogues.filter(isV48Dialogue)),
       ...byLevel(dialogues.filter(isV59Dialogue)),
+      ...byLevel(dialogues.filter(isV61Dialogue)),
     ];
     const normalizedPassages = byLevel(passages.map((p) => ({
       ...p, scenario: p.title || p.genre || "短文完形", target_jp: p.full_jp, target_zh: p.full_zh,
@@ -2576,7 +2632,7 @@ const curriculum = setupCurriculum({
     startRandomGrammar(setLinks, 10, `易混辨析 · ${set.title.split("（")[0]}`, selectedScope().register, false, ""),
   startMockExam: (levelChoice) => startMockExam(levelChoice, false),
   startStarDrill: (levelChoice) => startStarDrill(levelChoice, false),
-  startJlptExam: (levelChoice) => startJlptExam(levelChoice, false),
+  startJlptExam: (levelChoice, repeat = false, opts) => startJlptExam(levelChoice, repeat, opts),
   startListeningDrill: (levelChoice) => startListeningDrill(levelChoice, false),
   startKeigoDrill: () => startKeigoDrill(false),
   async openKeigoReference() {

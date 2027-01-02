@@ -85,6 +85,7 @@ const VERB_FORMS = {
   N5: ["masu", "masu_negative", "masu_past", "masu_past_negative", "te", "ta", "nai", "nakatta"],
   N4: ["potential", "passive", "causative", "causative_passive", "conditional_ba", "volitional"],
   N3: ["te_oku", "te_shimau", "te_miru", "hajimeru", "tsuzukeru"],
+  N2: ["potential", "passive", "causative", "causative_passive", "conditional_ba", "volitional", "te_oku", "te_shimau"],
 };
 const ADJECTIVE_FORMS = ["desu", "plain", "ta", "nai", "nakatta", "te"];
 const ALL_ADJECTIVE_FORMS = [...ADJECTIVE_FORMS, "desu_negative", "desu_past", "desu_past_negative",
@@ -162,6 +163,9 @@ const COMPOUND_POSTPOSITIONS = new Set([
   "について", "によって", "に対して", "にとって", "として", "によると",
   "を通して", "を通じて", "を中心に", "にかけて", "にわたって", "をはじめ",
   "に限り", "を基に", "の代わりに", "に比べて", "に応じて", "につれて",
+  "に関して", "をめぐって", "を問わず", "に沿って", "を踏まえて", "に限らず",
+  "のみならず", "にしたがって", "において", "に限って", "にしては", "としては",
+  "に代わって", "をきっかけに", "抜きで", "につけて", "につき",
 ]);
 export const PARTICLE_FOCUSES = {
   all: { label: "全部助词" },

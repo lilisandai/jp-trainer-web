@@ -53,6 +53,7 @@
         <button class="btn review-tool-btn" id="cloud-indicator" type="button" hidden>本机已存</button>
       </div>
       <p id="review-status" role="status"></p>
+      <span id="exam-timer" class="exam-timer-badge" hidden aria-live="off"></span>
       <button class="btn" id="jump-to-resume" type="button" hidden>跳到跨端最新续练位</button>
     </section>
     <p id="install-help" class="utility-status" role="status" hidden>在手机 Chrome 普通标签页打开本页，点「⋮ → 添加到主屏幕 → 安装」。</p>
@@ -243,6 +244,14 @@
           <option value="5000">5 秒</option>
         </select>
       </label>
+      <label>定时休眠
+        <select id="shadow-sleep">
+          <option value="0" selected>关闭</option>
+          <option value="10">10 分钟</option>
+          <option value="20">20 分钟</option>
+          <option value="30">30 分钟</option>
+        </select>
+      </label>
     </div>
     <label class="voice-auto">
       <input id="shadow-blind" type="checkbox">
@@ -253,6 +262,7 @@
         <small id="shadow-meta">0 / 0</small>
         <span id="shadow-phase" class="shadow-phase" role="status">已就绪</span>
       </div>
+      <meter id="shadow-progress" class="shadow-progress" min="0" max="1" value="0" aria-label="磨耳朵播放进度"></meter>
       <p id="shadow-sentence" class="jp-text shadow-sentence" lang="ja"></p>
       <p id="shadow-meaning" class="shadow-meaning"></p>
       <p id="shadow-pair" class="shadow-pair" lang="ja" hidden></p>
@@ -400,7 +410,7 @@
       <h2 id="path-title">学习路径（N5 → N4 → N3 → N2）</h2>
       <button class="btn dialog-close" type="button" data-close autofocus>关闭</button>
     </div>
-    <p class="utility-status">按 18 阶系统路线学习、进入 28 组高频易混辨析盲测，或随时发起综合小测、★星号排序与情景听辨。</p>
+    <p class="utility-status">按 21 阶系统路线学习、进入 32 组高频易混辨析盲测，或随时发起综合小测、★星号排序与情景听辨。</p>
     <div class="pills path-views" id="path-views" role="group" aria-label="学习路径视图"></div>
     <div class="pills path-levels" id="path-levels" role="group" aria-label="选择学习级别"></div>
     <div class="path-next-card" id="path-next-card" hidden></div>
