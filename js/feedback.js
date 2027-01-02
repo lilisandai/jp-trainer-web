@@ -108,18 +108,51 @@ export function renderSessionSummaryPanel(box, activeSession, { el, button, open
     return;
   }
   const pct = Math.round((stats.firstCorrect / stats.firstAttempts) * 100);
-  const scoreRow = el("div", "summary-score");
-  const meter = el("meter");
+  const ringTone = pct >= 85 ? "great" : pct >= 60 ? "good" : "keep";
+  const ringTitle = pct === 100
+    ? "完美通关！"
+    : pct >= 85
+      ? "表现出色！"
+      : pct >= 60
+        ? "稳步推进中"
+        : "发现提分关键点";
+  const circumference = 188.5;
+  const dashOffset = +(circumference * (1 - pct / 100)).toFixed(2);
+  const hero = el("div", "summary-hero");
+  hero.dataset.tone = ringTone;
+
+  const ringWrap = el("div", "summary-ring-wrap");
+  ringWrap.innerHTML = `<svg class="summary-ring" viewBox="0 0 72 72" aria-hidden="true">`
+    + `<circle class="summary-ring-bg" cx="36" cy="36" r="30"/>`
+    + `<circle class="summary-ring-fg" cx="36" cy="36" r="30" style="--ring-offset:${dashOffset}"/>`
+    + `</svg><strong class="summary-ring-pct">${pct}%</strong>`;
+
+  const heroInfo = el("div", "summary-hero-info");
+  const meter = el("meter", "sr-only");
   meter.max = stats.firstAttempts;
   meter.value = stats.firstCorrect;
   meter.setAttribute("aria-label", "本轮首答正确率");
-  scoreRow.append(
-    el("strong", "", activeSession.mockExam
-      ? `综合得分 ${pct}%（${stats.firstCorrect} / ${stats.firstAttempts}）`
-      : `首答正确 ${stats.firstCorrect} / ${stats.firstAttempts} 题（${pct}%）`),
-    meter,
-  );
-  box.append(scoreRow);
+  const scoreLine = el("strong", "summary-score-line", activeSession.mockExam
+    ? `综合得分 ${pct}%（${stats.firstCorrect} / ${stats.firstAttempts}）`
+    : `首答正确 ${stats.firstCorrect} / ${stats.firstAttempts} 题（${pct}%）`);
+  const kpis = el("div", "summary-kpis");
+  if (stats.wrongEntries.length === 0) {
+    const badge = el("span", "summary-kpi-pill", "零失误通关");
+    badge.dataset.tone = "great";
+    kpis.append(badge);
+  } else {
+    const badge = el("span", "summary-kpi-pill", `已攻克 ${stats.wrongEntries.length} 项错题`);
+    badge.dataset.tone = "good";
+    kpis.append(badge);
+  }
+  if (todayCount !== null) {
+    const goalBadge = el("span", "summary-kpi-pill", todayCount >= dailyGoal ? `今日 ${todayCount}/${dailyGoal} ✓` : `今日 ${todayCount}/${dailyGoal}`);
+    if (todayCount >= dailyGoal) goalBadge.dataset.tone = "great";
+    kpis.append(goalBadge);
+  }
+  heroInfo.append(el("span", "summary-hero-title", ringTitle), scoreLine, kpis, meter);
+  hero.append(ringWrap, heroInfo);
+  box.append(hero);
   if (activeSession.mockExam && stats.byCategory) {
     const verdict = pct >= 85
       ? "稳步过关！该阶段核心语感已扎实，可以放心进入下一阶段。"

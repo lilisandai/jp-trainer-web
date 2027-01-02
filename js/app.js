@@ -161,6 +161,23 @@ let soundEffects = true;
 let soundEffectsTouched = false;
 let soundEffectsWrites = Promise.resolve();
 let sessionCombo = 0;
+let toastTimer = null;
+
+function showToast(message, tone = "info") {
+  const box = $("app-toast");
+  if (!box || !message) return;
+  clearTimeout(toastTimer);
+  box.dataset.tone = tone;
+  box.textContent = message;
+  box.hidden = false;
+  box.classList.remove("toast-show");
+  void box.offsetWidth;
+  box.classList.add("toast-show");
+  toastTimer = setTimeout(() => {
+    box.hidden = true;
+    box.classList.remove("toast-show");
+  }, 2200);
+}
 
 function paintSoundEffects() {
   setSfxEnabled(soundEffects);
@@ -190,6 +207,7 @@ function toggleSoundEffects(nextVal) {
   soundEffects = typeof nextVal === "boolean" ? nextVal : !soundEffects;
   paintSoundEffects();
   if (soundEffects) playTap();
+  showToast(soundEffects ? "已开启触感音效" : "已静音触感音效", soundEffects ? "ok" : "info");
   soundEffectsWrites = soundEffectsWrites
     .then(() => storage.setMeta("sound_effects", soundEffects))
     .catch(() => {});
@@ -977,6 +995,7 @@ function startExamTimer(limitSec = 720) {
 function renderSessionSummary(activeSession) {
   stopExamTimer(true);
   recordExamResult(activeSession);
+  if (activeSession?.stats?.firstAttempts) playCelebrate();
   renderSessionSummaryPanel($("session-summary"), activeSession, {
     el, button, openGrammar: grammar.open,
     todayCount: todayReviewCount(recentHistory),
@@ -1528,8 +1547,15 @@ form.addEventListener("submit", (event) => {
     const prevToday = todayReviewCount(recentHistory);
     if (result.correct) {
       sessionCombo += 1;
-      if (prevToday + 1 === dailyGoal) playCelebrate();
-      else playCorrect(sessionCombo);
+      if (prevToday + 1 === dailyGoal) {
+        playCelebrate();
+        showToast(`今日目标 ${dailyGoal}/${dailyGoal} 达成！`, "ok");
+      } else {
+        playCorrect(sessionCombo);
+        if (sessionCombo === 3 || sessionCombo === 5 || (sessionCombo >= 10 && sessionCombo % 5 === 0)) {
+          showToast(`连对 ${sessionCombo} 题 · 手感火热！`, "warn");
+        }
+      }
     } else {
       sessionCombo = 0;
       playWrong();
@@ -2110,6 +2136,8 @@ $("bookmark-toggle").addEventListener("click", () => {
   playTap();
   haptic(8);
   toggleCurrentBookmark();
+  const category = modes[currentMode()].category;
+  if (current) showToast(isBookmarked(current.id, category) ? "已加入收藏夹" : "已移出收藏夹", "info");
 });
 $("sfx-toggle")?.addEventListener("change", (event) => toggleSoundEffects(event.target.checked));
 $("sfx-footer-toggle")?.addEventListener("click", () => toggleSoundEffects());
