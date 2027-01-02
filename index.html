@@ -38,11 +38,11 @@
   <main class="shell workspace">
     <section class="review-strip" aria-label="间隔复习">
       <div class="review-primary">
-        <button class="btn btn-primary" id="start-daily-lesson" type="button" disabled>今日微课</button>
-        <button class="btn" id="start-review" type="button" disabled>今日复习</button>
-        <button class="btn" id="leave-review" type="button" hidden>退出复习</button>
-        <button class="btn" id="path-open" type="button" aria-haspopup="dialog" disabled>学习路径</button>
-        <button class="btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled>语法卡</button>
+        <button class="btn btn-primary hero-action-btn" id="start-daily-lesson" type="button" disabled><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span>今日微课</span></button>
+        <button class="btn quick-action-btn" id="start-review" type="button" disabled><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg><span>今日复习</span></button>
+        <button class="btn quick-action-btn" id="leave-review" type="button" hidden>退出复习</button>
+        <button class="btn quick-action-btn" id="path-open" type="button" aria-haspopup="dialog" disabled><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Zm0-15v15m6-12v15"/></svg><span>学习路径</span></button>
+        <button class="btn quick-action-btn" id="grammar-open" type="button" aria-haspopup="dialog" disabled><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 19.5Z"/></svg><span>语法卡</span></button>
       </div>
       <div class="review-tools" aria-label="更多学习工具">
         <button class="btn review-tool-btn" id="study-open" type="button" aria-haspopup="dialog" disabled>学情与句库</button>
@@ -58,11 +58,11 @@
     </section>
     <p id="install-help" class="utility-status" role="status" hidden>在手机 Chrome 普通标签页打开本页，点「⋮ → 添加到主屏幕 → 安装」。</p>
     <nav class="mode-picker" id="mode-picker" aria-label="练习模式">
-      <button class="btn mode-button" type="button" data-mode="assembly" aria-pressed="true">语块拼装</button>
-      <button class="btn mode-button" type="button" data-mode="particles" aria-pressed="false">助词卡扣</button>
-      <button class="btn mode-button" type="button" data-mode="conjugation" aria-pressed="false">动词活用</button>
-      <button class="btn mode-button" type="button" data-mode="dialogue" aria-pressed="false">情景对话</button>
-      <button class="btn mode-button" type="button" data-mode="passage" aria-pressed="false">短文完形</button>
+      <button class="btn mode-button" type="button" data-mode="assembly" aria-pressed="true"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span>语块拼装</span></button>
+      <button class="btn mode-button" type="button" data-mode="particles" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></svg><span>助词卡扣</span></button>
+      <button class="btn mode-button" type="button" data-mode="conjugation" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h12m0 0-3-3m3 3-3 3M20 17H8m0 0 3-3m-3 3 3 3"/></svg><span>动词活用</span></button>
+      <button class="btn mode-button" type="button" data-mode="dialogue" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H5l2-3a8 8 0 1 1 14-5Z"/></svg><span>情景对话</span></button>
+      <button class="btn mode-button" type="button" data-mode="passage" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l4 4v12H6V4Zm3 7h6m-6 4h6m-6 4h4"/></svg><span>短文完形</span></button>
     </nav>
 
     <div class="filters" id="practice-filters">
@@ -129,6 +129,7 @@
           <span class="register-label" id="register-label"></span>
         </div>
         <div class="question-head-right">
+          <span class="live-combo-pill" id="live-combo-pill" hidden aria-live="polite"></span>
           <span class="live-today-pill" id="live-today-pill" hidden title="今日目标进度"></span>
           <button class="btn bookmark-btn" id="bookmark-toggle" type="button" aria-pressed="false" aria-label="收藏本题" title="收藏本题 (B)">☆ 收藏</button>
           <span class="question-position" id="position" aria-label="题目进度"></span>
@@ -178,6 +179,7 @@
         <span id="offline-ready" hidden>离线就绪</span>
         <span id="sw-check-status" role="status"></span>
         <button class="btn footer-tool" id="shadowing-open" type="button" aria-haspopup="dialog" title="打开碎片时间磨耳朵跟读随身听">磨耳朵</button>
+        <button class="btn footer-tool" id="sfx-footer-toggle" type="button" aria-pressed="true" title="开关按键与答题清脆音效">音效 开</button>
         <button class="btn footer-tool" id="theme-toggle" type="button" aria-pressed="false" title="切换和纸暖白 / 护眼夜读">夜读</button>
         <button class="btn footer-tool" id="font-toggle" type="button" aria-pressed="false" title="切换标准 / 大字舒适字号">大字</button>
         <button class="btn footer-shortcuts" id="shortcuts-open" type="button" aria-haspopup="dialog" title="查看键盘快捷键 (?)">快捷键</button>
@@ -221,6 +223,10 @@
     <label class="voice-auto">
       <input id="voice-auto" type="checkbox">
       <span>答对后自动朗读完整句</span>
+    </label>
+    <label class="voice-auto">
+      <input id="sfx-toggle" type="checkbox" checked>
+      <span>开启按键与答题清脆手账音效</span>
     </label>
     <div class="voice-actions">
       <button class="btn" id="tts-open-shadowing" type="button">打开「磨耳朵跟读」随身听</button>

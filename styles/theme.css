@@ -4,27 +4,27 @@
    ========================================================================== */
 
 :root {
-  /* 表面与中性色（和纸暖白基调） */
-  --bg-page: #f7f5f0;
-  --bg-subtle: #efece4;
+  /* 表面与中性色（精调日式和纸暖白层阶） */
+  --bg-page: #f6f2ea;
+  --bg-subtle: #ece6da;
   --bg-card: #ffffff;
-  --bg-slot: #faf8f4;
+  --bg-slot: #f8f5ee;
 
   /* 文字层级 */
-  --ink: #1e293b;
-  --ink-secondary: #475569;
-  --ink-muted: #64748b;
+  --ink: #1b2434;
+  --ink-secondary: #4a5568;
+  --ink-muted: #6b7688;
 
   /* 边框与分割线 */
-  --border: #e5e1d8;
-  --border-strong: #cfc9bc;
+  --border: #e4ded2;
+  --border-strong: #cbc3b4;
 
-  /* 主题色（蓝染靛蓝，克制无渐变） */
-  --accent: #2b59c3;
-  --accent-hover: #2147a0;
+  /* 主题色（蓝染靛蓝，克制无俗气渐变） */
+  --accent: #2652b8;
+  --accent-hover: #1e4399;
   --accent-ink: #ffffff;
-  --accent-soft: #eaf0ff;
-  --accent-border: #c5d6fb;
+  --accent-soft: #e8effe;
+  --accent-border: #bfd2fb;
 
   /* 反馈语义色（低饱和自然色） */
   --ok: #1f7a4c;
@@ -86,9 +86,9 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 12px rgba(30, 41, 59, 0.05), 0 1px 2px rgba(30, 41, 59, 0.03);
-  --shadow-keycap: 0 2px 0 rgba(30, 41, 59, 0.06);
-  --shadow-float: 0 8px 24px rgba(30, 41, 59, 0.09);
+  --shadow-card: 0 1px 2px rgba(27, 36, 52, 0.04), 0 8px 24px rgba(27, 36, 52, 0.055);
+  --shadow-keycap: 0 2px 0 rgba(27, 36, 52, 0.075);
+  --shadow-float: 0 12px 32px rgba(27, 36, 52, 0.11);
 
   /* 语义别名（确保全站亮/暗模式自动联动） */
   --surface: var(--bg-card);
@@ -109,10 +109,10 @@
 }
 
 :root[data-theme="dark"] {
-  --bg-page: #181a1f;
-  --bg-subtle: #20232b;
-  --bg-card: #252932;
-  --bg-slot: #1d2027;
+  --bg-page: #14171c;
+  --bg-subtle: #1c2028;
+  --bg-card: #222630;
+  --bg-slot: #191d25;
 
   --ink: #ece7de;
   --ink-secondary: #bcb6aa;

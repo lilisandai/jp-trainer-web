@@ -29,6 +29,7 @@ import {
   buildSessionShadowingTracks, buildStarDrillPlan, buildThemePackPlan, interleavePacks, THEME_PACKS,
 } from "./sessions.js";
 import { setupCloudPanel } from "./cloud-panel.js";
+import { playCelebrate, playCorrect, playTap, playWrong, setSfxEnabled } from "./sfx.js";
 import { canonical, PRACTICE_RESUME, practiceTrackKey } from "./sync-merge.js";
 
 const $ = (id) => document.getElementById(id);
@@ -156,6 +157,43 @@ let shadowPrefsWrites = Promise.resolve();
 const ACTIVE_SESSION_SNAPSHOT = "active_session_snapshot";
 let savedSessionSnapshot = null;
 let sessionSnapshotWrites = Promise.resolve();
+let soundEffects = true;
+let soundEffectsTouched = false;
+let soundEffectsWrites = Promise.resolve();
+let sessionCombo = 0;
+
+function paintSoundEffects() {
+  setSfxEnabled(soundEffects);
+  const cb = $("sfx-toggle");
+  if (cb) cb.checked = soundEffects;
+  const foot = $("sfx-footer-toggle");
+  if (foot) {
+    foot.setAttribute("aria-pressed", String(soundEffects));
+    foot.textContent = soundEffects ? "音效 开" : "音效 关";
+  }
+}
+
+function paintComboPill() {
+  const pill = $("live-combo-pill");
+  if (!pill) return;
+  const show = sessionCombo >= 2;
+  pill.hidden = !show;
+  if (!show) return;
+  pill.textContent = `连对 ${sessionCombo}`;
+  pill.classList.remove("combo-pop");
+  void pill.offsetWidth;
+  pill.classList.add("combo-pop");
+}
+
+function toggleSoundEffects(nextVal) {
+  soundEffectsTouched = true;
+  soundEffects = typeof nextVal === "boolean" ? nextVal : !soundEffects;
+  paintSoundEffects();
+  if (soundEffects) playTap();
+  soundEffectsWrites = soundEffectsWrites
+    .then(() => storage.setMeta("sound_effects", soundEffects))
+    .catch(() => {});
+}
 
 function haptic(pattern) {
   try {
@@ -1486,6 +1524,21 @@ form.addEventListener("submit", (event) => {
   if (result || startingReview || !mounted?.ready()) return;
   result = mounted.check();
   haptic(result.correct ? [12, 28, 16] : [22, 36, 22]);
+  if (!redoOnly) {
+    const prevToday = todayReviewCount(recentHistory);
+    if (result.correct) {
+      sessionCombo += 1;
+      if (prevToday + 1 === dailyGoal) playCelebrate();
+      else playCorrect(sessionCombo);
+    } else {
+      sessionCombo = 0;
+      playWrong();
+    }
+    paintComboPill();
+  } else {
+    if (result.correct) playCorrect(1);
+    else playWrong();
+  }
   paintLiveProgress();
   if (!promptRevealed) {
     promptRevealed = true;
@@ -2053,7 +2106,18 @@ for (const input of orderInputs) {
   });
 }
 
-$("bookmark-toggle").addEventListener("click", toggleCurrentBookmark);
+$("bookmark-toggle").addEventListener("click", () => {
+  playTap();
+  haptic(8);
+  toggleCurrentBookmark();
+});
+$("sfx-toggle")?.addEventListener("change", (event) => toggleSoundEffects(event.target.checked));
+$("sfx-footer-toggle")?.addEventListener("click", () => toggleSoundEffects());
+document.addEventListener("click", (event) => {
+  const target = event.target?.closest?.("[data-tile],[data-particle],[data-choice],[data-dialogue-choice],[data-passage-option],[data-star-choice],[data-mode],.pill");
+  if (!target || target.disabled) return;
+  playTap();
+});
 $("shortcuts-open").addEventListener("click", () => $("shortcuts-dialog").showModal());
 $("theme-toggle").addEventListener("click", () => {
   themeTouched = true;
@@ -2701,6 +2765,13 @@ async function loadPack(preferencesReady) {
     if (request !== packRequest) return;
     if (!practiceTouched && !historyOnlyPractice()) void jumpToSyncedResume();
     refreshDueSummary();
+    void storage.getMeta("sound_effects", { signal: timeoutSignal(2500) }).then((savedSfx) => {
+      if (request !== packRequest || soundEffectsTouched) return;
+      if (typeof savedSfx === "boolean") {
+        soundEffects = savedSfx;
+        paintSoundEffects();
+      }
+    }).catch(() => {});
     void storage.getMeta(ACTIVE_SESSION_SNAPSHOT, { signal: timeoutSignal(2500) }).then((snap) => {
       if (request !== packRequest || session) return;
       if (snap && Array.isArray(snap.entries) && snap.cursor > 0 && snap.cursor < snap.entries.length) {

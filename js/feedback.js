@@ -200,7 +200,14 @@ export function renderFeedbackPanel(feedback, answer, {
   const titleText = isRedo
     ? (answer.correct ? "订正通过！" : "再试一次")
     : (answer.correct ? "答对了" : "再看一眼");
+  const headRow = el("div", "feedback-head");
+  const iconWrap = el("span", answer.correct ? "feedback-badge feedback-badge-ok" : "feedback-badge feedback-badge-err");
+  iconWrap.setAttribute("aria-hidden", "true");
+  iconWrap.innerHTML = answer.correct
+    ? '<svg viewBox="0 0 24 24"><path class="check-path" d="M5 13l4 4L19 7"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M12 8v5m0 4h.01"/></svg>';
   const title = el("h2", "", titleText);
+  headRow.append(iconWrap, title);
   const answerText = answer.answer.map((block) => block.text).join("").replace(/\s*／\s*/g, "。");
   const sentenceRow = el("div", "speech-row");
   const sentence = el("p", "jp-text feedback-sentence");
@@ -210,7 +217,7 @@ export function renderFeedbackPanel(feedback, answer, {
   const speakSlow = makeSpeakButton(() => answerText, "慢速朗读答案", 0.72);
   sentenceRow.append(sentence, speakNormal, speakSlow);
 
-  feedback.replaceChildren(title, sentenceRow);
+  feedback.replaceChildren(headRow, sentenceRow);
   if (extraBadges) feedback.append(extraBadges);
   if (answer.banner) feedback.append(answer.banner);
   if ((!answer.correct || current.classify) && answer.hint) feedback.append(el("p", "feedback-hint", answer.hint));
