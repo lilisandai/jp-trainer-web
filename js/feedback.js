@@ -100,7 +100,7 @@ export function buildPairComparison(pair, { el, japanese, makeSpeakButton }) {
   return box;
 }
 
-export function renderSessionSummaryPanel(box, activeSession, { el, button, openGrammar }) {
+export function renderSessionSummaryPanel(box, activeSession, { el, button, openGrammar, todayCount = null, dailyGoal = 15 }) {
   box.replaceChildren();
   const stats = activeSession?.stats;
   if (!stats || !stats.firstAttempts) {
@@ -167,6 +167,14 @@ export function renderSessionSummaryPanel(box, activeSession, { el, button, open
   } else {
     box.append(el("p", "summary-perfect", "本轮全部一次答对，节奏很稳！"));
   }
+  const bits = [`本轮累计完成 ${stats.firstAttempts} 题`];
+  if (stats.wrongEntries.length) bits.push(`当轮错题已全部重做攻克（${stats.wrongEntries.length} 项）`);
+  if (todayCount !== null) {
+    bits.push(todayCount >= dailyGoal
+      ? `今日目标 ${todayCount}/${dailyGoal} 题 ✓ 已达标`
+      : `今日进度 ${todayCount}/${dailyGoal} 题`);
+  }
+  box.append(el("p", "summary-gain", `本轮收获：${bits.join(" · ")}`));
   box.hidden = false;
 }
 

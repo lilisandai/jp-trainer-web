@@ -6,29 +6,29 @@ export const CURRICULUM_STAGES = [
   {
     id: "n5_s1", level: "N5", order: 1, title: "句子骨架与基础格助词",
     goal: "分清话题「は」、主语「が」、宾语「を」、喜好对象、代词「の」与存在表达。",
-    cards: ["n5_wa", "n5_ga", "n5_wo", "n5_suki_kirai", "n5_no", "n5_no_pronoun", "n5_mo", "n5_to", "n5_ya_nado", "n5_exist_place"],
+    cards: ["n5_wa", "n5_ga", "n5_wo", "n5_suki_kirai", "n5_no", "n5_no_pronoun", "n5_kosoado", "n5_mo", "n5_to", "n5_ya_nado", "n5_exist_place"],
   },
   {
     id: "n5_s2", level: "N5", order: 2, title: "时间・地点・方向与范围助词",
-    goal: "彻底理顺「に／で／へ」「から／まで」、移动目的与原因范围「で」。",
+    goal: "彻底理顺「に／で／へ」「から／まで」、举例提议「でも」、移动目的与原因范围「で」。",
     cards: [
       "n5_ni_time", "n5_ni_location", "n5_ni_target", "n5_ni_iku", "n5_e", "n5_de_place",
-      "n5_de_means", "n5_de_reason_scope", "n5_kara", "n5_made", "n5_kara_made", "n5_goro_gurai",
+      "n5_de_means", "n5_de_reason_scope", "n5_kara", "n5_made", "n5_kara_made", "n5_goro_gurai", "n5_demo",
     ],
   },
   {
     id: "n5_s3", level: "N5", order: 3, title: "动词・形容词核心变形与连接",
-    goal: "打牢ます・た・ない、形容词并列变化与最常用的原因/转折/先后连接。",
+    goal: "打牢ます・た・ない、形容词并列变化与最常用的「とき」时间・原因・转折・先后连接。",
     cards: [
       "n5_masu", "n5_ta", "n5_nai", "n5_adj_te", "n5_naru",
-      "n5_te", "n5_maeni", "n5_kara_reason", "n5_ga_contrast",
+      "n5_te", "n5_maeni", "n5_toki", "n5_kara_reason", "n5_ga_contrast",
     ],
   },
   {
     id: "n5_s4", level: "N5", order: 4, title: "て形家族与许可・禁止・义务",
-    goal: "掌握日常最高频的请求、进行态、允许、禁止、不必、必须与提议。",
+    goal: "掌握日常最高频的请求、进行态、允许、劝阻、禁止、不必、必须与提议。",
     cards: [
-      "n5_tekudasai", "n5_teiru", "n5_temoii", "n5_prohibition",
+      "n5_tekudasai", "n5_naide_kudasai", "n5_teiru", "n5_temoii", "n5_prohibition",
       "n5_not_necessary", "n5_obligation", "n5_tari", "n5_mashou_ka", "n5_masenka",
     ],
   },
@@ -47,14 +47,14 @@ export const CURRICULUM_STAGES = [
     goal: "攻克四大条件句「と／ば／たら／なら」、祝愿建议「といい／ばいい」、原因て形及转折时间段。",
     cards: [
       "n4_to_condition", "n4_ba", "n4_to_ii", "n4_tara", "n4_nara", "n4_node", "n4_te_reason", "n4_noni",
-      "n4_temo", "n4_shi", "n4_tekara", "n4_atode", "n4_nagara_parallel", "n4_aida_ni",
+      "n4_noni_purpose", "n4_temo", "n4_shi", "n4_tekara", "n4_atode", "n4_nagara_parallel", "n4_aida_ni",
     ],
   },
   {
     id: "n4_s2", level: "N4", order: 2, title: "动词核心语态与礼貌请求",
-    goal: "系统通关可能、被动、使役、使役被动、意向、命令禁止与基础敬语。",
+    goal: "系统通关可能、自然感官「見える・聞こえる」、被动、使役、使役被动、意向与基础敬语。",
     cards: [
-      "n4_potential", "n4_passive", "n4_causative", "n4_causative_passive",
+      "n4_potential", "n4_mieru_kikoeru", "n4_passive", "n4_causative", "n4_causative_passive",
       "n4_volitional", "n4_imperative_prohibitive", "n4_sasete_kudasai", "n4_hougaii", "n4_honorific_humble",
     ],
   },
@@ -71,16 +71,16 @@ export const CURRICULUM_STAGES = [
     goal: "自然表达动作存续、保持原状、难易程度、自身决定与能力习惯变化。",
     cards: [
       "n4_tearu", "n4_mama", "n4_naide", "n4_zuni", "n4_sugiru", "n4_yasui_nikui", "n4_kata",
-      "n4_tokoroda", "n4_ni_suru", "n4_decision_kotonisuru", "n4_rule_kotoninaru",
+      "n4_tokoroda", "n4_tabakari", "n4_ni_suru", "n4_decision_kotonisuru", "n4_rule_kotoninaru",
       "n4_younisuru", "n4_youni_naru", "n4_naku_naru", "n4_koto_ga_aru_sometimes",
     ],
   },
   {
     id: "n4_s5", level: "N4", order: 5, title: "样态・传闻・推量・解释与限定副助词",
-    goal: "区分「そうだ／ようだ／らしい」，用好口语解释「んです」、全面否定与程度限定副助词。",
+    goal: "区分「そうだ／ようだ／らしい」与第三人称「がる」，用好口语解释「んです」与限定副助词。",
     cards: [
       "n4_appearance_souda", "n4_niyoruto", "n4_hearsay_souda", "n4_inference_youda",
-      "n4_inference_rashii", "n4_n_desu", "n4_te_yokatta", "n4_madeni",
+      "n4_inference_rashii", "n4_garu", "n4_n_desu", "n4_te_yokatta", "n4_madeni",
       "n4_dake_shika", "n4_hodo", "n4_indefinite_ka_demo", "n4_total_negation",
     ],
   },
@@ -99,23 +99,23 @@ export const CURRICULUM_STAGES = [
     goal: "掌握时间空间跨度、中（ちゅう/じゅう）、限定「限り」与递进强调「さえ／だけでなく／うえに」。",
     cards: [
       "n3_madeni", "n3_nikakete_niwatatte", "n3_chuu_juu", "n3_nikagiri", "n3_kagiri", "n3_nikurabete",
-      "n3_nioujite", "n3_wohajime", "n3_sae", "n3_dake_de_naku", "n3_ueni",
+      "n3_nioujite", "n3_wohajime", "n3_sae", "n3_koso", "n3_kurai_extent", "n3_dake_de_naku", "n3_ueni",
     ],
   },
   {
     id: "n3_s3", level: "N3", order: 3, title: "因果・目的与进阶转折让步",
-    goal: "精准驾驭褒贬因果、可控/不可控目的，以及五组细微语感不同的转折让步。",
+    goal: "精准驾驭褒贬因果、可控/不可控目的，以及强假设让步与五组细微语感不同的转折让步。",
     cards: [
       "n3_okagede", "n3_seide", "n3_tameni", "n3_youni", "n3_kara_niwa", "n3_nagara_contrast",
-      "n3_monono", "n3_warini", "n3_kuseni", "n3_toshitemo", "n3_to_ittemo", "n3_ippo_de",
+      "n3_monono", "n3_warini", "n3_kuseni", "n3_toshitemo", "n3_tatoe_temo", "n3_to_ittemo", "n3_ippo_de",
     ],
   },
   {
     id: "n3_s4", level: "N3", order: 4, title: "时间节点・伴随变化与复合动词",
-    goal: "拿捏「趁着・刚刚・每次・顺便・正当此时」时间节点与高频复合动词体态。",
+    goal: "拿捏「趁着・刚刚・每次・顺便・正当此时」时间节点、「ば〜ほど」与高频复合动词体态。",
     cards: [
       "n3_uchini", "n3_bakari", "n3_tabini", "n3_tsuideni", "n3_totanni", "n3_tokoroni", "n3_sue_ni", "n3_nitsurete",
-      "n3_teoku", "n3_teshimau", "n3_temiru", "n3_hajimeru", "n3_tsuzukeru",
+      "n3_ba_hodo", "n3_teoku", "n3_teshimau", "n3_temiru", "n3_hajimeru", "n3_tsuzukeru",
       "n3_compound_verbs", "n3_kake",
     ],
   },
@@ -345,12 +345,33 @@ export const CONFUSION_SETS = [
     tip: "がたい=心理难做到，きれない=量太大做不完，っぽい=像/易…；てはいられない=坐不住，ものか=绝不，にすぎない=只不过。",
     cards: ["n2_osore_ga_aru", "n2_gatai", "n2_kirenai", "n2_ppoi", "n2_te_shoganai", "n2_te_wa_irarenai", "n2_mono_ka", "n2_ni_sugi_nai", "n2_ni_tsukete"],
   },
+  // --- v69: +4 high-utility N5/N4/N3 confusion drills (total 36) ---
+  {
+    id: "c_n5_toki_maeni", level: "N5", title: "时间前后与礼貌劝阻（とき vs 前に / ないでください vs てはいけません）",
+    tip: "行くとき=去之前/途中，行ったとき=到了之后；ないでください=温柔请求不要，てはいけません=规则硬禁止。",
+    cards: ["n5_toki", "n5_maeni", "n5_naide_kudasai", "n5_prohibition", "n5_demo"],
+  },
+  {
+    id: "c_n4_mieru_garu_noni", level: "N4", title: "感官・心理与用途辨析（見える vs 可能形 / たがる / のに用途 vs 转折 / たばかり）",
+    tip: "見える/聞こえる=自然感官，見られる=有条件能看；第三人称想做用たがる；のに接便利/耗时表用途；たばかり=主观刚不久。",
+    cards: ["n4_mieru_kikoeru", "n4_potential", "n4_garu", "n4_noni_purpose", "n4_noni", "n4_tabakari"],
+  },
+  {
+    id: "c_n3_bahodo_tatoe", level: "N3", title: "正比例加深与强让步（ば〜ほど vs につれて / たとえ〜ても vs としても）",
+    tip: "ば〜ほど=动作越深入效果越强，につれて=随时间趋势同步变；たとえ〜ても情感决心最强，としても偏理性假设。",
+    cards: ["n3_ba_hodo", "n3_nitsurete", "n3_tatoe_temo", "n3_toshitemo"],
+  },
+  {
+    id: "c_n3_koso_sae_kurai", level: "N3", title: "焦点强调与程度副助词（こそ vs さえ vs くらい）",
+    tip: "こそ=正面锁死唯一焦点（正是/这次一定）；さえ=极端举例（连…都）；くらい=夸张程度或轻描淡写底线（至少这点）。",
+    cards: ["n3_koso", "n3_sae", "n3_kurai_extent"],
+  },
 ];
 
 const LEVELS = ["N5", "N4", "N3", "N2"];
 const VIEWS = [
   ["stages", "21 阶路线"],
-  ["confusion", "易混辨析（32 组）"],
+  ["confusion", "易混辨析（36 组）"],
   ["exam", "模考与专项"],
 ];
 

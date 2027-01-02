@@ -298,6 +298,36 @@ export function setupGrammar({
     return node;
   }
 
+  function depthBadge(entry) {
+    const catNames = [["block", "语序"], ["particle", "助词"], ["conjugation", "活用"]];
+    const byCat = new Map();
+    for (const [key, entries] of entry.catalog) {
+      const cat = entries[0]?.category;
+      if (!cat || !catNames.some(([k]) => k === cat)) continue;
+      if (!byCat.has(cat)) byCat.set(cat, []);
+      byCat.get(cat).push(key);
+    }
+    const dims = catNames.filter(([cat]) => byCat.has(cat)).map(([cat, label]) => {
+      const keys = byCat.get(cat);
+      const cardsForCat = progress ? keys.map((k) => progress.get(k)).filter(Boolean) : [];
+      const masteredCat = cardsForCat.some((c) => c.repetitions >= 3 && c.interval_days >= 7);
+      const practicedCat = cardsForCat.length > 0;
+      return { label, state: masteredCat ? "已掌握" : practicedCat ? "练习中" : "未练", masteredCat };
+    });
+    const node = el("span", "grammar-depth");
+    if (!dims.length) {
+      node.hidden = true;
+      return node;
+    }
+    const doneCount = dims.filter((d) => d.masteredCat).length;
+    node.textContent = doneCount === dims.length
+      ? (dims.length >= 3 ? "· 三维通关✓" : "· 全维通关✓")
+      : `· 深度 ${doneCount}/${dims.length}`;
+    node.dataset.complete = String(doneCount === dims.length);
+    node.title = dims.map((d) => `${d.label}：${d.state}`).join(" · ");
+    return node;
+  }
+
   function renderList() {
     const tokens = normalize(search.value).trim().split(/\s+/).filter(Boolean);
     const matches = links().filter(({ card, mastery, terms }) =>
@@ -353,6 +383,7 @@ export function setupGrammar({
     const meta = el("p", "grammar-meta", `${card.level} · ${card.category_label}`);
     meta.append(" · ", badge(mastery), " ", scheduleBadge(mastery));
     if (linkedCount) meta.append(" ", el("span", "grammar-count", `· ${linkedCount} 句`));
+    meta.append(" ", depthBadge(entry));
     const savedNote = getNote?.(card.id) || "";
     let noteEditor;
     if (noteToggle) {
@@ -492,6 +523,7 @@ export function setupGrammar({
       if (link) {
         detail.querySelector(".grammar-mastery").replaceWith(badge(link.mastery));
         detail.querySelector(".grammar-schedule")?.replaceWith(scheduleBadge(link.mastery));
+        detail.querySelector(".grammar-depth")?.replaceWith(depthBadge(link));
       } else {
         const focused = document.activeElement?.dataset.grammarId;
         renderList();

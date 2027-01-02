@@ -341,6 +341,24 @@ export const THEME_PACKS = [
     pattern: /学|课|考试|作业|老师|图书馆|留学|日语|词|汉字|电影|书|音乐|运动|周末|连休|朋友|聚会|邀|生日|旅行经历|兴趣|散步/,
   },
   {
+    id: "n5_particle_core", title: "N5 格助词与造句地基",
+    desc: "纯 N5 实战：に/で/へ/を/が/は/から〜まで 双空造句、基础活用与入门对话",
+    levelFilter: "N5",
+    pattern: /./,
+  },
+  {
+    id: "n4_condition_voice", title: "N4 条件・因果与授受语态",
+    desc: "纯 N4 实战：四大条件と/ば/たら/なら、授受、可能/被动/使役与三轮对话",
+    levelFilter: "N4",
+    pattern: /./,
+  },
+  {
+    id: "n3_preposition_logic", title: "N3 复合介词与逻辑长句",
+    desc: "纯 N3 实战：18 大书面复合介词、因果转折让步、四语块长句与短文完形",
+    levelFilter: "N3",
+    pattern: /./,
+  },
+  {
     id: "n2_business_news", title: "N2 商务汇报与新闻精读",
     desc: "纯 N2 实战：公文介词、会议提案、科技报道、车站公告与三轮职场对话",
     levelFilter: "N2",

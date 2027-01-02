@@ -736,6 +736,8 @@ function renderSessionSummary(activeSession) {
   recordExamResult(activeSession);
   renderSessionSummaryPanel($("session-summary"), activeSession, {
     el, button, openGrammar: grammar.open,
+    todayCount: todayReviewCount(recentHistory),
+    dailyGoal,
   });
 }
 
@@ -2879,6 +2881,7 @@ setupStudy({
     dailyGoalWrites = dailyGoalWrites.then(() => storage.setMeta("daily_goal", value)).catch(() => {});
   },
   getTodayCount: () => todayReviewCount(recentHistory),
+  getExamHistory: () => examHistory,
   waitComfortReady: () => comfortReady,
   getBookmarks: () => bookmarks,
   getVocabNotebook: () => vocabNotebook,

@@ -241,7 +241,7 @@ export function setupLibrary({ items, lexemes, lexemeMap, startPractice, startWo
 export function setupStudy({
   storage, el, button, catalog, startFocus, startSingleWeakness, startLeechRescue, startCustom, onCustom, onRestore,
   resolveMistake, startMistake, startMistakes, canStartMistake, openGrammar, grammarLinks,
-  getDailyGoal, setDailyGoal, getTodayCount,
+  getDailyGoal, setDailyGoal, getTodayCount, getExamHistory,
   getBookmarks, removeBookmark, resolveBookmark, startBookmark, startBookmarks,
   getVocabNotebook, removeVocabWord, speakText, openShadowVocab, getLexemes, jumpToMode, waitComfortReady,
 }) {
@@ -678,6 +678,193 @@ export function setupStudy({
     box.hidden = false;
   }
 
+  function renderGrowthPanel(reviews, srsCards, stats) {
+    const box = $("study-growth-panel");
+    if (!box) return;
+    const now = Date.now();
+    const DAY = 24 * 60 * 60 * 1000;
+    const buckets = [
+      { label: "3周前", ok: 0, total: 0 },
+      { label: "2周前", ok: 0, total: 0 },
+      { label: "上周", ok: 0, total: 0 },
+      { label: "本周", ok: 0, total: 0 },
+    ];
+    const parseTs = (raw) => {
+      const text = String(raw || "").trim();
+      if (!text) return NaN;
+      const iso = text.includes("T") ? text : `${text.replace(" ", "T")}Z`;
+      return Date.parse(iso);
+    };
+    let verb30Ok = 0;
+    let verb30Total = 0;
+    const itemTrack = new Map();
+    for (const r of reviews || []) {
+      const ts = parseTs(r.reviewed_at || r.created_at);
+      if (Number.isFinite(ts)) {
+        const ageDays = Math.max(0, (now - ts) / DAY);
+        if (ageDays < 28) {
+          const idx = 3 - Math.min(3, Math.floor(ageDays / 7));
+          buckets[idx].total += 1;
+          if (r.is_correct) buckets[idx].ok += 1;
+        }
+        if (ageDays < 30 && r.category === "conjugation") {
+          verb30Total += 1;
+          if (r.is_correct) verb30Ok += 1;
+        }
+      }
+      const key = `${r.item_id}|${r.category}`;
+      if (!itemTrack.has(key)) itemTrack.set(key, { latestOk: Boolean(r.is_correct), hadWrong: false });
+      if (!r.is_correct) itemTrack.get(key).hadWrong = true;
+    }
+    let conqueredMistakes = 0;
+    for (const st of itemTrack.values()) {
+      if (st.hadWrong && st.latestOk) conqueredMistakes += 1;
+    }
+
+    const cardsList = srsCards || [];
+    let newMastered7d = 0;
+    let masteredParticles = 0;
+    let masteredBlocks = 0;
+    for (const c of cardsList) {
+      const mastered = c.repetitions >= 3 && c.interval_days >= 7;
+      if (!mastered) continue;
+      if (c.category === "particle") masteredParticles += 1;
+      if (c.category === "block") masteredBlocks += 1;
+      const upd = parseTs(c.updated_at || c.last_reviewed_at);
+      if (Number.isFinite(upd) && Math.max(0, now - upd) <= 7 * DAY) newMastered7d += 1;
+    }
+    const progressMap = new Map(cardsList.map((c) => [c.card_key, c]));
+    const allLinks = grammarLinks?.() || [];
+    const masteredGrammarCards = allLinks.filter(({ mastery }) => grammarStatus(mastery, progressMap) === "已掌握").length;
+
+    const curr = buckets[3];
+    const prev = buckets[2];
+    const currAcc = curr.total ? Math.round((curr.ok / curr.total) * 100) : null;
+    const prevAcc = prev.total ? Math.round((prev.ok / prev.total) * 100) : null;
+    const volDelta = prev.total ? curr.total - prev.total : null;
+    const accDelta = currAcc !== null && prevAcc !== null ? currAcc - prevAcc : null;
+
+    const head = el("div", "study-line growth-head");
+    head.append(el("strong", "growth-title", "阶段成效与 4 周成长"));
+    const tagText = accDelta !== null && accDelta > 0
+      ? `本周正确率 ↑ +${accDelta}%`
+      : newMastered7d > 0
+        ? `本周新稳固 +${newMastered7d} 项`
+        : conqueredMistakes > 0
+          ? `已攻克 ${conqueredMistakes} 道旧错题`
+          : "持续打卡 · 见证成长";
+    const headTag = el("span", "growth-pill", tagText);
+    head.append(headTag);
+
+    const kpis = el("div", "growth-kpis");
+    const addKpi = (label, value, sub, positive = false) => {
+      const card = el("div", "growth-kpi");
+      const subEl = el("small", "growth-kpi-sub", sub);
+      if (positive) subEl.dataset.positive = "true";
+      card.append(el("span", "growth-kpi-label", label), el("strong", "growth-kpi-val", value), subEl);
+      kpis.append(card);
+    };
+    addKpi(
+      "本周题量",
+      `${curr.total} 题`,
+      volDelta === null ? "开始累积第 1 周基线" : volDelta >= 0 ? `较上周 ↑ +${volDelta} 题` : `较上周 ${volDelta} 题`,
+      volDelta !== null && volDelta > 0,
+    );
+    addKpi(
+      "本周正确率",
+      currAcc === null ? "—" : `${currAcc}%`,
+      accDelta === null ? (curr.total ? "下周起自动生成涨跌对比" : "做题后自动追踪")
+        : accDelta >= 0 ? `较上周 ↑ +${accDelta}%` : `较上周 ${accDelta}%`,
+      accDelta !== null && accDelta > 0,
+    );
+    addKpi("本周新稳固", `+${newMastered7d} 项`, "达到 7 天+ 长时记忆", newMastered7d > 0);
+    addKpi("已攻克错题", `${conqueredMistakes} 道`, "曾做错后成功订正", conqueredMistakes > 0);
+
+    const trend = el("div", "growth-trend");
+    trend.append(el("span", "growth-section-label", "近 4 周正确率走势"));
+    const bars = el("div", "growth-weeks");
+    for (const b of buckets) {
+      const pct = b.total ? Math.round((b.ok / b.total) * 100) : 0;
+      const col = el("div", "growth-week-col");
+      const barTrack = el("div", "growth-week-track");
+      const barFill = el("div", "growth-week-fill");
+      barFill.style.height = `${b.total ? Math.max(12, pct) : 4}%`;
+      barFill.dataset.empty = String(b.total === 0);
+      barTrack.append(barFill);
+      col.append(
+        el("small", "growth-week-pct", b.total ? `${pct}%` : "—"),
+        barTrack,
+        el("small", "growth-week-lbl", b.label),
+        el("small", "growth-week-cnt", `${b.total}题`),
+      );
+      bars.append(col);
+    }
+    trend.append(bars);
+
+    const children = [head, kpis, trend];
+
+    const exams = getExamHistory?.() || [];
+    if (exams.length) {
+      const byLv = new Map();
+      for (const rec of exams) {
+        const lv = rec.level || "综合";
+        if (!byLv.has(lv)) byLv.set(lv, []);
+        byLv.get(lv).push(rec);
+      }
+      const examRow = el("div", "growth-exams");
+      examRow.append(el("span", "growth-section-label", "模考 / 小测涨分轨迹"));
+      const chips = el("div", "growth-exam-chips");
+      for (const [lv, list] of byLv) {
+        // examHistory stores newest first
+        const newest = list[0];
+        const oldest = list.at(-1);
+        const diff = newest.pct - oldest.pct;
+        const txt = list.length >= 2
+          ? `${lv}：首测 ${oldest.pct}% → 最新 ${newest.pct}%（${diff >= 0 ? `↑ +${diff}%` : `${diff}%`}）`
+          : `${lv}：最新 ${newest.pct}%（再测一次可见涨分对比）`;
+        const chip = el("span", "growth-exam-chip", txt);
+        if (list.length >= 2 && diff > 0) chip.dataset.positive = "true";
+        chips.append(chip);
+      }
+      examRow.append(chips);
+      children.push(examRow);
+    }
+
+    const verb30Acc = verb30Total ? Math.round((verb30Ok / verb30Total) * 100) : 0;
+    const milestones = [
+      { title: "助词地基", cur: masteredParticles, goal: 10, unit: "项", done: masteredParticles >= 10 },
+      { title: "造句语序", cur: masteredBlocks, goal: 10, unit: "项", done: masteredBlocks >= 10 },
+      { title: "活用稳健", cur: verb30Total >= 10 ? verb30Acc : verb30Total, goal: verb30Total >= 10 ? 80 : 10, unit: verb30Total >= 10 ? "%" : "题", done: verb30Total >= 10 && verb30Acc >= 80 },
+      { title: "错题攻克", cur: conqueredMistakes, goal: 5, unit: "道", done: conqueredMistakes >= 5 },
+      { title: "连续打卡", cur: stats?.streak_days || 0, goal: 7, unit: "天", done: (stats?.streak_days || 0) >= 7 },
+      { title: "语法突破", cur: masteredGrammarCards, goal: 30, unit: "卡", done: masteredGrammarCards >= 30 },
+    ];
+    const doneMilestones = milestones.filter((m) => m.done).length;
+    const msWrap = el("div", "growth-milestones-wrap");
+    msWrap.append(el("span", "growth-section-label", `实战能力里程碑（已达成 ${doneMilestones} / ${milestones.length}）`));
+    const msGrid = el("div", "growth-milestones");
+    for (const m of milestones) {
+      const item = el("div", "growth-milestone");
+      item.dataset.done = String(m.done);
+      item.append(
+        el("strong", "", m.done ? `✓ ${m.title}` : m.title),
+        el("small", "", `${Math.min(m.cur, m.goal)}/${m.goal}${m.unit}`),
+      );
+      msGrid.append(item);
+    }
+    msWrap.append(msGrid);
+    children.push(msWrap);
+
+    const nextTarget = milestones.find((m) => !m.done);
+    const advice = nextTarget
+      ? `未来 7 天见效建议：优先冲刺「${nextTarget.title}」（当前 ${nextTarget.cur}/${nextTarget.goal}${nextTarget.unit}），每天 1 轮「今日微课」+ 5 题「干扰块进阶造句」，1–2 周内正确率与语感即可肉眼可见提升。`
+      : "全部 6 项核心里程碑已点亮！建议每周做 1 次 JLPT 五维全真模考追踪提分，并向更高一阶稳步推进。";
+    children.push(el("p", "growth-advice", advice));
+
+    box.replaceChildren(...children);
+    box.hidden = false;
+  }
+
   function renderFiveDims(reviews) {
     const box = $("study-five-dims");
     if (!box) return;
@@ -948,7 +1135,7 @@ export function setupStudy({
     mistakeSummary.textContent = "正在读取错题…";
     mistakeList.replaceChildren();
     const [stats, items, reviews, srsCards] = await Promise.allSettled([
-      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(400), storage.getSrsCards(),
+      storage.getStats(), storage.listCustomItems(), storage.getReviewLogs(1000), storage.getSrsCards(),
     ]);
     if (items.status === "fulfilled") renderItems(items.value);
     if (stats.status === "fulfilled") renderStats(stats.value);
@@ -967,6 +1154,11 @@ export function setupStudy({
       renderMistakes(reviews.value);
       renderFiveDims(reviews.value);
       renderWeeklyReport(
+        reviews.value,
+        srsCards.status === "fulfilled" ? srsCards.value : [],
+        stats.status === "fulfilled" ? stats.value : null,
+      );
+      renderGrowthPanel(
         reviews.value,
         srsCards.status === "fulfilled" ? srsCards.value : [],
         stats.status === "fulfilled" ? stats.value : null,
