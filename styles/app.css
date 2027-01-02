@@ -2472,7 +2472,8 @@
   border-color: var(--accent);
   color: var(--accent);
 }
-.particle-derivation-callout {
+.particle-derivation-callout,
+.passage-derivation-callout {
   margin: 6px 0 10px;
   padding: 9px 12px;
   border-radius: 10px;
@@ -2566,6 +2567,31 @@
   padding: 0 12px;
   flex-shrink: 0;
   white-space: nowrap;
+}
+.growth-month-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.growth-month-text {
+  margin: 0;
+  flex: 1 1 200px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.growth-copy-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

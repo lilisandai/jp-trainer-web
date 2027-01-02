@@ -129,6 +129,8 @@ export const TRANSITIVE_PAIRS = [
   ["v_yakeru", "v_yaku"], ["v_ugoku", "v_ugokasu"], ["v_mawaru", "v_mawasu"], ["v_kawaku", "v_kawakasu"],
   ["v_nureru", "v_nurasu"], ["v_yogoreru", "v_yogosu"], ["v_waku", "v_wakasu"], ["v_hazureru", "v_hazusu"],
   ["v_susumu", "v_susumeru"], ["v_tsuku_attach", "v_tsukeru"],
+  ["v_hieru", "v_hiyasu"], ["v_atatamaru", "v_atatameru"], ["v_modoru", "v_modosu"],
+  ["v_taoreru", "v_taosu"], ["v_nagareru", "v_nagasu"], ["v_tasukaru", "v_tasukeru"],
 ];
 const TRANSITIVE_PAIR_INDEX = new Map(
   TRANSITIVE_PAIRS.flatMap(([intr, tr]) => [

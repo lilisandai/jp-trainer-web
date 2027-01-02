@@ -718,17 +718,23 @@ export function setupStudy({
       if (!r.is_correct) itemTrack.get(key).hadWrong = true;
     }
     let conqueredMistakes = 0;
+    let totalWrongItems = 0;
     for (const st of itemTrack.values()) {
-      if (st.hadWrong && st.latestOk) conqueredMistakes += 1;
+      if (st.hadWrong) {
+        totalWrongItems += 1;
+        if (st.latestOk) conqueredMistakes += 1;
+      }
     }
 
     const cardsList = srsCards || [];
     let newMastered7d = 0;
+    let totalMasteredAll = 0;
     let masteredParticles = 0;
     let masteredBlocks = 0;
     for (const c of cardsList) {
       const mastered = c.repetitions >= 3 && c.interval_days >= 7;
       if (!mastered) continue;
+      totalMasteredAll += 1;
       if (c.category === "particle") masteredParticles += 1;
       if (c.category === "block") masteredBlocks += 1;
       const upd = parseTs(c.updated_at || c.last_reviewed_at);
@@ -781,6 +787,38 @@ export function setupStudy({
     addKpi("本周新稳固", `+${newMastered7d} 项`, "达到 7 天+ 长时记忆", newMastered7d > 0);
     addKpi("已攻克错题", `${conqueredMistakes} 道`, "曾做错后成功订正", conqueredMistakes > 0);
 
+    const monthTotal = buckets.reduce((sum, b) => sum + b.total, 0);
+    const monthOk = buckets.reduce((sum, b) => sum + b.ok, 0);
+    const monthAcc = monthTotal ? Math.round((monthOk / monthTotal) * 100) : null;
+    const conquerRate = totalWrongItems ? Math.round((conqueredMistakes / totalWrongItems) * 100) : null;
+    const monthStrip = el("div", "growth-month-strip");
+    const monthInfo = el(
+      "p",
+      "growth-month-text",
+      `近 4 周累计 ${monthTotal} 题${monthAcc !== null ? `（正确率 ${monthAcc}%）` : ""} · 长时记忆稳固 ${totalMasteredAll} 项 · 错题攻克率 ${conquerRate !== null ? `${conquerRate}%（${conqueredMistakes}/${totalWrongItems}）` : "—"}`,
+    );
+    const copyGrowthBtn = button("复制成长复盘", "btn growth-copy-btn");
+    copyGrowthBtn.dataset.action = "copy-growth-report";
+    copyGrowthBtn.addEventListener("click", async () => {
+      const lines = [
+        "【句块工房 · 4 周阶段成长复盘】",
+        `- 连续打卡：${stats?.streak_days || 0} 天｜累计作答：${stats?.total_reviews || 0} 次`,
+        `- 本周表现：${curr.total} 题${currAcc !== null ? `，正确率 ${currAcc}%` : ""}${accDelta !== null ? `（较上周 ${accDelta >= 0 ? `+${accDelta}` : accDelta}%）` : ""}`,
+        `- 近 4 周累计：${monthTotal} 题${monthAcc !== null ? `（均正确率 ${monthAcc}%）` : ""}`,
+        `- 长时记忆稳固（≥7 天间隔）：${totalMasteredAll} 项（本周新增 +${newMastered7d}）`,
+        `- 错题订正攻克：${conqueredMistakes}/${totalWrongItems} 道${conquerRate !== null ? `（攻克率 ${conquerRate}%）` : ""}`,
+        `- 已掌握语法卡：${masteredGrammarCards} / ${allLinks.length} 张`,
+      ];
+      try {
+        await navigator.clipboard?.writeText(lines.join("\n"));
+      } catch {
+        // Fallback silently in restricted headless or non-HTTPS contexts
+      }
+      copyGrowthBtn.textContent = "已复制 ✓";
+      setTimeout(() => { copyGrowthBtn.textContent = "复制成长复盘"; }, 1800);
+    });
+    monthStrip.append(monthInfo, copyGrowthBtn);
+
     const trend = el("div", "growth-trend");
     trend.append(el("span", "growth-section-label", "近 4 周正确率走势"));
     const bars = el("div", "growth-weeks");
@@ -802,7 +840,7 @@ export function setupStudy({
     }
     trend.append(bars);
 
-    const children = [head, kpis, trend];
+    const children = [head, kpis, monthStrip, trend];
 
     const exams = getExamHistory?.() || [];
     if (exams.length) {

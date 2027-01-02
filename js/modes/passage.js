@@ -84,7 +84,10 @@ export function mountPassage(root, item, ui) {
       opt.addEventListener("click", () => pick(value, true));
       optionRow.append(opt);
     }
-    const labelText = `第 ${active + 1} / ${blanks.length} 空${locked && blanks[active]?.focus ? ` · ${blanks[active].focus}` : ""}`;
+    const filledCount = answers.filter(Boolean).length;
+    const labelText = locked
+      ? `第 ${active + 1} / ${blanks.length} 空${blanks[active]?.focus ? ` · ${blanks[active].focus}` : ""}`
+      : `第 ${active + 1} / ${blanks.length} 空 · 已填 ${filledCount}/${blanks.length}`;
     choices.replaceChildren(el("p", "option-label", labelText), optionRow);
 
     if (locked && item.full_zh) {
@@ -112,8 +115,9 @@ export function mountPassage(root, item, ui) {
 
   function pick(value, focusNext = false) {
     answers[active] = value;
-    const next = answers.findIndex((ans, idx) => idx > active && !ans);
-    if (next !== -1) {
+    let next = answers.findIndex((ans, idx) => idx > active && !ans);
+    if (next === -1) next = answers.findIndex((ans) => !ans);
+    if (next !== -1 && next !== active) {
       active = next;
       onHintReset?.();
     }
@@ -158,13 +162,30 @@ export function mountPassage(root, item, ui) {
         const actual = answers[idx];
         if (actual === slot.answer) return [];
         return [{
+          idx: idx + 1,
+          focus: slot.focus || "上下文辨析",
+          actual,
+          expected: slot.answer,
           title: `第 ${idx + 1} 空（${slot.focus}）选了「${actual}」，应为「${slot.answer}」。`,
           reason: slot.wrong_feedback?.[actual] || slot.hint,
         }];
       });
       const details = el("div", "passage-details");
-      for (const { title, reason } of mistakes) {
-        details.append(el("p", "", title), el("p", "", reason));
+      let banner = null;
+      if (mistakes.length) {
+        banner = el("div", "passage-derivation-callout");
+        for (const m of mistakes) {
+          const itemBox = el("div", "particle-derivation-item");
+          const head = el("p", "particle-mistake-head");
+          head.append(
+            el("span", "verb-derivation-class", `第 ${m.idx} 空 · ${m.focus}`),
+            " ",
+            `选了「${m.actual}」→ 应为「${m.expected}」`,
+          );
+          itemBox.append(head, el("p", "particle-derivation-reason", m.reason));
+          banner.append(itemBox);
+          details.append(el("p", "", m.title), el("p", "", m.reason));
+        }
       }
       render();
       return {
@@ -172,7 +193,8 @@ export function mountPassage(root, item, ui) {
         chosen: answers.join(" / "),
         expected: blanks.map((s) => s.answer).join(" / "),
         answer: [{ text: item.full_jp }],
-        hint: mistakes[0] ? `${mistakes[0].title}${mistakes[0].reason}` : "",
+        banner,
+        hint: mistakes.length ? "" : "",
         tag: `passage_${item.id}`,
         detailTitle: "短文逐空解析",
         details: mistakes.length ? details : null,
